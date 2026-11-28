@@ -1,5 +1,6 @@
 import { openAndroidTvPackage, closeTvMenu, chooseTvDestination, chooseTvBroadcast } from './packageHarness';
 import { expect, test, type Page } from '@playwright/test';
+import { TV_NEWS_TOPICS } from '../../src/lib/markets-tv/newsReceiver';
 
 // Financial values below are isolated browser fixtures, never app fallbacks.
 async function open(page: Page, language = 'ar') {
@@ -198,3 +199,25 @@ test('scoped news movers fit compact screens and preserve news and the price tic
   await expect(board.locator('li')).toHaveCount(20);
   await expect(headlines).toBeVisible();
 });
+
+for (const channel of [...TV_NEWS_TOPICS, 'kuwait'] as const) {
+  test(`all four Arabic mover cards remain reachable without quotes on ${channel}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.route('**/api/tv/news-movers?*', route => {
+      const requestedChannel = new URL(route.request().url()).searchParams.get('channel');
+      return route.fulfill({ json: {
+        channel: requestedChannel, lists: { gainers: [], losers: [], mostTraded: [], leastTraded: [] },
+        updatedAt: null, source: null,
+      } });
+    });
+    await open(page);
+    await chooseTvBroadcast(page, channel);
+    const board = page.locator('#tv-news-movers-board');
+    await expect(board).toHaveAttribute('data-movers-channel', channel);
+    if (channel === 'kuwait') await page.locator('[data-tv-focus-key="news-movers-toggle"]').click();
+    for (const title of ['أعلى 5 ارتفاعاً', 'أعلى 5 انخفاضاً', 'أكثر 5 تداولاً', 'أقل 5 تداولاً']) {
+      await expect(board.getByRole('heading', { name: title, exact: true })).toBeInViewport();
+    }
+    await expect(board.getByText('لا توجد بيانات مؤكدة', { exact: true })).toHaveCount(4);
+  });
+}
