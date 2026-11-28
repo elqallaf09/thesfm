@@ -3,6 +3,9 @@ import { emptyNewsMovers, newsMoversPath, parseNewsMovers, rankNewsMovers } from
 import { TV_NEWS_TOPICS } from '../../lib/markets-tv/newsReceiver';
 import { tvPackagedOrigin } from '../../lib/markets-tv/cors';
 
+import type { SpecialQuote } from '../../lib/market-news/specialQuotes';
+import { verifiedGulfMover } from '../../lib/server/markets-tv/gulfNewsMovers';
+
 const row = (symbol: string, changePercent: number, volume: number | null) => ({symbol,name:symbol,currency:'USD',price:10,changePercent,volume});
 describe('TV scoped news movers', () => {
   it('ranks signed changes and caps the results at five', () => {
@@ -35,4 +38,16 @@ describe('TV scoped news movers', () => {
     expect(tvPackagedOrigin(new Request(url,{headers:{origin:'null'}}))).toBe(true);
     expect(tvPackagedOrigin(new Request(url,{method:'POST',headers:{origin:'null'}}))).toBe(false);
   });
+});
+
+it('keeps Kuwait volume in shares and only converts a verified fils price', () => {
+  const now = Date.parse('2026-11-26T12:00:00Z');
+  const listing = { symbol: 'NBK.KW', name: 'National Bank of Kuwait', region: 'BOURSA_KUWAIT', currency: 'KWD' };
+  const quote: SpecialQuote = { symbol: 'NBK.KW', available: true, price: 1005, assetType: 'EQUITY', currency: 'KWF',
+    exchange: 'KUW', asOf: new Date(now).toISOString(), volume: 3500, change: 5, changePercent: 0.5, delayed: true, source: 'Yahoo Finance' };
+  expect(verifiedGulfMover(listing, quote, now)).toMatchObject({ price: 1.005, currency: 'KWD', volume: 3500 });
+  expect(verifiedGulfMover(listing, { ...quote, price: 1.005, currency: 'KWD' }, now)?.price).toBe(1.005);
+  expect(verifiedGulfMover(listing, { ...quote, exchange: 'NMS' }, now)).toBeNull();
+  expect(verifiedGulfMover(listing, { ...quote, symbol: 'KFH.KW' }, now)).toBeNull();
+  expect(verifiedGulfMover(listing, quote, now + 5 * 86_400_000)).toBeNull();
 });

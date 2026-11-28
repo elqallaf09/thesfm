@@ -11,6 +11,7 @@ import { newListingTicker } from '@/lib/market-news/newListingTicker.server';
 import { TECH_STOCKS } from '@/lib/market/techStocks';
 import { tvDirectoryAssets, type TvAsset } from '@/lib/server/markets-tv/catalog';
 import { resolveTvQuotes } from '@/lib/server/markets-tv/quoteLoader';
+import { gulfNewsMoverSample } from '@/lib/server/markets-tv/gulfNewsMovers';
 import { quoteStatus } from '@/lib/markets-tv/quotes';
 
 export const dynamic = 'force-dynamic';
@@ -70,6 +71,10 @@ async function build(channel: TvReceiverNewsChannel, params: URLSearchParams): P
   if (channel === 'newStocksNews') {
     const data = await newListingTicker();
     return result(data.tickerItems,'Verified new listings');
+  }
+  if (channel === 'kuwait' || channel === 'gulfNews') {
+    const sample = await gulfNewsMoverSample(channel === 'kuwait').catch(() => []);
+    if (sample.length) return result(sample, 'Yahoo Finance');
   }
   const group = regions[channel];
   if (group) {

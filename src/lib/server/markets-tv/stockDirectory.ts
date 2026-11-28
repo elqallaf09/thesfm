@@ -65,7 +65,7 @@ async function restoreExchange(entry: CachedExchange, region: string): Promise<T
       || typeof currency !== 'string' || currency !== 'GBp' && !/^[A-Z]{3}$/.test(currency)
       || typeof country !== 'string' || !country.trim() || country.length > 128) throw new Error('INVALID_DIRECTORY_CACHE');
     seen.add(symbol.toUpperCase());
-    return { symbol, name, region, currency, country, mic: region.slice(3) };
+    return { symbol, name, region, currency, country, mic: region.slice(3), assetType: 'stock' as const };
   });
 }
 export async function tvStockAssets(region: string): Promise<TvAsset[]> {
@@ -79,7 +79,8 @@ export async function tvStockAssets(region: string): Promise<TvAsset[]> {
     const row = marketSearchItemToWorldStock(item, 'en');
     if (!row || row.region !== region) continue;
     const key = `${row.region}:${row.canonicalSymbol}`;
-    if (!rows.has(key)) rows.set(key, { symbol: row.providerSymbol, name: row.displayName, nameAr: marketSearchItemToWorldStock(item, 'ar')?.displayName, region, currency: row.currency, country: row.countryCode });
+    if (!rows.has(key)) rows.set(key, { symbol: row.providerSymbol, name: row.displayName, nameAr: marketSearchItemToWorldStock(item, 'ar')?.displayName, region, currency: row.currency, country: row.countryCode,
+      assetType: row.assetType === 'stock' ? 'stock' : undefined });
   }
   return [...rows.values()].sort((a,b) => a.name.localeCompare(b.name) || a.symbol.localeCompare(b.symbol));
 }

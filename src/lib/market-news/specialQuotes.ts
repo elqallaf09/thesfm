@@ -68,7 +68,7 @@ async function fetchQuote(symbol: string): Promise<SpecialQuote> {
 
 export async function fetchSpecialQuotes(symbols: string[], maxSymbols = 18) {
   const unique = [...new Set(symbols.map(symbol => symbol.trim().toUpperCase()))]
-    .filter(symbol => /^[A-Z][A-Z0-9.=^-]{0,14}$/.test(symbol)).slice(0, maxSymbols);
+    .filter(symbol => /^[A-Z][A-Z0-9.=^-]{0,14}$/.test(symbol) || /^\d{4}\.SR$/.test(symbol)).slice(0, maxSymbols);
   const quotes = await mapWithConcurrency(unique, 18, async symbol => {
     const saved = cache.get(symbol);
     if (saved && saved.expires > Date.now()) return saved.quote;
