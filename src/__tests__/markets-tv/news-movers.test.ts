@@ -5,6 +5,7 @@ import { TV_NEWS_TOPICS } from '../../lib/markets-tv/newsReceiver';
 import { tvPackagedOrigin } from '../../lib/markets-tv/cors';
 
 import type { SpecialQuote } from '../../lib/market-news/specialQuotes';
+import { sampleNewsDirectory } from '../../lib/server/markets-tv/newsMoverSample';
 import { verifiedGulfMover } from '../../lib/server/markets-tv/gulfNewsMovers';
 
 const row = (symbol: string, changePercent: number, volume: number | null) => ({symbol,name:symbol,currency:'USD',price:10,changePercent,volume});
@@ -60,4 +61,18 @@ it('uses the bundled company mark only for a matching listing in the web and nat
   expect(tvCompanyLogoFile('ASML.AS', 'XNAS')).toBeNull();
   expect(tvCompanyLogoFile('NVDA', null)).toBeNull();
   expect(tvCompanyLogoFile('__proto__', 'XNAS')).toBeNull();
+});
+
+it('keeps a bounded world sample with verified venues, both ticker spellings and directory companies', () => {
+  const anchor = sampleNewsDirectory([], 'world');
+  expect(anchor).toHaveLength(6);
+  const directory = Array.from({length: 20}, (_, i) => ({
+    symbol: 'US' + i, name: 'US company ' + i, currency: 'USD', country: 'US', region: 'US', assetType: 'stock' as const,
+  }));
+  const dutch = anchor.find(asset => asset.symbol === 'ASML.AS')!;
+  const world = sampleNewsDirectory([dutch, { ...dutch, symbol: 'ASML' }, ...directory], 'world');
+  expect(world).toHaveLength(12);
+  expect(world.slice(0, 6)).toEqual(anchor);
+  expect(world.slice(6)).toEqual(directory.slice(0, 6));
+  expect(sampleNewsDirectory([], 'asia')).toEqual([]);
 });
