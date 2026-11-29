@@ -4,6 +4,23 @@ import { EVIDENCE_VERSION } from './evidenceValidation';
 import type { FinancialValue, SecurityIdentity, SourceDocument } from './types';
 
 export type PdfEvidencePage = { num: number; text: string };
+const LEADING_PAGE_WINDOW = 20, MAX_SELECTED_PAGES = 32, IDENTITY_PAGE_WINDOW = 5;
+
+/** Locate the consolidated statements by their own heading instead of by page
+ * number. A reviewed hint list goes stale the moment an issuer repaginates its
+ * annual report, and a same-origin report added by discovery carries no hints
+ * at all, so the leading window alone never reaches statements that sit a
+ * hundred pages in. KFH is the real case: a fetched, issuer-matched annual
+ * report produced zero statement rows on every refresh. Leading pages are kept
+ * because they carry the issuer's legal name, and each statement keeps its
+ * neighbours because the auditor signature and continued rows sit beside it. */
+export function statementPageSelection(texts: Map<number, string>, identityPages: number[]) {
+  const statements = [...texts].filter(([, text]) => statementHeader(text)).map(([num]) => num);
+  if (!statements.length) return [];
+  const withNeighbours = statements.flatMap(num => [num - 1, num, num + 1]);
+  return [...new Set([...identityPages, ...withNeighbours])].filter(num => texts.has(num)).sort((a, b) => a - b).slice(0, MAX_SELECTED_PAGES);
+}
+
 export async function extractSelectedPdfPages(body: Uint8Array, hints: number[] = []): Promise<PdfEvidencePage[]> {
   if (body.byteLength > 15 * 1024 * 1024) throw new Error('pdf_size_limit');
   const { CanvasFactory } = await import('pdf-parse/worker');
@@ -13,10 +30,22 @@ export async function extractSelectedPdfPages(body: Uint8Array, hints: number[] 
     const info = await parser.getInfo({ parsePageInfo: false });
     const total = Number(info.total);
     if (!Number.isInteger(total) || total < 1 || total > 400) throw new Error('pdf_page_limit');
-    const selected = [...new Set([...hints, ...Array.from({ length: Math.min(20, total) }, (_, i) => i + 1)])]
-      .filter(page => Number.isInteger(page) && page >= 1 && page <= total).slice(0, 32).sort((a, b) => a - b);
+    const leading = Array.from({ length: Math.min(LEADING_PAGE_WINDOW, total) }, (_, i) => i + 1);
+    const selected = [...new Set([...hints, ...leading])]
+      .filter(page => Number.isInteger(page) && page >= 1 && page <= total).slice(0, MAX_SELECTED_PAGES).sort((a, b) => a - b);
     const result = await parser.getText({ partial: selected });
-    const pages = result.pages.map(page => ({ num: page.num, text: page.text }));
+    let pages = result.pages.map(page => ({ num: page.num, text: page.text }));
+    // Only when the reviewed selection carries no statement heading at all. A
+    // selection that already reads statements keeps exactly its own pages, so
+    // no extra page can introduce a parent-company column that would collide
+    // with the consolidated one and raise pdf_conflicting_statement_values.
+    if (total > selected.length && !pages.some(page => statementHeader(page.text))) {
+      const scanned = new Map<number, string>();
+      const whole = await parser.getText({ partial: Array.from({ length: total }, (_, i) => i + 1) });
+      for (const page of whole.pages) scanned.set(page.num, page.text);
+      const located = statementPageSelection(scanned, leading.slice(0, IDENTITY_PAGE_WINDOW));
+      if (located.length) pages = located.map(num => ({ num, text: scanned.get(num) ?? '' }));
+    }
     if (pages.reduce((n, page) => n + page.text.length, 0) > 600_000) throw new Error('pdf_text_limit');
     return pages;
   } finally { await parser.destroy(); }
