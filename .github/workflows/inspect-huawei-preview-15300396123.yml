@@ -1,0 +1,65 @@
+name: Inspect the reported SFM TV preview download
+on:
+  push:
+    branches: [diagnostics/huawei-preview-15300396123]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Get the exact reported archive and comparison packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15300396123/zip" > linked.zip
+          echo 'b11a5224a8b2d6ea6e3806ad70bf3130de629885911b47f2d6697bd7f81fd5c3  linked.zip' | sha256sum -c -
+          unzip -Z1 linked.zip
+          archive_path='apps/markets-tv/android/app/build/outputs/apk/preview/debug/app-preview-debug.apk'
+          unzip -p linked.zip "$archive_path" > linked.apk
+          digest=$(sha256sum linked.apk | cut -d' ' -f1)
+          test "$digest" = "$(unzip -p linked.zip SFM-TV-preview-debug.apk.sha256 | cut -d' ' -f1)"
+          gh release download sfm-tv-build36-21986c7ee4ef3daeb833415890912947320b6f52 -R "$GITHUB_REPOSITORY" -p 'SFM-TV-Preview-build36.apk' -O release-preview.apk
+          gh release download sfm-tv-build36-21986c7ee4ef3daeb833415890912947320b6f52 -R "$GITHUB_REPOSITORY" -p 'SFM-TV-Huawei-build36.apk' -O release-huawei.apk
+          gh release download sfm-tv-build36-2e64517b7377f56ac42fb793ee6a0e8da58d2642 -R "$GITHUB_REPOSITORY" -p 'SFM-TV-Preview-build36.apk' -O previous-preview.apk
+          echo '3954dfc7833689d7e26dd20f1522fc2fc12d68f03b7a534b003527e820123f2f  release-preview.apk' | sha256sum -c -
+          echo 'db63a509e38941cf44123171557a1ed78b8b7662104c152242ff5d35fc8a3afa  release-huawei.apk' | sha256sum -c -
+      - name: Verify signatures and package compatibility
+        run: |
+          set -euo pipefail
+          buildtools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          for apk in linked.apk release-preview.apk release-huawei.apk previous-preview.apk; do
+            echo "Inspecting $apk"
+            sha256sum "$apk"
+            "$buildtools/apksigner" verify --verbose --print-certs "$apk" | tee "$apk.signing"
+            "$buildtools/aapt" dump badging "$apk" | grep -E "^(package:|sdkVersion:|targetSdkVersion:|uses-permission:|application-debuggable|native-code:)"
+          done
+      - name: Exercise install and update on an empty Android 14 emulator
+        run: |
+          set -euo pipefail
+          image='system-images;android-34;google_apis;x86_64'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$image" 'emulator'
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n sfm-apk-check -k "$image" -d pixel_6
+          sudo chmod a+rw /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd sfm-apk-check -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/avd.log" 2>&1 &
+          emu=$!
+          trap 'kill "$emu" 2>/dev/null || true' EXIT
+          adb="$ANDROID_HOME/platform-tools/adb"
+          for n in {1..100}; do
+            if [[ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
+            sleep 3
+          done
+          test "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" = 1
+          echo 'Installing the artifact on a clean emulator:'
+          "$adb" install linked.apk
+          echo 'Reinstalling the exact same bytes:'
+          "$adb" install -r linked.apk
+          id=com.thesfm.marketstv.preview
+          "$adb" uninstall "$id"
+          echo 'Installing the previous published preview for comparison:'
+          "$adb" install previous-preview.apk
+          echo 'Updating that preview with the user-linked build:'
+          if out=$("$adb" install -r linked.apk 2>&1); then echo "$out"; else echo "$out"; [[ "$out" == *INSTALL_FAILED_UPDATE_INCOMPATIBLE* ]]; fi
