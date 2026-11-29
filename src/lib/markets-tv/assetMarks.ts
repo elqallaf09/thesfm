@@ -61,3 +61,18 @@ export function tvListingMark(symbol: string, exchange: string | null) {
   const logo = `https://financialmodelingprep.com/image-stock/${encodeURIComponent(qualified)}.png`;
   return { file: null, urls: issuerLogo ? [issuerLogo, logo] : [logo] };
 }
+
+const companySymbols = new Set(['TSLA','AAPL','MSFT','NVDA','AMZN','GOOGL']);
+const listingLogos: Record<string, string[]> = {
+  'ASML.AS': ['TD_XAMS','EURONEXT','XAMS','AMS'], 'SAP.DE': ['TD_XETR','XETR','GER'],
+  'NESN.SW': ['TD_XSWX','SIX','XSWX','EBS'], '7203.T': ['TD_XTKS','TSE','XTKS','JPX'],
+  '6758.T': ['TD_XTKS','TSE','XTKS','JPX'], '0700.HK': ['TD_XHKG','HKEX','XHKG','HKG'],
+};
+
+export function tvCompanyLogoFile(symbol: string, exchange: string | null) {
+  const ticker = symbol.toUpperCase();
+  const venue = exchange?.toUpperCase() || '';
+  const local = Object.hasOwn(listingLogos, ticker) && listingLogos[ticker].includes(venue);
+  const usListing = companySymbols.has(ticker) && /^(US|NASDAQ|NYSE|XNAS|XNYS|NMS|NGM|NCM)$/.test(venue);
+  return local || usListing ? ticker.toLowerCase() + '.png' : null;
+}

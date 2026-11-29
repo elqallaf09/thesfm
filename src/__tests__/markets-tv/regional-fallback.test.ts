@@ -21,10 +21,10 @@ describe('verified TV Gulf fallback', () => {
     ['605336.SS', 'SSE', 'SHH'], ['000001.SZ', 'SZSE', 'SHZ'],
   ])('recovers the qualified Chinese listing %s without changing its currency or clock', (symbol, region, exchangeName) => {
     const listing: TvAsset = { symbol, name: symbol, region, currency: 'CNY', country: 'CN', assetType: 'stock' };
-    const sample = history({ symbol, exchangeName, currency: 'CNY', regularMarketPrice: 9.2, previousClose: 9 });
+    const sample = history({ symbol, exchangeName, currency: 'CNY', regularMarketPrice: 9.2, previousClose: 9, regularMarketVolume: 9031 });
     if (!sample.success) throw new Error('Invalid test fixture');
     const data = { ...sample, providerSymbol: symbol };
-    expect(verifiedTvRegionalQuote(listing, data, now)).toMatchObject({ symbol, price: 9.2, currency: 'CNY', source: 'Yahoo Finance', observedAt: new Date(observed).toISOString() });
+    expect(verifiedTvRegionalQuote(listing, data, now)).toMatchObject({ symbol, price: 9.2, volume: 9031, currency: 'CNY', source: 'Yahoo Finance', observedAt: new Date(observed).toISOString() });
     expect(verifiedTvRegionalQuote({ ...listing, currency: 'USD' }, data, now)).toBeNull();
     expect(verifiedTvRegionalQuote(listing, { ...data, quoteSnapshot: { ...data.quoteSnapshot!, exchangeCode: exchangeName === 'SHH' ? 'SHZ' : 'SHH' } }, now)).toBeNull();
     expect(tvRegionalIdentity({ ...listing, assetType: 'index' })).toBeNull();
@@ -154,4 +154,8 @@ describe('Yahoo listings for the exchange directory', () => {
     expect(verifiedTvRegionalQuote({ ...london, currency: 'GBp' }, data, now)).toMatchObject({ price: 80, currency: 'GBp' });
     expect(verifiedTvRegionalQuote({ ...london, currency: 'USD' }, data, now)).toBeNull();
   });
+});
+
+it.each([[0, 0], [-1, null], [null, null]])('preserves zero volume and rejects missing or negative observations', (input, expected) => {
+  expect(verifiedTvRegionalQuote(asset, history({ regularMarketVolume: input }), now)?.volume).toBe(expected);
 });

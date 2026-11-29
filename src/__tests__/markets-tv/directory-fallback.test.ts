@@ -44,3 +44,15 @@ it('reads the requested venue when the global directory throws', async () => {
   expect(result.coverage).toBe('directory');
   expect(result.assets).toMatchObject([{ region: 'TD_XFRA', symbol: 'DBK' }]);
 });
+
+it('keeps ETFs browsable without classifying them as stocks for news rankings', async () => {
+  const listing = { region: 'US', countryCode: 'US', currency: 'USD', exchangeCode: 'US' };
+  mock.search.mockResolvedValue({ results: [
+    { ...listing, providerSymbol: 'SVIX', displayName: 'Volatility ETF', assetType: 'etf' },
+    { ...listing, providerSymbol: 'FLWS', displayName: '1-800-Flowers.com', assetType: 'stock' },
+  ], markets: [] });
+  const { tvDirectoryAssets } = await import('@/lib/server/markets-tv/catalog');
+  const rows = await tvDirectoryAssets('world');
+  expect(rows.map(row => row.symbol)).toEqual(['SVIX', 'FLWS']);
+  expect(rows.filter(row => row.assetType === 'stock').map(row => row.symbol)).toEqual(['FLWS']);
+});

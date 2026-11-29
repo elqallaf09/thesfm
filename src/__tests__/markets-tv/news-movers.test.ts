@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyNewsMovers, newsMoversPath, parseNewsMovers, rankNewsMovers } from '../../lib/markets-tv/newsMovers';
+import { tvCompanyLogoFile } from '../../lib/markets-tv/assetMarks';
 import { TV_NEWS_TOPICS } from '../../lib/markets-tv/newsReceiver';
 import { tvPackagedOrigin } from '../../lib/markets-tv/cors';
 
@@ -50,4 +51,13 @@ it('keeps Kuwait volume in shares and only converts a verified fils price', () =
   expect(verifiedGulfMover(listing, { ...quote, exchange: 'NMS' }, now)).toBeNull();
   expect(verifiedGulfMover(listing, { ...quote, symbol: 'KFH.KW' }, now)).toBeNull();
   expect(verifiedGulfMover(listing, quote, now + 5 * 86_400_000)).toBeNull();
+});
+
+it('uses the bundled company mark only for a matching listing in the web and native receivers', () => {
+  expect(tvCompanyLogoFile('NVDA', 'NMS')).toBe('nvda.png');
+  expect(tvCompanyLogoFile('ASML.AS', 'TD_XAMS')).toBe('asml.as.png');
+  expect(tvCompanyLogoFile('NVDA', 'BOURSA_KUWAIT')).toBeNull();
+  expect(tvCompanyLogoFile('ASML.AS', 'XNAS')).toBeNull();
+  expect(tvCompanyLogoFile('NVDA', null)).toBeNull();
+  expect(tvCompanyLogoFile('__proto__', 'XNAS')).toBeNull();
 });

@@ -47,7 +47,7 @@ async function universe() {
 function stockAsset(stock: WorldStock): TvAsset {
   return localizeTvAsset({ symbol: stock.providerSymbol, name: stock.displayName, region: stock.region, exchange: stock.exchangeCode,
     ...(/^TD_[A-Z0-9]{4}$/.test(stock.region) ? { mic: stock.region.slice(3), providerSymbol: stock.providerSymbol } : {}),
-    currency: stock.currency, country: stock.countryCode, assetType: 'stock' });
+    currency: stock.currency, country: stock.countryCode, assetType: stock.assetType === 'stock' ? 'stock' : undefined });
 }
 const commodityAssets = (): TvAsset[] => TV_COMMODITIES.map(asset => ({ ...asset, assetType:'commodity', country:'US' }));
 function directoryState(data: WorldStockSearchResult): Pick<TvDirectory, 'coverage' | 'asOf' | 'retryAfterMs'> {
