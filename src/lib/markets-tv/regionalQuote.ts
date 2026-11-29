@@ -66,6 +66,7 @@ export function verifiedTvRegionalQuote(asset: TvAsset, data: YahooHistoryResult
   const quote: TvQuote = {
     symbol: asset.symbol, displaySymbol: asset.displaySymbol, name: asset.name, nameAr: asset.nameAr || asset.name,
     price: snapshot.price / divisor, currency: identity.currency,
+    volume: !retained && snapshot.volume !== null && snapshot.volume >= 0 ? snapshot.volume : null,
     changePercent: !retained && changePercent !== null && Number.isFinite(changePercent) && Math.abs(changePercent) < 200 ? changePercent : null,
     source: 'Yahoo Finance', observedAt: snapshot.marketTime, receivedAt: data.retrievedAt || null,
     exchange: asset.exchange || asset.region || identity.exchange, country: asset.country || null,

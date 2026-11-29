@@ -9,7 +9,8 @@ import { fetchSpecialQuotes } from '@/lib/market-news/specialQuotes';
 import { underDollarTicker } from '@/lib/market-news/underDollarTicker.server';
 import { newListingTicker } from '@/lib/market-news/newListingTicker.server';
 import { TECH_STOCKS } from '@/lib/market/techStocks';
-import { tvDirectoryAssets, type TvAsset } from '@/lib/server/markets-tv/catalog';
+import { tvDirectoryAssets } from '@/lib/server/markets-tv/catalog';
+import { sampleNewsDirectory } from '@/lib/server/markets-tv/newsMoverSample';
 import { resolveTvQuotes } from '@/lib/server/markets-tv/quoteLoader';
 import { gulfNewsMoverSample } from '@/lib/server/markets-tv/gulfNewsMovers';
 import { quoteStatus } from '@/lib/markets-tv/quotes';
@@ -25,25 +26,6 @@ const regions: Partial<Record<TvReceiverNewsChannel, TvGroup>> = {
 };
 const healthcare = ['LLY','JNJ','ABBV','MRK','PFE','AMGN'];
 const events = ['earningsNews','analystNews','mergersNews','unusualNews'];
-// Round-robin across venues rather than ranking the first exchange as the entire region.
-function sampleDirectory(assets: TvAsset[], limit = 12) {
-  const buckets = new Map<string, TvAsset[]>();
-  for (const asset of assets) {
-    if (asset.assetType !== 'stock') continue;
-    const key = asset.exchange || asset.region || asset.country || '';
-    const bucket = buckets.get(key) || [];
-    if (bucket.length < limit) bucket.push(asset);
-    buckets.set(key,bucket);
-  }
-  const result: TvAsset[] = [];
-  for (let index = 0; index < limit && result.length < limit; index++) {
-    for (const bucket of buckets.values()) {
-      if (bucket[index]) result.push(bucket[index]);
-      if (result.length === limit) break;
-    }
-  }
-  return result;
-}
 async function build(channel: TvReceiverNewsChannel, params: URLSearchParams): Promise<NewsMovers> {
   const empty: NewsMovers = { channel, lists:emptyNewsMovers(), updatedAt:null, source:null };
   const result = (rows: readonly unknown[], source: string, updatedAt: string | null = null): NewsMovers =>
@@ -79,7 +61,7 @@ async function build(channel: TvReceiverNewsChannel, params: URLSearchParams): P
   const group = regions[channel];
   if (group) {
     const directory = await tvDirectoryAssets(group,channel === 'kuwait' ? 'BOURSA_KUWAIT' : undefined);
-    const quotes = await resolveTvQuotes(sampleDirectory(directory),group);
+    const quotes = await resolveTvQuotes(sampleNewsDirectory(directory, group),group);
     const rows = quotes.filter(q => q.source && q.observedAt && !q.issue && q.changeBasis !== 'reference'
       && ['available','delayed','closed','unknown_delay'].includes(quoteStatus(q)));
     return result(rows, [...new Set(rows.map(q => q.source).filter(Boolean))].join(' · ') || 'SFM TV');

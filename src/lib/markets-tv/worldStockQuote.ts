@@ -29,7 +29,7 @@ export const TV_WORLD_STOCKS = [
   { symbol: 'NOVN.SW', ticker: 'NOVN', exchange: 'SIX', mic: 'XSWX', region: 'TD_XSWX', currency: 'CHF', country: 'CH', isin: 'CH0012005267' },
   { symbol: 'UBSG.SW', ticker: 'UBSG', exchange: 'SIX', mic: 'XSWX', region: 'TD_XSWX', currency: 'CHF', country: 'CH', isin: 'CH0244767585' },
 ] as const;
-export const TV_WORLD_STOCK_COLUMNS = ['name', 'description', 'exchange', 'type', 'currency', 'close', 'change', 'update_time', 'isin', 'update_mode', 'current_session'];
+export const TV_WORLD_STOCK_COLUMNS = ['name', 'description', 'exchange', 'type', 'currency', 'close', 'change', 'update_time', 'isin', 'update_mode', 'current_session', 'volume'];
 
 export function tvWorldStockIdentity(asset: TvAsset) {
   if (asset.assetType && asset.assetType !== 'stock') return null;
@@ -48,7 +48,7 @@ export function verifiedTvWorldStockQuote(asset: TvAsset, payload: unknown, rece
   if (!bank || !payload || typeof payload !== 'object' || !('data' in payload) || !Array.isArray(payload.data)) return null;
   const rows = payload.data.filter((row: unknown) => row && typeof row === 'object' && 's' in row && row.s === `${bank.exchange}:${bank.ticker}`);
   if (rows.length !== 1 || !Array.isArray(rows[0].d) || rows[0].d.length !== TV_WORLD_STOCK_COLUMNS.length) return null;
-  const [ticker, , exchange, type, currency, price, change, timestamp, isin, mode, session] = rows[0].d as unknown[];
+  const [ticker, , exchange, type, currency, price, change, timestamp, isin, mode, session, volume] = rows[0].d as unknown[];
   if (ticker !== bank.ticker || exchange !== bank.exchange || type !== 'stock' || currency !== bank.currency || isin !== bank.isin) return null;
   if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0 || typeof timestamp !== 'number' || !Number.isInteger(timestamp)) return null;
   const observed = timestamp * 1000;
@@ -61,6 +61,7 @@ export function verifiedTvWorldStockQuote(asset: TvAsset, payload: unknown, rece
   const quote: TvQuote = {
     symbol: asset.symbol, displaySymbol: asset.displaySymbol, name: asset.name, nameAr: asset.nameAr || asset.name,
     price, currency: bank.currency,
+    volume: typeof volume === 'number' && Number.isFinite(volume) && volume >= 0 ? volume : null,
     changePercent: typeof change === 'number' && Number.isFinite(change) && Math.abs(change) < 200 ? change : null,
     source: 'TradingView', observedAt: new Date(observed).toISOString(), receivedAt,
     exchange: asset.exchange || bank.region, country: bank.country,

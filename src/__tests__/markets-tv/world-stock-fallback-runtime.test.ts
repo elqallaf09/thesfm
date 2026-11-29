@@ -6,7 +6,7 @@ const assets = TV_WORLD_STOCKS.map(bank => ({ ...bank, name: bank.ticker }));
 const missing = (symbol: string): TvQuote => ({ symbol, name: symbol, nameAr: symbol, currency: null, price: null,
   changePercent: null, source: null, observedAt: null, receivedAt: null, exchange: null, country: null, status: 'unavailable', issue: 'rate_limited' });
 const body = () => ({ data: TV_WORLD_STOCKS.map(bank => ({ s: `${bank.exchange}:${bank.ticker}`,
-  d: [bank.ticker, 'Test listing', bank.exchange, 'stock', bank.currency, .5, 0, (now - 86400000) / 1000, bank.isin, 'delayed_streaming_900', 'out_of_session'] })) });
+  d: [bank.ticker, 'Test listing', bank.exchange, 'stock', bank.currency, .5, 0, (now - 86400000) / 1000, bank.isin, 'delayed_streaming_900', 'out_of_session', 2300] })) });
 const fetchMock = vi.fn();
 beforeEach(() => { vi.resetModules(); vi.useFakeTimers(); vi.setSystemTime(now); fetchMock.mockReset(); vi.stubGlobal('fetch', fetchMock); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });

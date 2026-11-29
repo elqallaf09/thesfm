@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Coins, Flame, Droplets, Layers3 } from 'lucide-react';
 import { getAssetVisualMeta, resolveAssetIdentity } from '@/lib/assetVisuals';
-import { tvIndexMarks, tvListingMark } from '@/lib/markets-tv/assetMarks';
+import { tvCompanyLogoFile, tvIndexMarks, tvListingMark } from '@/lib/markets-tv/assetMarks';
 import type { TvGroup, TvQuote } from '@/lib/markets-tv/types';
 import { TvMarketFlag } from './TvMarketFlag';
 import './asset-marks.css';
@@ -17,12 +17,6 @@ const currencyRegions: Record<string, string> = {
 };
 const energyFiles: Record<string, string> = {
   'CL=F': 'oil.webp', 'BZ=F': 'oil.webp', 'NYMEX:CL1!': 'oil.webp', 'NG=F': 'gas.webp', 'NYMEX:NG1!': 'gas.webp',
-};
-const companySymbols = new Set(['TSLA','AAPL','MSFT','NVDA','AMZN','GOOGL']);
-const listingLogos: Record<string, string[]> = {
-  'ASML.AS': ['TD_XAMS','EURONEXT','XAMS'], 'SAP.DE': ['TD_XETR','XETR'],
-  'NESN.SW': ['TD_XSWX','SIX','XSWX'], '7203.T': ['TD_XTKS','TSE','XTKS'],
-  '6758.T': ['TD_XTKS','TSE','XTKS'], '0700.HK': ['TD_XHKG','HKEX','XHKG'],
 };
 const metalFile: Record<string,string> = { 'GC=F':'gold.webp','XAUUSD':'gold.webp','COMEX:GC1!':'gold.webp','SI=F':'silver.webp','XAGUSD':'silver.webp','COMEX:SI1!':'silver.webp' };
 
@@ -56,8 +50,7 @@ function TvResolvedIcon({ quote, group }: IconProps) {
     if (kind === 'crypto' && cryptoFiles.has(base)) return [assetPath('crypto/' + base.toLowerCase() + '.webp')];
     const listing = tvListingMark(symbol, exchange);
     if (listing) return listing.file ? [assetPath(listing.file)] : listing.urls;
-    const local = metalFile[symbol] || energyFiles[symbol] || (listingLogos[symbol]?.includes(exchange || '') ? symbol.toLowerCase() + '.png' : null)
-      || (companySymbols.has(symbol) && /^(US|NASDAQ|NYSE|XNAS|XNYS)$/.test(exchange || '') ? symbol.toLowerCase() + '.png' : null);
+    const local = metalFile[symbol] || energyFiles[symbol] || tvCompanyLogoFile(symbol, exchange);
     if (local) return [assetPath(local)];
     const input = {
       symbol: kind === 'crypto' ? symbol.split(/[/-]/)[0] + '-USD' : symbol.replace('/', ''), name, exchange,
