@@ -16,7 +16,7 @@ function CompanyLogo({ symbol, exchange }: { symbol: string; exchange: string | 
   const uri = local?.endsWith('.png') ? ORIGIN + '/markets-tv/assets/' + local
     : listing?.urls.find(url => /\.(png|jpe?g)$/i.test(url));
   if (!uri || failed) return null;
-  return <Image source={{ uri }} accessible={false} resizeMode="contain" style={s.logo} onError={() => setFailed(true)}/>;
+  return <Image source={{ uri }} alt="" accessible={false} resizeMode="contain" style={s.logo} onError={() => setFailed(true)}/>;
 }
 
 export function NativeNewsMovers({ channel, tickerPath, revision }: { channel: TvReceiverNewsChannel; tickerPath: string | null; revision: number }) {
