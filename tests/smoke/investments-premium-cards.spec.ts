@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page, type Request } from '@playwright/test';
+import { expect, type Locator, type Page, type Request } from '@playwright/test';
+import { test } from './protected-preview-manifest';
 import type { Investment } from '@/types/investment';
 
 import { installOptionalStorageApiCompatibility } from './browser-api-compat';

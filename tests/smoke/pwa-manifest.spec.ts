@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './protected-preview-manifest';
 
 test('the PWA manifest keeps one same-origin credentialed link and its installation identity', async ({ page }) => {
   await page.goto('/');
