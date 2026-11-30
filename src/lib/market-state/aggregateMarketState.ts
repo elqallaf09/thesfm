@@ -11,6 +11,7 @@ import { acquireScanLock, releaseScanLock } from '@/lib/trader/scannerLock';
 import { buildProviderProfiles, summarizeProviderStatus } from './capabilityMatrixView';
 import { classifyCatalogCompleteness } from './completeness';
 import { normalizeProviderConnectionStatus } from './normalizeStatus';
+import { newsProviderCell, readNewsProviderHealth } from './newsProviderHealth';
 import { getProviderCapabilityStatus, normalizeMarketDataProviderName, priorityListFor, type ProviderHealthLike } from './providerResolver';
 import { getProviderConfigurationStatus } from './providerConfigStatus';
 import {
@@ -118,17 +119,6 @@ function emptyCell(provider: MarketProviderId, capability: MarketCapabilityKey, 
   };
 }
 
-function providerIdForNewsDescriptor(descriptorId: string): MarketProviderId {
-  switch (descriptorId) {
-    case 'finnhub':
-    case 'newsapi':
-    case 'official-dfm-disclosures':
-      return descriptorId;
-    default:
-      return 'rss';
-  }
-}
-
 const DERIVED_CAPABILITIES: Array<[MarketCapabilityKey, ProviderPriorityContext]> = [
   ['historical_prices', 'general'],
   ['profiles', 'general'],
@@ -154,10 +144,10 @@ async function computeMarketSystemState(forceFresh: boolean, prefetchedCatalog?:
     }
   }
 
+  const newsHealth = new Map((await readNewsProviderHealth()).map(health => [health.providerId, health]));
   for (const descriptor of getConfiguredProviderDescriptors()) {
     if (!descriptor.enabled) continue;
-    const provider = providerIdForNewsDescriptor(descriptor.id);
-    cells.push(emptyCell(provider, 'news', normalizeProviderConnectionStatus({ configured: descriptor.configured })));
+    cells.push(newsProviderCell(descriptor, newsHealth.get(descriptor.id)));
   }
 
   cells.push(emptyCell('fmp', 'shariah_financials', getProviderCapabilityStatus('fmp')));
