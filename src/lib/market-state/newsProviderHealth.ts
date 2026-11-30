@@ -1,4 +1,4 @@
-import { getStoredProviderHealth } from '@/lib/market-news/persistence';
+import { createServerSupabaseAdmin } from '@/lib/server/adminAccess';
 import type { ConfiguredProviderDescriptor } from '@/lib/market-news/registry';
 import type { ProviderHealthResult } from '@/lib/market-news/types';
 import { normalizeProviderConnectionStatus } from './normalizeStatus';
@@ -7,28 +7,62 @@ import type { MarketProviderId, ProviderCapabilityCell } from './types';
 // Ingestion runs every few minutes. Metadata writes are not health probes;
 // only a recent successful/failed fetch establishes the current connection.
 const MAX_FETCH_AGE_MS = 30 * 60 * 1000;
-const READ_TIMEOUT_MS = 1_000;
+const READ_TIMEOUT_MS = 1_500;
 
-export async function readNewsProviderHealth(): Promise<ProviderHealthResult[]> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+type HealthEvidence = Pick<ProviderHealthResult,
+  'providerId' | 'status' | 'enabled' | 'healthStatus' | 'lastSuccessfulFetch' |
+  'lastFailedFetch' | 'disabledUntil' | 'lastError' | 'latencyMs'>;
+
+type StoredSource = {
+  source_id: string;
+  enabled: boolean;
+  market_news_source_health: {
+    health_status: ProviderHealthResult['status'];
+    last_successful_fetch: string | null;
+    last_failed_fetch: string | null;
+    disabled_until: string | null;
+    last_latency_ms: number | null;
+  } | null;
+};
+
+export async function readNewsProviderHealth(sourceIds: readonly string[]): Promise<HealthEvidence[]> {
+  if (!sourceIds.length) return [];
+  const deadline = AbortSignal.timeout(READ_TIMEOUT_MS);
   try {
-    return await Promise.race([
-      getStoredProviderHealth(),
-      new Promise<ProviderHealthResult[]>(resolve => {
-        timer = setTimeout(() => resolve([]), READ_TIMEOUT_MS);
-        timer.unref?.();
-      }),
-    ]);
+    const admin = createServerSupabaseAdmin();
+    if (!admin) {
+      console.warn('[market-state] News health read unavailable: missing server configuration');
+      return [];
+    }
+    // This PK/FK is one-to-one. Read only the configured registry's source IDs
+    // instead of scanning the entire source catalog and joining in JavaScript.
+    const { data, error } = await admin.from('market_news_sources')
+      .select('source_id,enabled,market_news_source_health(health_status,last_successful_fetch,last_failed_fetch,disabled_until,last_latency_ms)')
+      .in('source_id', [...new Set(sourceIds)])
+      .abortSignal(deadline)
+      .returns<StoredSource[]>();
+    if (error || deadline.aborted) {
+      console.warn('[market-state] News health read unavailable:', deadline.aborted ? 'timeout' : 'database error');
+      return [];
+    }
+    return (data ?? []).map(({ source_id, enabled, market_news_source_health: health }) => ({
+      providerId: source_id,
+      enabled,
+      status: health?.health_status,
+      lastSuccessfulFetch: health?.last_successful_fetch ?? null,
+      lastFailedFetch: health?.last_failed_fetch ?? null,
+      disabledUntil: health?.disabled_until ?? null,
+      latencyMs: health?.last_latency_ms ?? null,
+    }));
   } catch {
+    console.warn('[market-state] News health read unavailable:', deadline.aborted ? 'timeout' : 'request error');
     return [];
-  } finally {
-    clearTimeout(timer);
   }
 }
 
 export function newsProviderCell(
   descriptor: Pick<ConfiguredProviderDescriptor, 'id' | 'configured'>,
-  health: ProviderHealthResult | undefined,
+  health: HealthEvidence | undefined,
   now = Date.now(),
 ): ProviderCapabilityCell {
   const provider: MarketProviderId = ['finnhub', 'newsapi', 'official-dfm-disclosures'].includes(descriptor.id)

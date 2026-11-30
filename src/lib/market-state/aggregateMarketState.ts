@@ -144,9 +144,9 @@ async function computeMarketSystemState(forceFresh: boolean, prefetchedCatalog?:
     }
   }
 
-  const newsHealth = new Map((await readNewsProviderHealth()).map(health => [health.providerId, health]));
-  for (const descriptor of getConfiguredProviderDescriptors()) {
-    if (!descriptor.enabled) continue;
+  const newsSources = getConfiguredProviderDescriptors().filter(descriptor => descriptor.enabled);
+  const newsHealth = new Map((await readNewsProviderHealth(newsSources.map(source => source.id))).map(health => [health.providerId, health]));
+  for (const descriptor of newsSources) {
     cells.push(newsProviderCell(descriptor, newsHealth.get(descriptor.id)));
   }
 
