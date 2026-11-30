@@ -20,7 +20,12 @@ test('IPO cards retain the publisher, original link and date with provider, miss
     await expect(card.getByRole('link')).toHaveAttribute('href', item.url);
     const image = card.locator('img');
     await image.scrollIntoViewIfNeeded();
-    await expect(image).toHaveAttribute('src', index === 0 ? photo : fallback);
+    await expect.poll(async () => {
+      const src = await image.getAttribute('src');
+      if (!src || index === 0) return src;
+      const url = new URL(src, page.url());
+      return url.origin === new URL(page.url()).origin ? url.pathname : url.href;
+    }).toBe(index === 0 ? photo : fallback);
     await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   }
 });
