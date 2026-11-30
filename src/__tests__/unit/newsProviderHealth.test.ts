@@ -3,8 +3,15 @@ import type { ProviderHealthResult } from '@/lib/market-news/types';
 import { newsProviderCell, readNewsProviderHealth } from '@/lib/market-state/newsProviderHealth';
 import { summarizeProviderStatus } from '@/lib/market-state/capabilityMatrixView';
 
-const stored = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/market-news/persistence', () => ({ getStoredProviderHealth: stored }));
+const db = vi.hoisted(() => ({
+  admin: vi.fn(),
+  from: vi.fn(),
+  select: vi.fn(),
+  in: vi.fn(),
+  abortSignal: vi.fn(),
+  returns: vi.fn(),
+}));
+vi.mock('@/lib/server/adminAccess', () => ({ createServerSupabaseAdmin: db.admin }));
 const now = Date.parse('2026-11-30T03:10:00Z');
 const descriptor = { id: 'official-dfm-disclosures', configured: true };
 const health: ProviderHealthResult = {
@@ -14,7 +21,7 @@ const health: ProviderHealthResult = {
   rateLimitState: null, disabledUntil: null,
 };
 
-afterEach(() => { vi.useRealTimers(); stored.mockReset(); });
+afterEach(() => { vi.resetAllMocks(); vi.restoreAllMocks(); });
 
 describe('persisted news health evidence', () => {
   it('reports recent successful news ingestion with its own provider identity', () => {
@@ -49,13 +56,54 @@ describe('persisted news health evidence', () => {
       lastFailedFetch: '2026-11-29T03:05:00Z', disabledUntil: '2026-11-30T02:00:00Z' }, now).status).toBe('unknown');
   });
 
-  it('falls back safely on missing database access or a slow health read', async () => {
-    stored.mockRejectedValueOnce(new Error('unavailable'));
-    expect(await readNewsProviderHealth()).toEqual([]);
-    vi.useFakeTimers();
-    stored.mockImplementationOnce(() => new Promise(() => {}));
-    const pending = readNewsProviderHealth();
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(await pending).toEqual([]);
+  function connectMock() {
+    db.admin.mockReturnValue(db);
+    db.from.mockReturnValue(db);
+    db.select.mockReturnValue(db);
+    db.in.mockReturnValue(db);
+    db.abortSignal.mockReturnValue(db);
+  }
+
+  it('reads only distinct configured source IDs and preserves disabled sources without health rows', async () => {
+    connectMock();
+    db.returns.mockResolvedValue({ data: [
+      { source_id: descriptor.id, enabled: true, market_news_source_health: {
+        health_status: 'healthy', last_successful_fetch: health.lastSuccessfulFetch, last_latency_ms: 100,
+      } },
+      { source_id: 'rss-disabled', enabled: false, market_news_source_health: null },
+    ], error: null });
+    const result = await readNewsProviderHealth([descriptor.id, 'rss-disabled', descriptor.id]);
+    expect(db.from).toHaveBeenCalledExactlyOnceWith('market_news_sources');
+    expect(db.in).toHaveBeenCalledExactlyOnceWith('source_id', [descriptor.id, 'rss-disabled']);
+    expect(db.abortSignal).toHaveBeenCalledExactlyOnceWith(expect.any(AbortSignal));
+    expect(newsProviderCell(descriptor, result[0], now).status).toBe('connected');
+    expect(newsProviderCell({ ...descriptor, id: 'rss-disabled' }, result[1], now).status).toBe('disabled');
+  });
+
+  it('does not query the database for an empty registry', async () => {
+    expect(await readNewsProviderHealth([])).toEqual([]);
+    expect(db.admin).not.toHaveBeenCalled();
+  });
+
+  it('falls back without exposing database error details', async () => {
+    connectMock();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    db.returns.mockResolvedValueOnce({ data: null, error: { message: 'private details' } });
+    expect(await readNewsProviderHealth([descriptor.id])).toEqual([]);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(expect.any(String), 'database error');
+  });
+
+  it('passes the deadline to the database and rejects late evidence', async () => {
+    connectMock();
+    const controller = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    db.returns.mockImplementationOnce(() => {
+      controller.abort();
+      return Promise.resolve({ data: [{ source_id: descriptor.id, enabled: true }], error: null });
+    });
+    expect(await readNewsProviderHealth([descriptor.id])).toEqual([]);
+    expect(timeout).toHaveBeenCalledExactlyOnceWith(1500);
+    expect(db.abortSignal).toHaveBeenCalledExactlyOnceWith(controller.signal);
   });
 });

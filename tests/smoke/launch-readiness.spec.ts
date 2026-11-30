@@ -1,4 +1,5 @@
-import { expect, test, type FrameLocator, type Page } from '@playwright/test';
+import { expect, type FrameLocator, type Page } from '@playwright/test';
+import { test } from './protected-preview-manifest';
 import { adminAuthStatePath, userAuthStatePath } from './auth-state';
 
 const userAuthConfigured = Boolean(process.env.E2E_USER_EMAIL && process.env.E2E_USER_PASSWORD);
@@ -57,7 +58,25 @@ test.describe('launch smoke coverage', () => {
 
   test('continue as guest works from the registration view', async ({ page }) => {
     const consoleErrors: string[] = [];
+    const chunkDiagnostics: string[] = [];
     let guestSessionActivations = 0;
+    let stage = 'register';
+    function reportChunk(url: string, outcome: string) {
+      const resource = new URL(url);
+      if (!resource.pathname.startsWith('/_next/static/chunks/') || !resource.pathname.endsWith('.js')) return;
+      if (resource.origin !== new URL(page.url()).origin) return;
+      if (chunkDiagnostics.length < 12) chunkDiagnostics.push(`${stage}: ${resource.pathname} (${outcome})`);
+    }
+    page.on('requestfailed', request => {
+      const failure = request.failure()?.errorText ?? '';
+      const kind = /cancel|abort/i.test(failure) ? 'aborted' : 'transport error';
+      reportChunk(request.url(), kind);
+    });
+    page.on('response', response => {
+      if (response.status() >= 300 && response.status() !== 304) {
+        reportChunk(response.url(), `HTTP ${response.status()}`);
+      }
+    });
     page.on('console', message => {
       if (message.type() === 'error') consoleErrors.push(message.text());
     });
@@ -72,6 +91,7 @@ test.describe('launch smoke coverage', () => {
     await expectUsablePage(page, '/login?mode=register');
     const guestButton = page.locator('button.guest-btn').first();
     await expect(guestButton).toBeVisible();
+    stage = 'guest activation';
     await guestButton.click();
     await page.waitForURL(/\/dashboard(?:\?|$)/, { timeout: 15_000 });
     await expect(page.locator('main[data-dashboard-executive="true"]')).toBeVisible();
@@ -86,17 +106,24 @@ test.describe('launch smoke coverage', () => {
     expect(guestSessionActivations).toBe(1);
 
     for (const guestPath of ['/invest', '/reports-center', '/dashboard']) {
+      stage = guestPath;
       await expectUsablePage(page, guestPath);
       await expect(page).not.toHaveURL(/\/login(?:\?|$)/);
       await expect.poll(async () => page.evaluate(() => window.localStorage.getItem('sfm_guest_mode'))).toBe('true');
+      // Give the current page time to load its scripts before the next forced
+      // navigation. A visible server-rendered body isn't enough in WebKit.
+      await page.waitForLoadState('load');
     }
-    await page.reload({ waitUntil: 'domcontentloaded' });
+    stage = 'dashboard reload';
+    await page.reload({ waitUntil: 'load' });
     await expect(page).not.toHaveURL(/\/login(?:\?|$)/);
     expect(guestSessionActivations).toBe(1);
 
+    stage = 'admin redirect';
     await expectUsablePage(page, '/sfm-admin-control');
     await expect(page).toHaveURL(/\/login\?next=.*sfm-admin-control/);
-    expect(consoleErrors).toEqual([]);
+    await page.waitForLoadState('load');
+    expect(consoleErrors, `Guest navigation console errors. Script diagnostics: ${chunkDiagnostics.join('; ') || 'none'}`).toEqual([]);
   });
 
   test.describe('authenticated user routes', () => {

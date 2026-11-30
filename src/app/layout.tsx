@@ -67,6 +67,10 @@ export default function RootLayout({
       className={`${ibmPlexSansArabic.variable} ${cairo.variable} ${ibmPlexMono.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        {/* A protected same-origin Preview manifest must send its existing browser cookie. */}
+        <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" />
+      </head>
       <body className="font-sans antialiased">
         <script dangerouslySetInnerHTML={{ __html: SIDEBAR_BOOTSTRAP }} />
         <ThemeProvider

@@ -15,7 +15,10 @@ const releaseScanLock = vi.fn();
 
 vi.mock('@/lib/trader/marketCatalog', () => ({ getTraderMarketCatalog: (...args: unknown[]) => getTraderMarketCatalog(...args) }));
 vi.mock('@/lib/market-news/registry', () => ({ getConfiguredProviderDescriptors: (...args: unknown[]) => getConfiguredProviderDescriptors(...args) }));
-vi.mock('@/lib/market-news/persistence', () => ({ getStoredProviderHealth: () => getStoredProviderHealth() }));
+vi.mock('@/lib/market-state/newsProviderHealth', async importOriginal => ({
+  ...await importOriginal<typeof import('@/lib/market-state/newsProviderHealth')>(),
+  readNewsProviderHealth: (ids: string[]) => getStoredProviderHealth(ids),
+}));
 vi.mock('@/lib/trader/providers/fmpRuntime', () => ({ getFmpRuntimeStatus: (...args: unknown[]) => getFmpRuntimeStatus(...args) }));
 vi.mock('@/lib/trader/providers/fmpRuntime.server', () => ({ synchronizeFmpSharedCooldown: (...args: unknown[]) => synchronizeFmpSharedCooldown(...args) }));
 vi.mock('@/lib/server/adminAccess', () => ({ createServerSupabaseAdmin: (...args: unknown[]) => createServerSupabaseAdmin(...args) }));
@@ -138,7 +141,7 @@ describe('getMarketSystemState', () => {
     const state = await getMarketSystemState({ forceFresh: true });
     expect(state.providers['official-dfm-disclosures']?.status).toBe('connected');
     expect(state.providers.newsapi?.status).toBe('rate_limited');
-    expect(getStoredProviderHealth).toHaveBeenCalledTimes(1);
+    expect(getStoredProviderHealth).toHaveBeenCalledExactlyOnceWith(['official-dfm-disclosures', 'newsapi']);
   });
 
   it('applies the shared FMP cooldown before deriving the capability matrix', async () => {

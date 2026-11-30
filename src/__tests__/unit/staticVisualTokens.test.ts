@@ -9,7 +9,7 @@ describe('static visual-token adapter', () => {
   it('matches the canonical light palette for non-CSS metadata', () => {
     const themes = read('src/styles/themes.css');
     const adapter = read('src/styles/static-tokens.ts');
-    const manifest = read('src/app/manifest.ts');
+    const manifest = read('src/app/manifest.webmanifest/route.ts');
 
     expect(themes).toContain('--background: #F7F8FE;');
     expect(themes).toContain('--foreground: #14183A;');
