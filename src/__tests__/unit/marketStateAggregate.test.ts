@@ -9,11 +9,13 @@ const createServerSupabaseAdmin = vi.fn();
 const getPersistentCache = vi.fn();
 const setPersistentCache = vi.fn();
 const getProviderHealth = vi.fn();
+const getStoredProviderHealth = vi.fn();
 const acquireScanLock = vi.fn();
 const releaseScanLock = vi.fn();
 
 vi.mock('@/lib/trader/marketCatalog', () => ({ getTraderMarketCatalog: (...args: unknown[]) => getTraderMarketCatalog(...args) }));
 vi.mock('@/lib/market-news/registry', () => ({ getConfiguredProviderDescriptors: (...args: unknown[]) => getConfiguredProviderDescriptors(...args) }));
+vi.mock('@/lib/market-news/persistence', () => ({ getStoredProviderHealth: () => getStoredProviderHealth() }));
 vi.mock('@/lib/trader/providers/fmpRuntime', () => ({ getFmpRuntimeStatus: (...args: unknown[]) => getFmpRuntimeStatus(...args) }));
 vi.mock('@/lib/trader/providers/fmpRuntime.server', () => ({ synchronizeFmpSharedCooldown: (...args: unknown[]) => synchronizeFmpSharedCooldown(...args) }));
 vi.mock('@/lib/server/adminAccess', () => ({ createServerSupabaseAdmin: (...args: unknown[]) => createServerSupabaseAdmin(...args) }));
@@ -83,6 +85,7 @@ describe('getMarketSystemState', () => {
     getPersistentCache.mockReset().mockResolvedValue(null);
     setPersistentCache.mockReset().mockResolvedValue(undefined);
     getProviderHealth.mockReset().mockResolvedValue([]);
+    getStoredProviderHealth.mockReset().mockResolvedValue([]);
     acquireScanLock.mockReset().mockResolvedValue({ acquired: true });
     releaseScanLock.mockReset().mockResolvedValue(undefined);
   });
@@ -119,6 +122,23 @@ describe('getMarketSystemState', () => {
       provider: 'official-dfm-disclosures',
       role: 'news_only',
     }));
+  });
+
+  it('uses stored news fetches instead of leaving configured sources unknown', async () => {
+    getTraderMarketCatalog.mockResolvedValue(catalogFixture());
+    getConfiguredProviderDescriptors.mockReturnValue([
+      { id: 'official-dfm-disclosures', enabled: true, configured: true },
+      { id: 'newsapi', enabled: true, configured: true },
+    ]);
+    getStoredProviderHealth.mockResolvedValue([
+      { providerId: 'official-dfm-disclosures', status: 'healthy', lastSuccessfulFetch: new Date().toISOString() },
+      { providerId: 'newsapi', status: 'rate_limited', lastFailedFetch: new Date().toISOString() },
+    ]);
+    const { getMarketSystemState } = await import('@/lib/market-state/aggregateMarketState');
+    const state = await getMarketSystemState({ forceFresh: true });
+    expect(state.providers['official-dfm-disclosures']?.status).toBe('connected');
+    expect(state.providers.newsapi?.status).toBe('rate_limited');
+    expect(getStoredProviderHealth).toHaveBeenCalledTimes(1);
   });
 
   it('applies the shared FMP cooldown before deriving the capability matrix', async () => {
