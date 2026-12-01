@@ -198,6 +198,14 @@ test('scoped news movers fit compact screens and preserve news and the price tic
   await expect(board).toBeVisible();
   await expect(board.locator('li')).toHaveCount(20);
   await expect(headlines).toBeVisible();
+  // An English company name should sit next to its logo on an Arabic broadcast.
+  const name = board.locator('.tv-news-mover-identity strong').first();
+  await expect.poll(() => name.evaluate(el => {
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    return Math.abs(el.getBoundingClientRect().right - text.getBoundingClientRect().right);
+  })).toBeLessThanOrEqual(2);
+  await expect(board.locator('.tv-news-mover-metric > bdi[dir="ltr"]')).toHaveCount(20);
 });
 
 for (const channel of [...TV_NEWS_TOPICS, 'kuwait'] as const) {
