@@ -190,6 +190,11 @@ test('scoped news movers fit compact screens and preserve news and the price tic
   await expect(board.locator('li')).toHaveCount(20);
   await expect(board).toContainText('KWG4');
   await expectCardLayout();
+  await page.setViewportSize({ width: 768, height: 900 });
+  await expect.poll(() => board.locator('.tv-news-movers-grid').evaluate(grid =>
+    getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(2);
+  await expectCardLayout();
+  await page.setViewportSize({ width: 960, height: 540 });
   await expect(board).not.toContainText('TECHG4');
   await expect(headlines).toBeHidden();
   await expect(page.locator('.tv-receiver-screen .tv-quote-marquee')).toBeVisible();
