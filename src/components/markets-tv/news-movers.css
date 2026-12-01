@@ -25,21 +25,21 @@
 .tv-news-mover-card[data-mover-kind="gainers"] { --mover-accent: var(--tv-up); }
 .tv-news-mover-card[data-mover-kind="losers"] { --mover-accent: var(--tv-down); }
 .tv-screen .tv-news-mover-card h2 {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1.5em minmax(0, 1fr) 1.5em;
   align-items: center;
   gap: .5em;
   margin: 0;
   padding: .36em .65em;
   background: var(--tv-panel2);
-  border-inline-start: .18em solid var(--mover-accent);
+  border-block-start: .15em solid var(--mover-accent);
   border-block-end: 1px solid var(--tv-line);
   font-size: max(14px, .86em);
   font-weight: 700;
   line-height: 1.25;
-  text-align: start;
+  text-align: center;
 }
 .tv-news-mover-card h2 svg {
-  flex: none;
   width: 1.5em;
   height: 1.5em;
   padding: .16em;
@@ -57,7 +57,7 @@
 }
 .tv-news-mover-card li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   column-gap: .55em;
   min-width: 0;
@@ -79,12 +79,27 @@
 }
 .tv-news-mover-card .tv-ticker-lettering { font-size: .52em; }
 .tv-news-mover-card .tv-ticker-lettering[data-long=true] { font-size: .42em; }
-.tv-news-mover-identity, .tv-news-mover-metric {
+.tv-news-mover-identity {
   display: grid;
   min-width: 0;
-  row-gap: .1em;
+  row-gap: .14em;
+  text-align: start;
 }
-.tv-news-mover-identity { text-align: start; }
+.tv-news-mover-quote, .tv-news-mover-details {
+  display: flex;
+  align-items: baseline;
+  gap: .4em;
+  min-width: 0;
+}
+.tv-news-mover-details { justify-content: space-between; }
+.tv-news-mover-price {
+  flex: none;
+  color: var(--tv-text);
+  font-size: .95em;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .tv-news-mover-identity strong, .tv-news-mover-identity small {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -92,15 +107,15 @@
 }
 .tv-news-mover-identity strong { font-size: 1em; font-weight: 600; }
 .tv-news-mover-metric {
-  text-align: end;
+  flex: none;
+  font-size: .9em;
   white-space: nowrap;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .tv-news-mover-card[data-mover-kind="gainers"] .tv-news-mover-metric,
 .tv-news-mover-card[data-mover-kind="losers"] .tv-news-mover-metric { color: var(--mover-accent); }
-.tv-news-mover-metric > bdi { justify-self: end; }
-.tv-news-mover-identity small, .tv-news-mover-metric small {
+.tv-news-mover-identity small {
   font-size: .86em;
   font-weight: 500;
   color: var(--tv-muted);
@@ -126,6 +141,10 @@
 }
 @media (max-width: 760px) {
   .tv-news-movers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 480px) {
+  .tv-news-movers-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Dense Kuwait and smaller screens alternate within the same channel rather

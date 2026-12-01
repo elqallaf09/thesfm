@@ -33,26 +33,28 @@ export function TvNewsMovers({ channel, language, revision, tickerPath = null, s
         const Icon = categoryIcons[key];
         const items = data?.lists[key];
         return <section key={key} className="tv-news-mover-card" data-mover-kind={key}>
-          <h2><Icon aria-hidden="true" focusable="false" />{newsMoverText(language, key)}</h2>
+          <h2><Icon aria-hidden="true" focusable="false" /><span>{newsMoverText(language, key)}</span></h2>
           {items?.length ? <ol>{items.map(item => <li key={[item.symbol, item.exchange, item.currency].join(':')}>
             <TvAssetIcon quote={{ symbol: item.symbol, name: item.name, exchange: item.exchange || null }}
               group={channel === 'cryptoNews' ? 'crypto' : undefined} />
             <span className="tv-news-mover-identity">
-              <strong title={item.name}><bdi>{item.name}</bdi></strong>
-              <small><bdi>{item.symbol}</bdi></small>
-            </span>
-            <span className="tv-news-mover-metric">
-              <bdi dir="ltr">{moverValue(item, key)}</bdi>
-              <small><bdi dir="ltr">{priceFormat.format(item.price)} {item.currency}</bdi></small>
+              <span className="tv-news-mover-quote">
+                <strong title={item.name}><bdi>{item.name}</bdi></strong>
+                <bdi className="tv-news-mover-price" dir="ltr">{priceFormat.format(item.price)} {item.currency}</bdi>
+              </span>
+              <span className="tv-news-mover-details">
+                <small><bdi>{item.symbol}</bdi></small>
+                <span className="tv-news-mover-metric"><bdi dir="ltr">{moverValue(item, key)}</bdi></span>
+              </span>
             </span>
           </li>)}</ol> : <p className="tv-news-movers-empty">{newsMoverText(language, resource.loading ? 'loading' : 'unavailable')}</p>}
         </section>;
       })}
     </div>
-    <p className="tv-news-movers-note">{newsMoverText(language,'partial')} � {newsMoverText(language,channel==='cryptoNews'?'cryptoVolume':'stocksVolume')}
-      {data?.source && <span> � {data.source}</span>}
-      {data?.updatedAt && <span> � <time dateTime={data.updatedAt}>{new Intl.DateTimeFormat('en-GB', {dateStyle:'short',timeStyle:'short',timeZone:'Asia/Kuwait'}).format(new Date(data.updatedAt))}</time></span>}
-      {resource.error && <span> � {newsMoverText(language,'unavailable')}</span>}
+    <p className="tv-news-movers-note">{newsMoverText(language,'partial')} · {newsMoverText(language,channel==='cryptoNews'?'cryptoVolume':'stocksVolume')}
+      {data?.source && <span> · {data.source}</span>}
+      {data?.updatedAt && <span> · <time dateTime={data.updatedAt}>{new Intl.DateTimeFormat('en-GB', {dateStyle:'short',timeStyle:'short',timeZone:'Asia/Kuwait'}).format(new Date(data.updatedAt))}</time></span>}
+      {resource.error && <span> · {newsMoverText(language,'unavailable')}</span>}
     </p>
   </section>;
 }
