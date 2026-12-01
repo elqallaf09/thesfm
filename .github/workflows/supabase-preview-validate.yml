@@ -518,12 +518,18 @@ jobs:
 
       - name: Apply only genuinely unapplied migration versions
         if: steps.baseline-check.outputs.baseline_state == 'healthy' || steps.baseline-check.outputs.baseline_state == 'not_yet_applied' || (steps.baseline-check.outputs.baseline_state == 'fully_missing' && needs.provision-preview.outputs.source == 'workflow_created')
+        env:
+          PREVIEW_SOURCE: ${{ needs.provision-preview.outputs.source }}
         run: |
           # `supabase db push` only applies local migrations that are not yet
           # present in the target's supabase_migrations.schema_migrations
           # table — it never blindly replays the full directory, and no
           # migration is ever manually marked as applied.
-          pnpm dlx supabase db push --linked
+          if [[ "$PREVIEW_SOURCE" == 'workflow_created' ]]; then
+            pnpm dlx supabase db push --linked --yes
+          else
+            pnpm dlx supabase db push --linked
+          fi
 
       - name: Re-verify clean status after push
         if: steps.baseline-check.outputs.baseline_state == 'healthy' || steps.baseline-check.outputs.baseline_state == 'not_yet_applied' || (steps.baseline-check.outputs.baseline_state == 'fully_missing' && needs.provision-preview.outputs.source == 'workflow_created')
