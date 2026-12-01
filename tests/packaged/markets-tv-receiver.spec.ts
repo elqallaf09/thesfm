@@ -149,7 +149,7 @@ test('scoped news movers fit compact screens and preserve news and the price tic
     const channel = new URL(route.request().url()).searchParams.get('channel');
     const prefix = channel === 'kuwait' ? 'KW' : 'TECH';
     const rows = (kind: string, sign = 1) => Array.from({ length: 5 }, (_, i) => ({
-      symbol: prefix + kind + i, name: 'QA listed company ' + i, currency: channel === 'kuwait' ? 'KWD' : 'USD',
+      symbol: prefix + kind + i, name: i === 0 ? 'The PNC Financial Services Group, Inc.' : 'QA listed company ' + i, currency: channel === 'kuwait' ? 'KWD' : 'USD',
       price: 1.25 + i, changePercent: sign * (i + 1), volume: (i + 1) * 100000,
     }));
     return route.fulfill({ json: { channel, lists: { gainers: rows('G'), losers: rows('L', -1), mostTraded: rows('H'), leastTraded: rows('V') },
@@ -161,6 +161,24 @@ test('scoped news movers fit compact screens and preserve news and the price tic
   const toggle = page.locator('[data-tv-focus-key="news-movers-toggle"]');
   const board = page.locator('#tv-news-movers-board');
   const headlines = page.locator('.tv-receiver-news-body');
+  async function expectCardLayout() {
+    await expect(board.locator('.tv-news-mover-quote > bdi[dir="ltr"]')).toHaveCount(20);
+    await expect.poll(() => board.locator('.tv-news-mover-card').evaluateAll(cards => cards.every(card => {
+      const heading = card.querySelector('h2')!;
+      const label = document.createRange();
+      label.selectNodeContents(heading.querySelector('span')!);
+      const title = label.getBoundingClientRect();
+      const bounds = card.getBoundingClientRect();
+      if (Math.abs((title.left + title.right - bounds.left - bounds.right) / 2) > 2) return false;
+      return [...card.querySelectorAll('.tv-news-mover-quote')].every(quote => {
+        const name = quote.querySelector('strong')!.getBoundingClientRect();
+        const price = quote.querySelector('bdi[dir="ltr"]')!.getBoundingClientRect();
+        const gap = getComputedStyle(quote).direction === 'rtl' ? name.left - price.right : price.left - name.right;
+        return name.width > 0 && gap >= 0 && gap <= 12 && price.top < name.bottom && name.top < price.bottom
+          && price.left >= bounds.left && price.right <= bounds.right;
+      });
+    }))).toBe(true);
+  }
   await expect(headlines).toBeVisible();
   await expect(board).toBeHidden();
   await toggle.focus();
@@ -171,6 +189,12 @@ test('scoped news movers fit compact screens and preserve news and the price tic
   await expect(board.locator('.tv-news-mover-card')).toHaveCount(4);
   await expect(board.locator('li')).toHaveCount(20);
   await expect(board).toContainText('KWG4');
+  await expectCardLayout();
+  await page.setViewportSize({ width: 768, height: 900 });
+  await expect.poll(() => board.locator('.tv-news-movers-grid').evaluate(grid =>
+    getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(2);
+  await expectCardLayout();
+  await page.setViewportSize({ width: 960, height: 540 });
   await expect(board).not.toContainText('TECHG4');
   await expect(headlines).toBeHidden();
   await expect(page.locator('.tv-receiver-screen .tv-quote-marquee')).toBeVisible();
@@ -198,6 +222,15 @@ test('scoped news movers fit compact screens and preserve news and the price tic
   await expect(board).toBeVisible();
   await expect(board.locator('li')).toHaveCount(20);
   await expect(headlines).toBeVisible();
+  await expectCardLayout();
+  // An English company name should sit next to its logo on an Arabic broadcast.
+  const name = board.locator('.tv-news-mover-identity strong').first();
+  await expect.poll(() => name.evaluate(el => {
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    return Math.abs(el.getBoundingClientRect().right - text.getBoundingClientRect().right);
+  })).toBeLessThanOrEqual(2);
+  await expect(board.locator('.tv-news-mover-metric > bdi[dir="ltr"]')).toHaveCount(20);
 });
 
 for (const channel of [...TV_NEWS_TOPICS, 'kuwait'] as const) {

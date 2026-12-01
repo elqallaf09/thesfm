@@ -1,4 +1,5 @@
 'use client';
+import { ChartNoAxesColumnDecreasing, ChartNoAxesColumnIncreasing, TrendingDown, TrendingUp } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { NEWS_MOVER_KEYS, moverValue, newsMoverText, newsMoversPath, parseNewsMovers } from '@/lib/markets-tv/newsMovers';
 import type { TvReceiverNewsChannel } from '@/lib/markets-tv/newsReceiver';
@@ -6,6 +7,15 @@ import type { TvLanguage } from '@/lib/markets-tv/types';
 import { useTvResource } from './useTvResource';
 import { TvAssetIcon } from './TvAssetIcon';
 import './news-movers.css';
+
+const categoryIcons = {
+  gainers: TrendingUp,
+  losers: TrendingDown,
+  mostTraded: ChartNoAxesColumnIncreasing,
+  leastTraded: ChartNoAxesColumnDecreasing,
+};
+
+const priceFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
 
 export function TvNewsMovers({ channel, language, revision, tickerPath = null, separate = false, expanded = false, onAvailable }: {
   channel: TvReceiverNewsChannel; language: TvLanguage; revision: number; tickerPath?: string | null;
@@ -19,18 +29,27 @@ export function TvNewsMovers({ channel, language, revision, tickerPath = null, s
   return <section id="tv-news-movers-board" className="tv-news-movers" data-movers-channel={channel} data-expanded={expanded}
     hidden={separate && !expanded} aria-label={newsMoverText(language,'movers')} aria-busy={resource.loading}>
     <div className="tv-news-movers-grid">
-      {NEWS_MOVER_KEYS.map(key => <section key={key} className="tv-news-mover-card" data-mover-kind={key}>
-        <h2>{newsMoverText(language,key)}</h2>
-        {data?.lists[key].length ? <ol>{data.lists[key].map(item => <li key={item.symbol+':'+item.exchange+':'+item.currency}>
-          <TvAssetIcon quote={{symbol:item.symbol,name:item.name,exchange:item.exchange || null}}
-            group={channel==='cryptoNews'?'crypto':undefined}/>
-          <span className="tv-news-mover-identity"><strong dir="auto" title={item.name}>{item.name}</strong><bdi>{item.symbol}</bdi></span>
-          <span className="tv-news-mover-metric" data-direction={item.changePercent === null ? 'flat' : item.changePercent>0?'up':item.changePercent<0?'down':'flat'}>
-            <bdi>{moverValue(item,key)}</bdi>
-            <small><bdi>{new Intl.NumberFormat('en-US',{maximumFractionDigits:4}).format(item.price)} {item.currency}</bdi></small>
-          </span>
-        </li>)}</ol> : <p className="tv-news-movers-empty">{newsMoverText(language,resource.loading?'loading':'unavailable')}</p>}
-      </section>)}
+      {NEWS_MOVER_KEYS.map(key => {
+        const Icon = categoryIcons[key];
+        const items = data?.lists[key];
+        return <section key={key} className="tv-news-mover-card" data-mover-kind={key}>
+          <h2><Icon aria-hidden="true" focusable="false" /><span>{newsMoverText(language, key)}</span></h2>
+          {items?.length ? <ol>{items.map(item => <li key={[item.symbol, item.exchange, item.currency].join(':')}>
+            <TvAssetIcon quote={{ symbol: item.symbol, name: item.name, exchange: item.exchange || null }}
+              group={channel === 'cryptoNews' ? 'crypto' : undefined} />
+            <span className="tv-news-mover-identity">
+              <span className="tv-news-mover-quote">
+                <strong title={item.name}><bdi>{item.name}</bdi></strong>
+                <bdi className="tv-news-mover-price" dir="ltr">{priceFormat.format(item.price)} {item.currency}</bdi>
+              </span>
+              <span className="tv-news-mover-details">
+                <small><bdi>{item.symbol}</bdi></small>
+                <span className="tv-news-mover-metric"><bdi dir="ltr">{moverValue(item, key)}</bdi></span>
+              </span>
+            </span>
+          </li>)}</ol> : <p className="tv-news-movers-empty">{newsMoverText(language, resource.loading ? 'loading' : 'unavailable')}</p>}
+        </section>;
+      })}
     </div>
     <p className="tv-news-movers-note">{newsMoverText(language,'partial')} · {newsMoverText(language,channel==='cryptoNews'?'cryptoVolume':'stocksVolume')}
       {data?.source && <span> · {data.source}</span>}
