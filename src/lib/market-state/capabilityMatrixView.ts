@@ -51,6 +51,9 @@ export function summarizeProviderStatus(cells: ProviderCapabilityCell[]): Provid
     return 'unsupported';
   }
   const statuses = new Set(measured.map(cell => cell.status));
+  // All RSS feeds share a provider ID. A measured subset cannot establish that all are connected.
+  if (statuses.has('connected') && measured.length < cells.length
+    && cells.every(cell => cell.provider === 'rss' && cell.capability === 'news')) return 'degraded';
   if (statuses.size === 1) return measured[0].status;
   if (statuses.has('connected')) return 'degraded';
   if (statuses.has('rate_limited')) return 'rate_limited';
@@ -60,6 +63,16 @@ export function summarizeProviderStatus(cells: ProviderCapabilityCell[]): Provid
   if (statuses.has('disabled')) return 'disabled';
   if (statuses.has('unknown')) return 'unknown';
   return 'unsupported';
+}
+
+function groupTimestamp(
+  cells: ProviderCapabilityCell[],
+  field: 'lastSuccessAt' | 'lastErrorAt' | 'rateLimitedUntil' | 'nextRetryAt',
+): string | null {
+  const times = cells.map(cell => cell[field])
+    .filter((at): at is string => at != null && Number.isFinite(Date.parse(at)))
+    .sort((a, b) => Date.parse(a) - Date.parse(b));
+  return times.at(field === 'nextRetryAt' ? 0 : -1) ?? null;
 }
 
 /**
@@ -79,7 +92,6 @@ export function buildProviderProfiles(cells: CapabilityMatrix): ProviderProfile[
   for (const [provider, providerCells] of byProvider) {
     const measuredCells = providerCells.filter(isMeasuredCapabilityCell);
     const healthyCount = measuredCells.filter(cell => cell.status === 'connected').length;
-    const latestOf = (values: Array<string | null>) => values.filter((value): value is string => Boolean(value)).sort().at(-1) ?? null;
 
     profiles.push({
       provider,
@@ -88,9 +100,9 @@ export function buildProviderProfiles(cells: CapabilityMatrix): ProviderProfile[
       configured: providerCells.some(cell => cell.configured),
       latencyMs: measuredCells.find(cell => cell.latencyMs !== null)?.latencyMs ?? null,
       successRatePercent: measuredCells.length > 0 ? Math.round((healthyCount / measuredCells.length) * 100) : null,
-      lastSuccessAt: latestOf(measuredCells.map(cell => cell.lastSuccessAt)),
-      lastErrorAt: latestOf(measuredCells.map(cell => cell.lastErrorAt)),
-      rateLimitedUntil: latestOf(measuredCells.map(cell => cell.rateLimitedUntil)),
+      lastSuccessAt: groupTimestamp(measuredCells, 'lastSuccessAt'),
+      lastErrorAt: groupTimestamp(measuredCells, 'lastErrorAt'),
+      rateLimitedUntil: groupTimestamp(measuredCells, 'rateLimitedUntil'),
     });
   }
   return profiles.sort((a, b) => a.provider.localeCompare(b.provider));
@@ -118,6 +130,37 @@ export type MatrixCell = {
   nextRetryAt: string | null;
 };
 
+// The grid and market_provider_state store one cell per pair. Keep the original
+// per-feed observations in the snapshot for profile percentages and diagnostics.
+export function groupCapabilityPairs(cells: CapabilityMatrix): Map<string, ProviderCapabilityCell> {
+  const groups = new Map<string, ProviderCapabilityCell[]>();
+  for (const cell of cells) {
+    const key = `${cell.provider}:${cell.capability}`;
+    const group = groups.get(key);
+    if (group) group.push(cell);
+    else groups.set(key, [cell]);
+  }
+  const pairs = new Map<string, ProviderCapabilityCell>();
+  for (const [key, group] of groups) {
+    const first = group[0];
+    if (group.length === 1) {
+      pairs.set(key, first);
+      continue;
+    }
+    const status = summarizeProviderStatus(group);
+    const lastErrorAt = groupTimestamp(group, 'lastErrorAt');
+    pairs.set(key, {
+      provider: first.provider, capability: first.capability, status,
+      configured: group.some(cell => cell.configured), healthy: status === 'connected',
+      lastSuccessAt: groupTimestamp(group, 'lastSuccessAt'), lastErrorAt,
+      lastErrorReason: lastErrorAt && status !== 'connected' ? group.find(cell => cell.lastErrorAt === lastErrorAt)?.lastErrorReason ?? null : null,
+      rateLimitedUntil: status === 'rate_limited' ? groupTimestamp(group, 'rateLimitedUntil') : null,
+      nextRetryAt: groupTimestamp(group, 'nextRetryAt'), latencyMs: null,
+    });
+  }
+  return pairs;
+}
+
 /**
  * Builds the drawer's capability × provider grid. A pair absent from the flat array is filled in
  * as 'unsupported' (the provider structurally never serves that capability) — never left blank
@@ -128,8 +171,9 @@ export function buildCapabilityMatrixView(
   providers: MarketProviderId[],
   rows: MarketCapabilityKey[] = DRAWER_CAPABILITY_ROWS,
 ): MatrixCell[][] {
+  const pairs = groupCapabilityPairs(cells);
   return rows.map(capability => providers.map(provider => {
-    const cell = cells.find(item => item.capability === capability && item.provider === provider);
+    const cell = pairs.get(`${provider}:${capability}`);
     return {
       provider,
       capability,

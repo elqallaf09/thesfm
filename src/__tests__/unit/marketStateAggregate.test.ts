@@ -144,6 +144,89 @@ describe('getMarketSystemState', () => {
     expect(getStoredProviderHealth).toHaveBeenCalledExactlyOnceWith(['official-dfm-disclosures', 'newsapi']);
   });
 
+  it('stores one provider-capability row for mixed RSS feeds without losing individual measurements', async () => {
+    getTraderMarketCatalog.mockResolvedValue(catalogFixture());
+    getConfiguredProviderDescriptors.mockReturnValue(['rss-one', 'rss-two'].map(id => ({ id, enabled: true, configured: true })));
+    const at = new Date().toISOString();
+    getStoredProviderHealth.mockResolvedValue([
+      { providerId: 'rss-one', status: 'healthy', lastSuccessfulFetch: at },
+      { providerId: 'rss-two', status: 'unhealthy', lastFailedFetch: at },
+    ]);
+    const upsert = vi.fn().mockResolvedValue({ error: null });
+    createServerSupabaseAdmin.mockReturnValue({ from: () => ({ upsert }) });
+    const { getMarketSystemState } = await import('@/lib/market-state/aggregateMarketState');
+    const state = await getMarketSystemState({ forceFresh: true });
+    expect(state.capabilityMatrix.filter(cell => cell.provider === 'rss')).toHaveLength(2);
+    expect(state.providerProfiles.find(profile => profile.provider === 'rss')?.successRatePercent).toBe(50);
+    expect(upsert).toHaveBeenCalledTimes(1);
+    const rows = upsert.mock.calls[0][0] as { id: string }[];
+    expect(rows.filter(row => row.id === 'rss:news')).toEqual([expect.objectContaining({
+      status: 'degraded', healthy: false, last_success_at: at, last_error_at: at,
+    })]);
+  });
+
+  it('expires news in memory, persistent cache and outage fallback without re-reading the source table', async () => {
+    vi.useFakeTimers();
+    try {
+      const base = Date.parse('2026-12-01T06:00:00Z');
+      vi.setSystemTime(base);
+      getTraderMarketCatalog.mockResolvedValue(catalogFixture());
+      getConfiguredProviderDescriptors.mockReturnValue([{ id: 'rss-one', enabled: true, configured: true }]);
+      const at = new Date(base - 30 * 60_000 + 1).toISOString();
+      getStoredProviderHealth.mockResolvedValue([{ providerId: 'rss-one', status: 'healthy', lastSuccessfulFetch: at }]);
+      let { getMarketSystemState } = await import('@/lib/market-state/aggregateMarketState');
+      const live = await getMarketSystemState({ forceFresh: true });
+      expect(live.providers.rss?.status).toBe('connected');
+      vi.setSystemTime(base + 2);
+      const memory = await getMarketSystemState();
+      vi.resetModules();
+      ({ getMarketSystemState } = await import('@/lib/market-state/aggregateMarketState'));
+      getPersistentCache.mockResolvedValue(live);
+      const persistent = await getMarketSystemState();
+      getTraderMarketCatalog.mockRejectedValueOnce(new Error('catalog offline'));
+      const fallback = await getMarketSystemState({ forceFresh: true });
+      for (const cached of [memory, persistent, fallback]) {
+        expect(cached.capabilityMatrix.find(cell => cell.provider === 'rss')).toMatchObject({ status: 'unknown', healthy: false });
+        expect(cached.providers.rss?.status).toBe('unknown');
+        expect(cached.providerProfiles.find(profile => profile.provider === 'rss')?.successRatePercent).toBeNull();
+        expect(cached.featuresSucceeded).not.toContain('news');
+      }
+      expect(live.providers.rss?.status).toBe('connected');
+      expect(getStoredProviderHealth).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('corrects a pre-existing cached RSS summary using its individual measurements', async () => {
+    const at = new Date().toISOString();
+    getTraderMarketCatalog.mockResolvedValue(catalogFixture());
+    getConfiguredProviderDescriptors.mockReturnValue(['rss-one', 'rss-two'].map(id => ({ id, enabled: true, configured: true })));
+    getStoredProviderHealth.mockResolvedValue([{ providerId: 'rss-one', status: 'healthy', lastSuccessfulFetch: at }]);
+    let { getMarketSystemState } = await import('@/lib/market-state/aggregateMarketState');
+    const snapshot = await getMarketSystemState({ forceFresh: true });
+    snapshot.providers.rss!.status = 'connected';
+    snapshot.providerProfiles.find(profile => profile.provider === 'rss')!.status = 'connected';
+    vi.resetModules();
+    ({ getMarketSystemState } = await import('@/lib/market-state/aggregateMarketState'));
+    getPersistentCache.mockResolvedValue(snapshot);
+    const cached = await getMarketSystemState();
+    expect(cached.providers.rss?.status).toBe('degraded');
+    expect(cached.providerProfiles.find(profile => profile.provider === 'rss')?.status).toBe('degraded');
+    expect(getStoredProviderHealth).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a legacy snapshot with no evidence matrix', async () => {
+    getPersistentCache.mockResolvedValue({
+      generatedAt: new Date().toISOString(), providers: { rss: { status: 'connected' } },
+    });
+    getTraderMarketCatalog.mockResolvedValue(catalogFixture());
+    getConfiguredProviderDescriptors.mockReturnValue([{ id: 'rss-one', enabled: true, configured: true }]);
+    const { getMarketSystemState } = await import('@/lib/market-state/aggregateMarketState');
+    expect((await getMarketSystemState()).providers.rss?.status).toBe('unknown');
+    expect(getStoredProviderHealth).toHaveBeenCalledTimes(1);
+  });
+
   it('applies the shared FMP cooldown before deriving the capability matrix', async () => {
     getTraderMarketCatalog.mockResolvedValue(catalogFixture());
     getFmpRuntimeStatus.mockReturnValue({

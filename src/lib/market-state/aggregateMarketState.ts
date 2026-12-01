@@ -8,10 +8,10 @@ import { getPersistentCache, setPersistentCache } from '@/lib/trader/persistentC
 import { getFmpRuntimeStatus } from '@/lib/trader/providers/fmpRuntime';
 import { synchronizeFmpSharedCooldown } from '@/lib/trader/providers/fmpRuntime.server';
 import { acquireScanLock, releaseScanLock } from '@/lib/trader/scannerLock';
-import { buildProviderProfiles, summarizeProviderStatus } from './capabilityMatrixView';
+import { buildProviderProfiles, groupCapabilityPairs, summarizeProviderStatus } from './capabilityMatrixView';
 import { classifyCatalogCompleteness } from './completeness';
 import { normalizeProviderConnectionStatus } from './normalizeStatus';
-import { newsProviderCell, readNewsProviderHealth } from './newsProviderHealth';
+import { currentNewsEvidence, newsProviderCell, readNewsProviderHealth } from './newsProviderHealth';
 import { getProviderCapabilityStatus, normalizeMarketDataProviderName, priorityListFor, type ProviderHealthLike } from './providerResolver';
 import { getProviderConfigurationStatus } from './providerConfigStatus';
 import {
@@ -318,6 +318,11 @@ function emptySystemState(now: number): MarketSystemState {
   };
 }
 
+async function readStoredSnapshot() {
+  const snapshot = await getPersistentCache<MarketSystemState>(SNAPSHOT_CACHE_KEY);
+  return Array.isArray(snapshot?.capabilityMatrix) ? snapshot : null;
+}
+
 function isFreshPersistentSnapshot(snapshot: MarketSystemState, now: number): boolean {
   const generatedAt = Date.parse(snapshot.generatedAt);
   return Number.isFinite(generatedAt)
@@ -325,29 +330,22 @@ function isFreshPersistentSnapshot(snapshot: MarketSystemState, now: number): bo
     && now - generatedAt <= PERSISTENT_SNAPSHOT_FRESH_MS;
 }
 
-/**
- * A recent aggregate snapshot is safe for catalog metadata, but it cannot
- * override a live shared FMP pause.  This deliberately only promotes an
- * active cooldown: a new server with no local observations must not erase the
- * last measured snapshot status merely because it has not made a request yet.
- */
-function applyActiveFmpCooldown(state: MarketSystemState): MarketSystemState {
+// Recheck time-sensitive evidence before serving live and cached snapshots.
+function applyCurrentEvidence(state: MarketSystemState): MarketSystemState {
   const runtime = getFmpRuntimeStatus(Boolean(cleanEnv(process.env.FMP_API_KEY)));
-  if (!runtime.rateLimited || !state.capabilityMatrix.some(cell => cell.provider === 'fmp')) return state;
-
-  const status = normalizeProviderConnectionStatus({
-    configured: runtime.configured,
-    healthy: runtime.healthy,
-    rateLimited: runtime.rateLimited,
-    status: runtime.status,
-  });
+  const now = Date.now();
   const capabilityMatrix = state.capabilityMatrix.map(cell => {
-    if (cell.provider !== 'fmp') return cell;
+    if (cell.capability === 'news') return currentNewsEvidence(cell, now);
+    if (cell.provider !== 'fmp' || !runtime.rateLimited) return cell;
+    const status = normalizeProviderConnectionStatus({
+      configured: runtime.configured, healthy: runtime.healthy,
+      rateLimited: runtime.rateLimited, status: runtime.status,
+    });
     return {
       ...cell,
       status,
       configured: runtime.configured,
-      healthy: runtime.healthy,
+      healthy: status === 'connected',
       lastSuccessAt: runtime.lastSuccessfulFetch ?? cell.lastSuccessAt,
       lastErrorAt: runtime.lastErrorAt ?? cell.lastErrorAt,
       lastErrorReason: runtime.lastError ?? 'provider_rate_limited',
@@ -355,6 +353,12 @@ function applyActiveFmpCooldown(state: MarketSystemState): MarketSystemState {
       nextRetryAt: runtime.nextRetryAt,
     };
   });
+  if (capabilityMatrix.every((cell, index) => cell === state.capabilityMatrix[index])) {
+    // Older snapshots summarized a mixture of connected and unknown RSS feeds as connected.
+    if (!state.delivery?.cached) return state;
+    const feeds = capabilityMatrix.filter(cell => cell.provider === 'rss' && cell.capability === 'news');
+    if (feeds.length < 2 || state.providers.rss?.status === summarizeProviderStatus(feeds)) return state;
+  }
   const providers = buildProviderSummary(capabilityMatrix);
   const providerProfiles = buildProviderProfiles(capabilityMatrix);
   const { succeeded, degraded, failed } = bucketFeatures(capabilityMatrix);
@@ -375,7 +379,7 @@ async function writeCapabilityRows(matrix: CapabilityMatrix) {
   try {
     const admin = createServerSupabaseAdmin();
     if (!admin) return;
-    const rows = matrix.map(cell => ({
+    const rows = Array.from(groupCapabilityPairs(matrix).values(), cell => ({
       id: `${cell.provider}:${cell.capability}`,
       provider: cell.provider,
       capability: cell.capability,
@@ -391,9 +395,10 @@ async function writeCapabilityRows(matrix: CapabilityMatrix) {
       updated_at: new Date().toISOString(),
     }));
     if (rows.length === 0) return;
-    await admin.from('market_provider_state').upsert(rows);
+    const { error } = await admin.from('market_provider_state').upsert(rows);
+    if (error) console.warn('[market-state] Capability rows could not be persisted: database error');
   } catch {
-    // best-effort — never blocks the response path
+    console.warn('[market-state] Capability rows could not be persisted: request error');
   }
 }
 
@@ -436,7 +441,7 @@ export async function getMarketSystemState(options: { forceFresh?: boolean; pref
   // hidden behind an otherwise fresh aggregate snapshot.
   await synchronizeFmpSharedCooldown();
   if (!options.forceFresh && memoryCache && memoryCache.expiresAt > now) {
-    return applyActiveFmpCooldown({
+    return applyCurrentEvidence({
       ...memoryCache.value,
       delivery: {
         source: 'memory_cache',
@@ -465,11 +470,11 @@ export async function getMarketSystemState(options: { forceFresh?: boolean; pref
     let persisted: MarketSystemState | null = null;
     let refreshLockRunId: string | null = null;
     if (!options.forceFresh) {
-      persisted = await getPersistentCache<MarketSystemState>(SNAPSHOT_CACHE_KEY);
+      persisted = await readStoredSnapshot();
       if (persisted && isFreshPersistentSnapshot(persisted, now)) {
         const generatedAt = Date.parse(persisted.generatedAt);
         memoryCache = { value: persisted, expiresAt: generatedAt + PERSISTENT_SNAPSHOT_FRESH_MS };
-        return applyActiveFmpCooldown({
+        return applyCurrentEvidence({
           ...persisted,
           delivery: {
             source: 'persistent_cache',
@@ -491,7 +496,7 @@ export async function getMarketSystemState(options: { forceFresh?: boolean; pref
       }
       if (!lock.acquired && !('unavailable' in lock)) {
         if (persisted) {
-          return applyActiveFmpCooldown({
+          return applyCurrentEvidence({
             ...persisted,
             delivery: {
               source: 'persistent_cache',
@@ -514,7 +519,7 @@ export async function getMarketSystemState(options: { forceFresh?: boolean; pref
       if (lock.acquired) refreshLockRunId = runId;
     }
     try {
-      const state = applyActiveFmpCooldown(await computeMarketSystemState(Boolean(options.forceFresh), options.prefetchedCatalog));
+      const state = applyCurrentEvidence(await computeMarketSystemState(Boolean(options.forceFresh), options.prefetchedCatalog));
       memoryCache = { value: state, expiresAt: Date.now() + AGGREGATE_CACHE_MS };
       persistSnapshotThenReleaseLock(state, refreshLockRunId);
       refreshLockRunId = null;
@@ -524,10 +529,10 @@ export async function getMarketSystemState(options: { forceFresh?: boolean; pref
         void releaseScanLock(SNAPSHOT_REFRESH_LOCK_KEY, refreshLockRunId).catch(() => undefined);
         refreshLockRunId = null;
       }
-      const fallback = await getPersistentCache<MarketSystemState>(SNAPSHOT_CACHE_KEY);
+      const fallback = await readStoredSnapshot();
       if (fallback) {
         const synchronizedAt = fallback.lastSynchronizedAt ? Date.parse(fallback.lastSynchronizedAt) : Number.NaN;
-        return applyActiveFmpCooldown({
+        return applyCurrentEvidence({
           ...fallback,
           delivery: {
             source: 'persistent_cache',

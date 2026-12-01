@@ -40,6 +40,7 @@ export async function readNewsProviderHealth(sourceIds: readonly string[]): Prom
       .select('source_id,enabled,market_news_source_health(health_status,last_successful_fetch,last_failed_fetch,disabled_until,last_latency_ms)')
       .in('source_id', [...new Set(sourceIds)])
       .abortSignal(deadline)
+      .retry(false)
       .returns<StoredSource[]>();
     if (error || deadline.aborted) {
       console.warn('[market-state] News health read unavailable:', deadline.aborted ? 'timeout' : 'database error');
@@ -67,26 +68,45 @@ export function newsProviderCell(
 ): ProviderCapabilityCell {
   const provider: MarketProviderId = ['finnhub', 'newsapi', 'official-dfm-disclosures'].includes(descriptor.id)
     ? descriptor.id as MarketProviderId : 'rss';
-  const success = Date.parse(health?.lastSuccessfulFetch ?? '');
-  const failure = Date.parse(health?.lastFailedFetch ?? '');
-  const lastFetch = Math.max(Number.isFinite(success) ? success : 0, Number.isFinite(failure) ? failure : 0);
-  const fresh = lastFetch > 0 && lastFetch <= now && now - lastFetch <= MAX_FETCH_AGE_MS;
-  const cooldown = Date.parse(health?.disabledUntil ?? '') > now ? health?.disabledUntil ?? null : null;
-  let measuredStatus = health?.status ?? health?.healthStatus ?? 'unknown';
-  if (measuredStatus === 'healthy' && (!Number.isFinite(success) || success < (failure || 0))) measuredStatus = 'unknown';
   const status = normalizeProviderConnectionStatus({
     configured: descriptor.configured,
-    status: health?.enabled === false ? 'disabled' : fresh || (cooldown && measuredStatus === 'rate_limited') ? measuredStatus : 'unknown',
-    rateLimited: Boolean(cooldown && measuredStatus === 'rate_limited'),
+    status: health?.enabled === false ? 'disabled' : health?.status ?? health?.healthStatus,
   });
-  return {
+  return currentNewsEvidence({
     provider, capability: 'news', status, configured: descriptor.configured,
     healthy: status === 'connected',
     lastSuccessAt: health?.lastSuccessfulFetch ?? null,
     lastErrorAt: health?.lastFailedFetch ?? null,
-    lastErrorReason: status === 'connected' ? null : health?.lastError ?? null,
-    rateLimitedUntil: status === 'rate_limited' ? cooldown : null,
-    nextRetryAt: cooldown,
-    latencyMs: fresh ? health?.latencyMs ?? null : null,
-  };
+    lastErrorReason: health?.lastError ?? null,
+    rateLimitedUntil: status === 'rate_limited' ? health?.disabledUntil ?? null : null,
+    nextRetryAt: health?.disabledUntil ?? null,
+    latencyMs: health?.latencyMs ?? null,
+  }, now);
+}
+
+// Reuse the same evidence rules at delivery, including snapshots from older releases.
+export function currentNewsEvidence(cell: ProviderCapabilityCell, now: number): ProviderCapabilityCell {
+  const success = Date.parse(cell.lastSuccessAt ?? '') || 0;
+  const failure = Date.parse(cell.lastErrorAt ?? '') || 0;
+  const latest = Math.max(success, failure);
+  const fresh = latest > 0 && latest <= now && now - latest <= MAX_FETCH_AGE_MS;
+  const rateLimitedUntil = Date.parse(cell.rateLimitedUntil ?? '') > now ? cell.rateLimitedUntil : null;
+  const nextRetryAt = Date.parse(cell.nextRetryAt ?? '') > now ? cell.nextRetryAt : null;
+
+  let status = cell.status;
+  if (status !== 'disabled' && status !== 'misconfigured' && status !== 'unsupported') {
+    if (!fresh && !(status === 'rate_limited' && rateLimitedUntil)) status = 'unknown';
+    else if (status === 'connected') {
+      if (failure > success) status = 'disconnected';
+      else if (!success || success === failure || (cell.lastErrorAt && !failure)) status = 'unknown';
+    } else if ((status === 'disconnected' || (status === 'rate_limited' && !rateLimitedUntil))
+      && (!failure || failure < success)) status = 'unknown';
+  }
+  const healthy = status === 'connected';
+  const latencyMs = fresh ? cell.latencyMs : null;
+  const lastErrorReason = healthy ? null : cell.lastErrorReason;
+  if (status === cell.status && healthy === cell.healthy && latencyMs === cell.latencyMs
+    && lastErrorReason === cell.lastErrorReason && rateLimitedUntil === cell.rateLimitedUntil
+    && nextRetryAt === cell.nextRetryAt) return cell;
+  return { ...cell, status, healthy, latencyMs, lastErrorReason, rateLimitedUntil, nextRetryAt };
 }

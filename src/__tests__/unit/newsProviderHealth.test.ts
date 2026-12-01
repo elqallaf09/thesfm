@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createClient } from '@supabase/supabase-js';
 import type { ProviderHealthResult } from '@/lib/market-news/types';
 import { newsProviderCell, readNewsProviderHealth } from '@/lib/market-state/newsProviderHealth';
-import { summarizeProviderStatus } from '@/lib/market-state/capabilityMatrixView';
+import { buildCapabilityMatrixView, summarizeProviderStatus } from '@/lib/market-state/capabilityMatrixView';
 
 const db = vi.hoisted(() => ({
   admin: vi.fn(),
@@ -9,6 +10,7 @@ const db = vi.hoisted(() => ({
   select: vi.fn(),
   in: vi.fn(),
   abortSignal: vi.fn(),
+  retry: vi.fn(),
   returns: vi.fn(),
 }));
 vi.mock('@/lib/server/adminAccess', () => ({ createServerSupabaseAdmin: db.admin }));
@@ -31,12 +33,36 @@ describe('persisted news health evidence', () => {
     });
   });
 
-  it('does not turn missing, stale, future, or superseded success into a healthy provider', () => {
+  it('does not turn missing, stale, future, or ambiguous success into a healthy provider', () => {
     for (const current of [undefined,
       { ...health, lastSuccessfulFetch: '2026-11-29T03:05:00Z', checkedAt: new Date(now).toISOString() },
       { ...health, lastSuccessfulFetch: '2026-12-01T03:05:00Z' },
-      { ...health, lastFailedFetch: '2026-11-30T03:06:00Z' },
+      { ...health, lastFailedFetch: health.lastSuccessfulFetch },
     ]) expect(newsProviderCell(descriptor, current, now).status).toBe('unknown');
+  });
+
+  it('uses the latest fetch outcome, including a failure newer than the stored healthy label', () => {
+    for (const status of ['healthy', 'unhealthy'] as const) {
+      const result = newsProviderCell(descriptor, {
+        ...health, status, lastFailedFetch: '2026-11-30T03:06:00Z',
+      }, now);
+      expect(result).toMatchObject({ status: 'disconnected', healthy: false });
+    }
+    expect(newsProviderCell(descriptor, { ...health, lastFailedFetch: '2026-11-30T03:04:00Z' }, now).status).toBe('connected');
+  });
+
+  it('expires success and failure immediately after the 30-minute evidence window', () => {
+    const success = { ...health, lastSuccessfulFetch: '2026-11-30T02:40:00Z' };
+    const failure = { ...health, status: 'unhealthy' as const, lastSuccessfulFetch: null, lastFailedFetch: success.lastSuccessfulFetch };
+    for (const [evidence, status] of [[success, 'connected'], [failure, 'disconnected']] as const) {
+      expect(newsProviderCell(descriptor, evidence, now).status).toBe(status);
+      expect(newsProviderCell(descriptor, evidence, now + 1)).toMatchObject({ status: 'unknown', latencyMs: null });
+    }
+  });
+
+  it('keeps a disabled source disabled during a stored rate limit', () => {
+    expect(newsProviderCell(descriptor, { ...health, enabled: false, status: 'rate_limited',
+      disabledUntil: '2026-11-30T04:00:00Z' }, now).status).toBe('disabled');
   });
 
   it('preserves configuration and disabled source status', () => {
@@ -56,12 +82,24 @@ describe('persisted news health evidence', () => {
       lastFailedFetch: '2026-11-29T03:05:00Z', disabledUntil: '2026-11-30T02:00:00Z' }, now).status).toBe('unknown');
   });
 
+  it('shows mixed RSS results in the drawer regardless of the order of the feeds', () => {
+    const good = newsProviderCell({ id: 'rss-good', configured: true }, health, now);
+    const bad = newsProviderCell({ id: 'rss-bad', configured: true },
+      { ...health, status: 'unhealthy', lastFailedFetch: '2026-11-30T03:06:00Z' }, now);
+    const missing = newsProviderCell({ id: 'rss-unknown', configured: true }, undefined, now);
+    for (const cells of [[good, bad], [bad, good], [good, missing], [missing, good]]) {
+      expect(buildCapabilityMatrixView(cells, ['rss'], ['news'])[0][0].status).toBe('degraded');
+      expect(summarizeProviderStatus(cells)).toBe('degraded');
+    }
+  });
+
   function connectMock() {
     db.admin.mockReturnValue(db);
     db.from.mockReturnValue(db);
     db.select.mockReturnValue(db);
     db.in.mockReturnValue(db);
     db.abortSignal.mockReturnValue(db);
+    db.retry.mockReturnValue(db);
   }
 
   it('reads only distinct configured source IDs and preserves disabled sources without health rows', async () => {
@@ -91,6 +129,35 @@ describe('persisted news health evidence', () => {
     db.returns.mockResolvedValueOnce({ data: null, error: { message: 'private details' } });
     expect(await readNewsProviderHealth([descriptor.id])).toEqual([]);
     expect(warn).toHaveBeenCalledExactlyOnceWith(expect.any(String), 'database error');
+  });
+
+  function useTransport(fetch: typeof globalThis.fetch) {
+    db.admin.mockReturnValue(createClient('https://example.test', 'test-key', {
+      global: { fetch }, auth: { persistSession: false, autoRefreshToken: false },
+    }));
+  }
+
+  it('makes one HTTP request on a retryable database outage', async () => {
+    const transport = vi.fn(async () => new Response('', { status: 503, headers: { 'retry-after': '0' } }));
+    useTransport(transport);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await readNewsProviderHealth([descriptor.id])).toEqual([]);
+    expect(transport).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels a pending Supabase request at its deadline without retrying', async () => {
+    const transport = vi.fn<typeof fetch>((_url, init) => new Promise((_resolve, reject) => {
+      const signal = init!.signal!;
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    }));
+    useTransport(transport);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const started = performance.now();
+    expect(await readNewsProviderHealth([descriptor.id])).toEqual([]);
+    expect(performance.now() - started).toBeGreaterThanOrEqual(1400);
+    expect(transport).toHaveBeenCalledTimes(1);
+    expect(transport.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    expect(warn).toHaveBeenCalledWith(expect.any(String), 'timeout');
   });
 
   it('passes the deadline to the database and rejects late evidence', async () => {
