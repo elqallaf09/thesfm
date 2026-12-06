@@ -37,7 +37,7 @@ export function TvAccountPicker({ language, profiles, wallpaperSrc, packaged, on
           {profiles.map((profile, index) => <button type="button" key={index} data-tv-focus-key={`account-${index}`}
             data-tv-initial-focus={index === 0 ? '' : undefined} onClick={() => onSelect(profile)}>
             <span className="tv-account-avatar" aria-hidden="true">{Array.from(profile.name)[0]?.toUpperCase()}</span>
-            <span className="tv-account-identity"><bdi>{profile.name}</bdi><small>{copy.account} <bdi>{index + 1}</bdi></small></span>
+            <span className="tv-account-identity"><bdi title={profile.name}>{profile.name}</bdi><small>{copy.account} <bdi>{index + 1}</bdi></small></span>
             <ChevronRight className="tv-account-enter" aria-hidden="true" />
           </button>)}
         </nav>}

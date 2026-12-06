@@ -116,7 +116,15 @@
   font-weight: 700;
 }
 .tv-account-identity { min-width: 0; }
-.tv-account-identity > bdi { overflow-wrap: anywhere; font-weight: 700; }
+.tv-account-identity > bdi {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: match-parent;
+  font-weight: 700;
+}
 .tv-account-identity small { display: block; margin-top: .15em; font-size: max(14px, .76em); color: var(--tv-muted); }
 .tv-account-enter { color: var(--tv-muted); }
 .tv-screen[dir=rtl] .tv-account-enter { transform: scaleX(-1); }
