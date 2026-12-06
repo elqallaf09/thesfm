@@ -14,7 +14,7 @@ const pickerCopy = {
 };
 type ObservedRequest = { path: string; url: string; token?: string; body: string; referrer: string };
 
-async function fixture(page: Page, language: TvLanguage) {
+async function fixture(page: Page, language: TvLanguage, profileCount = tokens.length) {
   await page.clock.install({ time: new Date(instant) });
   await page.addInitScript(({ language, tokens, names }) => {
     sessionStorage.setItem('sfm-tv-welcome-shown', '1');
@@ -22,7 +22,7 @@ async function fixture(page: Page, language: TvLanguage) {
     localStorage.setItem('sfm-markets-tv-profiles-v1', JSON.stringify(tokens.map((token, index) => ({ token, name: names[index] }))));
     localStorage.setItem('sfm-markets-tv-device-v1', tokens[0]);
     localStorage.setItem('sfm-markets-tv-settings-v1', JSON.stringify({ language, theme: 'dark', displayMode: 'viewing', broadcastChannel: 'investments', autoRotate: false, sessionAutoRotate: false, ticker: false }));
-  }, { language, tokens, names });
+  }, { language, tokens: tokens.slice(0, profileCount), names });
   const requests: ObservedRequest[] = [], messages: string[] = [], errors: string[] = [];
   page.on('request', request => requests.push({ path: new URL(request.url()).pathname, url: request.url(),
     token: request.headers()['x-sfm-tv-token'], body: request.postData() || '', referrer: request.headers().referer || '' }));
@@ -142,3 +142,29 @@ for (const language of ['ar', 'en', 'fr'] as const) {
     expect(errors).toEqual([]);
   });
 }
+
+test('single profile fills its row and offers both alternatives by remote', async ({ page }) => {
+  await page.setViewportSize({ width: 1067, height: 1470 });
+  await fixture(page, 'ar', 1);
+  const picker = page.getByRole('dialog', { name: pickerCopy.ar.title });
+  const profile = picker.locator('[data-tv-focus-key=account-0]');
+  await expect(profile).toBeFocused();
+  await expect.poll(() => picker.locator('.tv-account-photo').evaluate(photo => (photo as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  for (const [width, height] of [[1067, 1470], [960, 540]]) {
+    await page.setViewportSize({ width, height });
+    const list = await picker.locator('nav').boundingBox();
+    const tile = await profile.boundingBox();
+    expect(tile!.width).toBeGreaterThan(list!.width * 0.9);
+    for (const control of await picker.getByRole('button').all()) await expect(control).toBeInViewport({ ratio: 1 });
+  }
+  await page.keyboard.press('ArrowDown');
+  await expect(picker.locator('.tv-account-actions button:focus')).toHaveCount(1);
+  const guest = picker.getByRole('button', { name: pickerCopy.ar.guest });
+  const add = picker.getByRole('button', { name: pickerCopy.ar.add });
+  if (await guest.evaluate(el => el === document.activeElement)) await page.keyboard.press('ArrowLeft');
+  await expect(add).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(guest).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(picker).toHaveCount(0);
+});
