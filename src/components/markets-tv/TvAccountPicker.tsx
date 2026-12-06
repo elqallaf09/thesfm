@@ -7,9 +7,9 @@ import { TvBrandMark } from './TvBrandMark';
 import './account-picker.css';
 
 const COPY = {
-  ar: { title: '?? ????? ?????', choose: '?????? ??????', guest: '???????? ????', add: '????? ????', account: '??????' },
+  ar: { title: 'من يشاهد الآن؟', choose: 'اختيار الحساب', guest: 'المشاهدة كضيف', add: 'إضافة حساب', account: 'الحساب' },
   en: { title: 'Who is watching?', choose: 'Choose account', guest: 'Watch as guest', add: 'Add account', account: 'Account' },
-  fr: { title: 'Qui regarde ?', choose: 'Choisir un compte', guest: 'Regarder en invit�', add: 'Ajouter un compte', account: 'Compte' },
+  fr: { title: 'Qui regarde ?', choose: 'Choisir un compte', guest: 'Regarder en invité', add: 'Ajouter un compte', account: 'Compte' },
 };
 
 export function TvAccountPicker({ language, profiles, wallpaperSrc, packaged, onSelect, onGuest, onAdd }: {
@@ -34,12 +34,15 @@ export function TvAccountPicker({ language, profiles, wallpaperSrc, packaged, on
       <div className="tv-account-choices">
         <h2 id="tv-accounts-title">{copy.title}</h2>
         {profiles.length > 0 && <nav aria-label={copy.choose} className="tv-account-list">
-          {profiles.map((profile, index) => <button type="button" key={index} data-tv-focus-key={`account-${index}`}
-            data-tv-initial-focus={index === 0 ? '' : undefined} onClick={() => onSelect(profile)}>
-            <span className="tv-account-avatar" aria-hidden="true">{Array.from(profile.name)[0]?.toUpperCase()}</span>
-            <span className="tv-account-identity"><bdi title={profile.name}>{profile.name}</bdi><small>{copy.account} <bdi>{index + 1}</bdi></small></span>
-            <ChevronRight className="tv-account-enter" aria-hidden="true" />
-          </button>)}
+          {profiles.map((profile, index) => {
+            const label = profile.alias || profile.name;
+            return <button type="button" key={index} data-tv-focus-key={`account-${index}`}
+              data-tv-initial-focus={index === 0 ? '' : undefined} onClick={() => onSelect(profile)}>
+              <span className="tv-account-avatar" aria-hidden="true">{Array.from(label)[0]?.toUpperCase()}</span>
+              <span className="tv-account-identity"><bdi title={label}>{label}</bdi><small>{copy.account} <bdi>{index + 1}</bdi></small></span>
+              <ChevronRight className="tv-account-enter" aria-hidden="true" />
+            </button>;
+          })}
         </nav>}
         <div className="tv-account-actions">
           <button type="button" data-tv-focus-key="account-guest" data-tv-initial-focus={!profiles.length ? '' : undefined} onClick={onGuest}><Users aria-hidden="true"/><span>{copy.guest}</span></button>

@@ -169,3 +169,7 @@
   .tv-account-scene { min-height: 0; }
   .tv-screen .tv-account-choices h2 { font-size: 1.45em; }
 }
+
+.tv-viewer-name { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; }
+.tv-viewer-name label, .tv-viewer-name p { flex-basis: 100%; }
+.tv-viewer-name input { flex: 1 1 10em; min-width: 0; padding: .55em; border: 1px solid var(--tv-line); border-radius: var(--radius-control); background: var(--tv-panel2); color: var(--tv-text); font: inherit; }

@@ -168,3 +168,18 @@ test('single profile fills its row and offers both alternatives by remote', asyn
   await page.keyboard.press('Enter');
   await expect(picker).toHaveCount(0);
 });
+
+test('rename a viewer locally and retain only that account’s new label on reload', async ({ page }) => {
+  await fixture(page, 'ar');
+  const picker = page.locator('.tv-account-picker');
+  await picker.locator('[data-tv-focus-key=account-0]').press('Enter');
+  await openTvMenu(page);
+  await page.locator('[data-tv-focus-key=account]').click();
+  await page.locator('[data-tv-focus-key=my-account]').click();
+  await page.getByLabel('اسم المشاهد على هذا الجهاز').fill('محمد');
+  await page.getByRole('button', { name: 'حفظ الاسم' }).press('Enter');
+  await expect(page.getByRole('status').filter({ hasText: 'تم حفظ الاسم' })).toBeVisible();
+  await page.reload();
+  await expect(picker.locator('.tv-account-identity > bdi')).toHaveText(['محمد', names[1]]);
+  await expectNoRenderedCredentials(page);
+});

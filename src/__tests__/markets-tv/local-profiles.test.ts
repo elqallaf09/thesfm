@@ -67,3 +67,12 @@ describe('saved TV profile boundaries', () => {
     expect(() => writeTvProfiles([{ token: secondToken, name: 'Second' }])).not.toThrow();
   });
 });
+
+it('retains a local viewer label when the device name refreshes and leaves other accounts alone', () => {
+  const [first, second] = normalizeTvProfiles([
+    { token: firstToken, name: 'Device', alias: '  محمد  ' }, { token: secondToken, name: 'Other', alias: '   ' },
+  ]);
+  expect(normalizeTvProfiles([{ ...first, name: 'The SFM TV' }, second])).toEqual([
+    { token: firstToken, name: 'The SFM TV', alias: 'محمد' }, { token: secondToken, name: 'Other' },
+  ]);
+});
