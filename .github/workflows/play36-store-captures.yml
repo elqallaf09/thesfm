@@ -13,7 +13,7 @@ jobs:
       matrix:
         device: [phone, tv]
     runs-on: ubuntu-latest
-    timeout-minutes: 28
+    timeout-minutes: 24
     env:
       DEVICE: ${{ matrix.device }}
     steps:
@@ -29,9 +29,13 @@ jobs:
         run: |
           set -eu
           mkdir -p shots
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
-          chmod_path=/dev/kvm
-          sudo chmod a+rw "$chmod_path"
+          sudo chmod a+rw /dev/kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avds"
+          mkdir -p "$ANDROID_AVD_HOME"
+          df -h "$RUNNER_TEMP"
           "$sdk/sdkmanager" --list > "$RUNNER_TEMP/sdk.txt"
           if [ "$DEVICE" = tv ]; then
             image=$(awk -F'|' '{gsub(/ /,"",$1); print $1}' "$RUNNER_TEMP/sdk.txt" | grep -E '^system-images;android-(3[0-5]);(android-tv|google-tv);x86(_64)?$' | sort -Vu | tail -1)
@@ -42,14 +46,21 @@ jobs:
             flags=(-skin 1080x1920)
           fi
           echo "Using $image"
-          "$sdk/sdkmanager" "$image" "emulator" "build-tools;36.0.0" >/dev/null
-          echo no | "$sdk/avdmanager" create avd -n store -k "$image" --force
-          "$ANDROID_HOME/emulator/emulator" -avd store -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect "${flags[@]}" > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          for attempt in $(seq 1 100); do
+          "$sdk/sdkmanager" "$image" "emulator" "platform-tools" "build-tools;36.0.0" >/dev/null
+          adb start-server
+          echo no | "$sdk/avdmanager" create avd -n store -k "$image" --force -p "$ANDROID_AVD_HOME/store.avd"
+          echo "disk.dataPartition.size=2048M" >> "$ANDROID_AVD_HOME/store.avd/config.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          "$ANDROID_HOME/emulator/emulator" -avd store -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader -feature -Vulkan -cores 2 -memory 2048 -partition-size 2048 "${flags[@]}" > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          for attempt in $(seq 1 90); do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then tail -90 "$RUNNER_TEMP/emulator.log"; exit 1; fi
+            if ((attempt % 10 == 0)); then adb devices -l; tail -8 "$RUNNER_TEMP/emulator.log"; fi
             if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
             sleep 4
           done
-          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != 1 ]; then tail -90 "$RUNNER_TEMP/emulator.log"; exit 1; fi
           if [ "$DEVICE" = phone ]; then adb shell wm size 1080x1920; adb shell wm density 360; else adb shell wm size 1920x1080; adb shell wm density 240; fi
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
@@ -91,19 +102,20 @@ jobs:
               return False
           def capture(name):
               focused=adb("shell","dumpsys","activity","activities").decode(errors="replace")
-              if not any("com.thesfm.marketstv/.MainActivity" in line and ("ResumedActivity" in line or "topResumedActivity" in line or "mLastPausedActivity" not in line and "Resumed:" in line) for line in focused.splitlines()):
+              if not any("com.thesfm.marketstv" in line and "resumed" in line.lower() and "lastpaused" not in line.lower() for line in focused.splitlines()):
                   raise RuntimeError("SFM TV is not the resumed activity")
               (out/f"{device}-{name}.png").write_bytes(adb("exec-out","screencap","-p"))
               texts=[s for n in inspect() for s in labels(n) if s]
               print(name, texts[:70],flush=True)
               (out/f"{device}-{name}.txt").write_text("\n".join(texts),encoding="utf-8")
           capture("launch")
-          tap(["Guest","Guest mode","Continue as guest","مشاهدة كضيف","متابعة كضيف","المشاهدة العامة","زائر","ضيف","Continue without an account","دخول كضيف"])
+          tap(["Watch as guest","المشاهدة كضيف","Guest","Guest mode","Continue as guest","مشاهدة كضيف","متابعة كضيف","المشاهدة العامة","زائر","ضيف","Continue without an account","دخول كضيف"])
           time.sleep(8)
           capture("home")
           menu=["Menu","Main menu","القائمة","القائمة الرئيسية"]
           for name, choices in [("hours",["Market hours","Market Hours","Trading hours","أوقات الأسواق","مواعيد الأسواق"]),("markets",["All stocks","All Stocks","كل الأسهم","جميع الأسهم","Market atlas","خريطة الأسواق"]),("settings",["Display settings","Settings","إعدادات الشاشة","الإعدادات"])]:
               if not tap(choices):
+                  tap(["المشاهدة كضيف","Watch as guest"])
                   if not tap(menu):
                       adb("shell","input","keyevent","KEYCODE_MENU")
                       time.sleep(1)
