@@ -1,0 +1,66 @@
+name: Verify and package Play store media
+on:
+  push:
+    branches: [qa/play36-store-captures-20261206]
+    paths: [.github/workflows/play36-verify-store-media.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Read the phone and TV device captures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 25); do
+            count=$(gh api repos/elqallaf09/thesfm/actions/runs/47677155755/artifacts --jq '.artifacts | length')
+            if [ "$count" -ge 2 ]; then break; fi
+            sleep 8
+          done
+          gh run download 47677155755 -R elqallaf09/thesfm -n play36-store-phone -D source/phone
+          gh run download 47677155755 -R elqallaf09/thesfm -n play36-store-tv -D source/tv
+      - name: Validate original full-resolution PNGs and check rendered screens
+        run: |
+          python3 -m venv "$RUNNER_TEMP/img"
+          "$RUNNER_TEMP/img/bin/pip" -q install Pillow
+          "$RUNNER_TEMP/img/bin/python" - <<'PY'
+          from PIL import Image,ImageOps,ImageDraw
+          from pathlib import Path
+          import io,base64,shutil
+          expected={"floor":"دليل الأسهم","brief":"موجز السوق","hours":"ساعات أسواق العالم","atlas":"خريطة الأسواق"}
+          for device in ("phone","tv"):
+              output=Path("SFM-TV-1.0.30-build36")/device
+              output.mkdir(parents=True,exist_ok=True)
+              sheet=Image.new("RGB",(960,598),"white")
+              count=0
+              for topic,marker in expected.items():
+                  source=Path("source")/device/f"{device}-{topic}.png"
+                  if not source.exists(): continue
+                  labels=source.with_suffix(".txt").read_text()
+                  if marker not in labels or "Viewing full screen" in labels: continue
+                  with Image.open(source) as im:
+                      width,height=im.size
+                      assert im.format=="PNG" and width*9==height*16 and 320<=height<width<=3840
+                      assert source.stat().st_size<8*1024*1024
+                      print("Validated:",device,topic,im.size,source.stat().st_size,flush=True)
+                      thumb=im.convert("RGB").resize((480,270))
+                  shutil.copyfile(source,output/source.name)
+                  x,y=(count%2)*480,(count//2)*299
+                  sheet.paste(thumb,(x,y))
+                  ImageDraw.Draw(sheet).text((x+4,y+273),f"{device} / {topic}",fill="black")
+                  count+=1
+              assert count >= (2 if device=="phone" else 1),f"Missing valid {device} screenshots"
+              out=io.BytesIO()
+              sheet.save(out,'JPEG',quality=60)
+              encoded=base64.b64encode(out.getvalue()).decode()
+              for start in range(0,len(encoded),3000):
+                  print("PROOF",device,start,encoded[start:start+3000],flush=True)
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SFM-TV-Google-Play-screenshots-1.0.30-build36
+          path: SFM-TV-1.0.30-build36/
+          retention-days: 90
