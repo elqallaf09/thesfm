@@ -1,0 +1,121 @@
+name: Capture Play build 36 store screenshots
+on:
+  push:
+    branches: [qa/play36-store-captures-20261206]
+    paths: [.github/workflows/play36-store-captures.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [phone, tv]
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    env:
+      DEVICE: ${{ matrix.device }}
+    steps:
+      - name: Retrieve the tested Play artifact
+        uses: actions/download-artifact@v7
+        with:
+          artifact-ids: 14756017666
+          github-token: ${{ github.token }}
+          run-id: 45027686607
+          path: original
+      - name: Prepare a fresh Android emulator and install the Play APK
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p shots
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          chmod_path=/dev/kvm
+          sudo chmod a+rw "$chmod_path"
+          "$sdk/sdkmanager" --list > "$RUNNER_TEMP/sdk.txt"
+          if [ "$DEVICE" = tv ]; then
+            image=$(awk -F'|' '{gsub(/ /,"",$1); print $1}' "$RUNNER_TEMP/sdk.txt" | grep -E '^system-images;android-(3[0-5]);(android-tv|google-tv);x86(_64)?$' | sort -Vu | tail -1)
+            test -n "$image"
+            flags=(-skin 1920x1080)
+          else
+            image='system-images;android-35;google_apis;x86_64'
+            flags=(-skin 1080x1920)
+          fi
+          echo "Using $image"
+          "$sdk/sdkmanager" "$image" "emulator" "build-tools;36.0.0" >/dev/null
+          echo no | "$sdk/avdmanager" create avd -n store -k "$image" --force
+          "$ANDROID_HOME/emulator/emulator" -avd store -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect "${flags[@]}" > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          for attempt in $(seq 1 100); do
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
+            sleep 4
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          if [ "$DEVICE" = phone ]; then adb shell wm size 1080x1920; adb shell wm density 360; else adb shell wm size 1920x1080; adb shell wm density 240; fi
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          apk=$(find original -name app-play-release-unsigned.apk -print -quit)
+          test -s "$apk"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ephemeral.jks" -storepass localtest -keypass localtest -alias capture -keyalg RSA -validity 1 -dname CN=EphemeralScreenshot >/dev/null 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$RUNNER_TEMP/ephemeral.jks" --ks-pass pass:localtest --out "$RUNNER_TEMP/view.apk" "$apk"
+          adb install "$RUNNER_TEMP/view.apk"
+          adb shell dumpsys package com.thesfm.marketstv | grep -E 'versionName|versionCode' | head -2
+          adb shell am start -n com.thesfm.marketstv/.MainActivity
+          sleep 18
+      - name: Capture public screens without modifying app content
+        shell: python
+        run: |
+          import os, pathlib, re, subprocess, time, xml.etree.ElementTree as ET
+          out = pathlib.Path("shots")
+          device = os.environ["DEVICE"]
+          def adb(*args):
+              return subprocess.check_output(["adb", *args])
+          def inspect():
+              for attempt in range(3):
+                  subprocess.run(["adb","shell","uiautomator","dump","/sdcard/window.xml"],capture_output=True)
+                  try:
+                      root = ET.fromstring(adb("shell","cat","/sdcard/window.xml"))
+                      return list(root.iter("node"))
+                  except ET.ParseError:
+                      time.sleep(2)
+              return []
+          def labels(node):
+              return [node.get("text","").strip(),node.get("content-desc","").strip()]
+          def tap(options):
+              for node in inspect():
+                  if any(label.casefold() == option.casefold() for label in labels(node) for option in options):
+                      bounds = list(map(int,re.findall(r"\d+",node.get("bounds",""))))
+                      if len(bounds) == 4 and bounds[2] > bounds[0] and bounds[3] > bounds[1]:
+                          adb("shell","input","tap",str((bounds[0]+bounds[2])//2),str((bounds[1]+bounds[3])//2))
+                          time.sleep(2)
+                          return True
+              return False
+          def capture(name):
+              focused=adb("shell","dumpsys","activity","activities").decode(errors="replace")
+              if not any("com.thesfm.marketstv/.MainActivity" in line and ("ResumedActivity" in line or "topResumedActivity" in line or "mLastPausedActivity" not in line and "Resumed:" in line) for line in focused.splitlines()):
+                  raise RuntimeError("SFM TV is not the resumed activity")
+              (out/f"{device}-{name}.png").write_bytes(adb("exec-out","screencap","-p"))
+              texts=[s for n in inspect() for s in labels(n) if s]
+              print(name, texts[:70],flush=True)
+              (out/f"{device}-{name}.txt").write_text("\n".join(texts),encoding="utf-8")
+          capture("launch")
+          tap(["Guest","Guest mode","Continue as guest","مشاهدة كضيف","متابعة كضيف","المشاهدة العامة","زائر","ضيف","Continue without an account","دخول كضيف"])
+          time.sleep(8)
+          capture("home")
+          menu=["Menu","Main menu","القائمة","القائمة الرئيسية"]
+          for name, choices in [("hours",["Market hours","Market Hours","Trading hours","أوقات الأسواق","مواعيد الأسواق"]),("markets",["All stocks","All Stocks","كل الأسهم","جميع الأسهم","Market atlas","خريطة الأسواق"]),("settings",["Display settings","Settings","إعدادات الشاشة","الإعدادات"])]:
+              if not tap(choices):
+                  if not tap(menu):
+                      adb("shell","input","keyevent","KEYCODE_MENU")
+                      time.sleep(1)
+                  if not tap(choices):
+                      capture(name+"-navigation")
+                      continue
+              time.sleep(6)
+              capture(name)
+      - name: Keep device screenshots and screen labels for visual review
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: play36-store-${{ matrix.device }}
+          path: shots/
+          if-no-files-found: warn
