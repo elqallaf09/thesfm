@@ -62,6 +62,7 @@ jobs:
           done
           if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != 1 ]; then tail -90 "$RUNNER_TEMP/emulator.log"; exit 1; fi
           if [ "$DEVICE" = phone ]; then adb shell wm size 1080x1920; adb shell wm density 360; else adb shell wm size 1920x1080; adb shell wm density 240; fi
+          adb shell settings put secure immersive_mode_confirmations confirmed
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
           apk=$(find original -name app-play-release-unsigned.apk -print -quit)
@@ -108,22 +109,52 @@ jobs:
               texts=[s for n in inspect() for s in labels(n) if s]
               print(name, texts[:70],flush=True)
               (out/f"{device}-{name}.txt").write_text("\n".join(texts),encoding="utf-8")
-          capture("launch")
-          tap(["Watch as guest","المشاهدة كضيف","Guest","Guest mode","Continue as guest","مشاهدة كضيف","متابعة كضيف","المشاهدة العامة","زائر","ضيف","Continue without an account","دخول كضيف"])
-          time.sleep(8)
-          capture("home")
-          menu=["Menu","Main menu","القائمة","القائمة الرئيسية"]
-          for name, choices in [("hours",["Market hours","Market Hours","Trading hours","أوقات الأسواق","مواعيد الأسواق"]),("markets",["All stocks","All Stocks","كل الأسهم","جميع الأسهم","Market atlas","خريطة الأسواق"]),("settings",["Display settings","Settings","إعدادات الشاشة","الإعدادات"])]:
-              if not tap(choices):
-                  tap(["المشاهدة كضيف","Watch as guest"])
-                  if not tap(menu):
-                      adb("shell","input","keyevent","KEYCODE_MENU")
-                      time.sleep(1)
-                  if not tap(choices):
-                      capture(name+"-navigation")
-                      continue
+          def foreground():
+              state=adb("shell","dumpsys","activity","activities").decode(errors="replace")
+              return any("resumed" in line.lower() and "com.thesfm.marketstv" in line for line in state.splitlines())
+          def restore():
+              if not foreground():
+                  adb("shell","am","start","-n","com.thesfm.marketstv/.MainActivity")
+                  time.sleep(5)
+              visible=[text for node in inspect() for text in labels(node)]
+              if "Got it" in visible:
+                  tap(["Got it"])
+              if any(title in visible for title in ["Who is watching?","من يشاهد الآن؟"]):
+                  tap(["Watch as guest","المشاهدة كضيف"])
+          def nav(options):
+              restore()
+              if tap(options):
+                  return True
+              tap(["القائمة","Menu","Main menu"])
+              if tap(options):
+                  return True
+              return False
+          restore()
+          for name,options in [
+              ("hours",["أوقات الأسواق","Market hours"]),
+              ("floor",["صالة البورصة","Trading floor","Market floor"]),
+              ("brief",["موجز السوق","Market brief"]),
+              ("atlas",["خريطة الأسواق","Market map","Market atlas"])
+          ]:
+              if not nav(options):
+                  print("Navigation unavailable:",name,flush=True)
+                  continue
               time.sleep(6)
-              capture(name)
+              if foreground():
+                  capture(name)
+          if len(list(out.glob("*.png"))) < 2:
+              restore()
+              if foreground():
+                  capture("current")
+          import base64, io
+          from PIL import Image
+          for original in sorted(out.glob("*.png")):
+              im=Image.open(original).convert("RGB")
+              print("Original",original.name,im.size,flush=True)
+              im.thumbnail((600,338))
+              preview=io.BytesIO()
+              im.save(preview,format="JPEG",quality=67)
+              print("CONTACT",original.name,base64.b64encode(preview.getvalue()).decode(),flush=True)
       - name: Keep device screenshots and screen labels for visual review
         if: always()
         uses: actions/upload-artifact@v7
