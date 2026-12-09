@@ -26,16 +26,9 @@ const shell = (...args) => adb('shell', ...args);
 const exec = promisify(execFile);
 // Keep CDP responsive while Android waits to finish dispatching a remote key.
 const androidShell = (...args) => exec('adb', ['-s', serial, 'shell', ...args], textOptions);
-// Linux scan codes from the AVD's keyboard layout. Use the virtual remote
-// hardware so sending a key does not wait on Android's shell input dispatcher.
-const scanCodes = { DPAD_UP: 103, DPAD_DOWN: 108, DPAD_RIGHT: 106, DPAD_CENTER: 232, BACK: 158 };
-async function press(key) {
-  const code = scanCodes[key];
-  assert.ok(code, `Unknown remote key ${key}`);
-  const { stdout } = await exec('adb', ['-s', serial, 'emu', 'event', 'send',
-    `EV_KEY:${code}:1`, 'EV_SYN:0:0', `EV_KEY:${code}:0`, 'EV_SYN:0:0'], textOptions);
-  assert.match(stdout, /\bOK\b/);
-}
+// Send Android remote events to the TV display. The subsequent UI assertion
+// waits for delivery, independently of the shell's input-dispatch timeout.
+const press = key => androidShell('input', 'dpad', '-d', '0', 'keyevent', '--async', '--duration', '70', `KEYCODE_${key}`);
 const focusedWindow = () => shell('dumpsys', 'window').match(/^.*mCurrentFocus=.*$/m)?.[0].trim() || '';
 const focus = page => page.evaluate(() => document.activeElement?.getAttribute('data-tv-focus-key'));
 const control = (page, key) => page.locator(`[data-tv-focus-key="${key}"]`);
@@ -124,6 +117,10 @@ async function checkViewer(device, session) {
   });
   await expect(control(page, 'account-0')).toBeFocused();
   await expect.poll(focusedWindow, { message: 'Preview activity must own Android window focus' }).toContain(pkg);
+  await page.locator('.tv-account-photo').evaluate(async photo => {
+    await photo.decode();
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
   console.log('Picker and Android window ready for remote selection.');
   screenshot('picker-ready.png');
   await press('DPAD_CENTER');
