@@ -1,8 +1,8 @@
 // Run only on an isolated Android TV emulator with the QA preview APK installed.
 import assert from 'node:assert/strict';
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, mkdtempSync, mkdirSync, openSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { _android, expect as baseExpect } from '@playwright/test';
@@ -26,7 +26,16 @@ const shell = (...args) => adb('shell', ...args);
 const exec = promisify(execFile);
 // Keep CDP responsive while Android waits to finish dispatching a remote key.
 const androidShell = (...args) => exec('adb', ['-s', serial, 'shell', ...args], textOptions);
-const press = key => androidShell('input', 'dpad', 'keyevent', `KEYCODE_${key}`);
+// Linux scan codes from the AVD's keyboard layout. Use the virtual remote
+// hardware so sending a key does not wait on Android's shell input dispatcher.
+const scanCodes = { DPAD_UP: 103, DPAD_DOWN: 108, DPAD_RIGHT: 106, DPAD_CENTER: 232, BACK: 158 };
+async function press(key) {
+  const code = scanCodes[key];
+  assert.ok(code, `Unknown remote key ${key}`);
+  const { stdout } = await exec('adb', ['-s', serial, 'emu', 'event', 'send',
+    `EV_KEY:${code}:1`, 'EV_SYN:0:0', `EV_KEY:${code}:0`, 'EV_SYN:0:0'], textOptions);
+  assert.match(stdout, /\bOK\b/);
+}
 const focusedWindow = () => shell('dumpsys', 'window').match(/^.*mCurrentFocus=.*$/m)?.[0].trim() || '';
 const focus = page => page.evaluate(() => document.activeElement?.getAttribute('data-tv-focus-key'));
 const control = (page, key) => page.locator(`[data-tv-focus-key="${key}"]`);
@@ -105,8 +114,18 @@ async function checkViewer(device, session) {
     sessionStorage.setItem('sfm-tv-welcome-shown', '1');
   }, { profileKey, viewers });
   await page.reload();
+  page.on('console', message => {
+    if (message.text().startsWith('TV remote:')) console.log(message.text());
+  });
+  await page.evaluate(() => {
+    document.addEventListener('keydown', event => {
+      console.log('TV remote:', event.key, document.activeElement?.getAttribute('data-tv-focus-key'));
+    }, { capture: true });
+  });
   await expect(control(page, 'account-0')).toBeFocused();
   await expect.poll(focusedWindow, { message: 'Preview activity must own Android window focus' }).toContain(pkg);
+  console.log('Picker and Android window ready for remote selection.');
+  screenshot('picker-ready.png');
   await press('DPAD_CENTER');
   await openAccountActions(page);
   await press('DPAD_CENTER');
@@ -168,6 +187,12 @@ mkdirSync(artifacts, { recursive: true });
 const [device] = await _android.devices({ omitDriverInstall: true });
 assert.equal(device?.serial(), serial);
 const session = {};
+const logFile = openSync(join(artifacts, 'android-events.txt'), 'w');
+const logcat = spawn('adb', ['-s', serial, 'logcat', '-T', '1', '-v', 'brief', '-s',
+  'ActivityManager:E', 'InputDispatcher:W', 'WindowManager:W', 'AndroidRuntime:E', 'chromium:E'], {
+  stdio: ['ignore', logFile, 'ignore'],
+});
+closeSync(logFile);
 try {
   await checkViewer(device, session);
 } catch (error) {
@@ -186,5 +211,6 @@ try {
   }
   throw error;
 } finally {
+  logcat.kill();
   await device.close();
 }
