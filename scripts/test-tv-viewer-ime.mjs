@@ -13,6 +13,14 @@ const artifacts = 'artifacts/tv-viewer-ime';
 const expect = baseExpect.configure({ timeout: 15000 });
 const profileKey = 'sfm-markets-tv-profiles-v1';
 const viewers = ['First viewer', 'Second viewer'];
+const language = process.env.SFM_IME_LANGUAGE || 'en';
+const keyboards = {
+  en: { topRow: 'qwertyuiop', name: 'Troy', saved: 'Name saved' },
+  fr: { topRow: 'azertyuiop', name: 'Aurore', saved: 'Nom enregistré' },
+  ar: { topRow: 'ضصثقفغعهخحجد', name: 'عهد', saved: 'تم حفظ الاسم' },
+};
+assert.ok(Object.hasOwn(keyboards, language), 'SFM_IME_LANGUAGE must be en, fr or ar');
+const keyboard = keyboards[language];
 const textOptions = { encoding: 'utf8', timeout: 20000, maxBuffer: 8 * 1024 * 1024 };
 
 const attached = execFileSync('adb', ['devices'], textOptions).trim().split(/\r?\n/).slice(1);
@@ -95,16 +103,16 @@ async function openAccountActions(page) {
 async function checkViewer(device, session) {
   let page = await launch(device);
   session.page = page;
-  await page.evaluate(({ profileKey, viewers }) => {
+  await page.evaluate(({ profileKey, viewers, language }) => {
     const existing = JSON.parse(localStorage.getItem(profileKey) || '[]');
     if (existing.length || localStorage.getItem('sfm-markets-tv-device-v1')) {
       throw new Error('Use a fresh preview app on the test emulator');
     }
     const profiles = viewers.map((name, index) => ({ name, token: ['a', 'b'][index].repeat(64) }));
     localStorage.setItem(profileKey, JSON.stringify(profiles));
-    localStorage.setItem('sfm-markets-tv-settings-v1', JSON.stringify({ language: 'en', autoRotate: false, ticker: false }));
+    localStorage.setItem('sfm-markets-tv-settings-v1', JSON.stringify({ language, autoRotate: false, ticker: false }));
     sessionStorage.setItem('sfm-tv-welcome-shown', '1');
-  }, { profileKey, viewers });
+  }, { profileKey, viewers, language });
   await page.reload();
   page.on('console', message => {
     if (message.text().startsWith('TV remote:')) console.log(message.text());
@@ -132,17 +140,35 @@ async function checkViewer(device, session) {
   await press('DPAD_CENTER');
   const input = control(page, 'viewer-name');
   await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute('lang', language);
   await expect.poll(keyboardState, { message: 'Android must show its IME after remote OK' })
     .toEqual({ inputShown: true, windowVisible: true });
   screenshot('keyboard-visible.png');
 
-  // On the emulator's English Gboard layout the initial key is Q. All four
-  // letters in Troy are on this row, so the remote alone can enter the name.
-  const row = 'qwertyuiop';
-  const letters = 'troy';
+  // Preserve the localized keyboard labels and bounds when Gboard exposes
+  // them. Screenshots and observed committed characters remain available on
+  // system images that omit the IME from the accessibility hierarchy.
+  if (language !== 'en') {
+    const xml = '/data/local/tmp/sfm-viewer-keyboard.xml';
+    try {
+      await androidShell('uiautomator', 'dump', '--windows', xml);
+      const { stdout } = await androidShell('cat', xml);
+      if (stdout.includes('<node')) writeFileSync(join(artifacts, 'keyboard-windows.xml'), stdout);
+    } catch {
+      console.log('Keyboard accessibility hierarchy unavailable.');
+    } finally {
+      await androidShell('rm', '-f', xml);
+    }
+  }
+
+  // Start at the first letter of the pinned Gboard layout. On AZERTY the
+  // first OK must enter A; an English QWERTY keyboard fails immediately.
+  const row = keyboard.topRow;
+  const letters = keyboard.name.toLowerCase();
   let column = 0;
   for (let i = 0; i < letters.length; i++) {
     const nextColumn = row.indexOf(letters[i]);
+    assert.ok(nextColumn >= 0, 'The requested name must use the tested alphabetic row');
     const direction = nextColumn > column ? 'DPAD_RIGHT' : 'DPAD_LEFT';
     for (let step = 0; step < Math.abs(nextColumn - column); step++) await press(direction);
     column = nextColumn;
@@ -151,7 +177,8 @@ async function checkViewer(device, session) {
     await expect.poll(async () => (await input.inputValue()).toLowerCase()).toBe(letters.slice(0, i + 1));
   }
   const alias = await input.inputValue();
-  console.log('Name entered using the TV keyboard and remote:', alias);
+  if (language !== 'en') assert.equal(alias, keyboard.name);
+  console.log('Name entered using the TV keyboard and remote:', language, alias);
   await press('BACK');
   await expect.poll(keyboardState).toEqual({ inputShown: false, windowVisible: false });
   const save = control(page, 'save-viewer-name');
@@ -163,7 +190,7 @@ async function checkViewer(device, session) {
   if (await focus(page) !== 'save-viewer-name') await press('DPAD_DOWN');
   await expect(save).toBeFocused();
   await press('DPAD_CENTER');
-  await expect(page.locator('.tv-viewer-name [role=status]')).toHaveText('Name saved');
+  await expect(page.locator('.tv-viewer-name [role=status]')).toHaveText(keyboard.saved);
 
   await press('BACK');
   await expect(control(page, 'menu-toggle')).toBeFocused();
