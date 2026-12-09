@@ -1,6 +1,7 @@
 // Run only on an isolated Android TV emulator with the QA preview APK installed.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
+import { promisify } from 'node:util';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,7 +13,7 @@ const artifacts = 'artifacts/tv-viewer-ime';
 const expect = baseExpect.configure({ timeout: 15000 });
 const profileKey = 'sfm-markets-tv-profiles-v1';
 const viewers = ['First viewer', 'Second viewer'];
-const alias = 'Room2';
+const suffix = 'Room2';
 const textOptions = { encoding: 'utf8', timeout: 20000, maxBuffer: 8 * 1024 * 1024 };
 
 const attached = execFileSync('adb', ['devices'], textOptions).trim().split(/\r?\n/).slice(1);
@@ -22,7 +23,11 @@ assert.match(serial, /^emulator-\d+$/);
 assert.equal(state, 'device');
 const adb = (...args) => execFileSync('adb', ['-s', serial, ...args], textOptions).trim();
 const shell = (...args) => adb('shell', ...args);
-const press = key => shell('input', 'keyevent', `KEYCODE_${key}`);
+const exec = promisify(execFile);
+// Keep CDP responsive while Android waits to finish dispatching a remote key.
+const androidShell = (...args) => exec('adb', ['-s', serial, 'shell', ...args], textOptions);
+const press = key => androidShell('input', 'dpad', 'keyevent', `KEYCODE_${key}`);
+const focusedWindow = () => shell('dumpsys', 'window').match(/^.*mCurrentFocus=.*$/m)?.[0].trim() || '';
 const focus = page => page.evaluate(() => document.activeElement?.getAttribute('data-tv-focus-key'));
 const control = (page, key) => page.locator(`[data-tv-focus-key="${key}"]`);
 
@@ -78,16 +83,17 @@ async function openAccountActions(page) {
   for (let i = 0; i < limit; i++) {
     const previous = await focus(page);
     if (previous === 'account') break;
-    press('DPAD_DOWN');
+    await press('DPAD_DOWN');
     await expect.poll(() => focus(page)).not.toBe(previous);
   }
   await expect(control(page, 'account')).toBeFocused();
-  press('DPAD_CENTER');
+  await press('DPAD_CENTER');
   await expect(control(page, 'my-account')).toBeFocused();
 }
 
-async function checkViewer(device) {
+async function checkViewer(device, session) {
   let page = await launch(device);
+  session.page = page;
   await page.evaluate(({ profileKey, viewers }) => {
     const existing = JSON.parse(localStorage.getItem(profileKey) || '[]');
     if (existing.length || localStorage.getItem('sfm-markets-tv-device-v1')) {
@@ -100,49 +106,57 @@ async function checkViewer(device) {
   }, { profileKey, viewers });
   await page.reload();
   await expect(control(page, 'account-0')).toBeFocused();
-  press('DPAD_CENTER');
+  await expect.poll(focusedWindow, { message: 'Preview activity must own Android window focus' }).toContain(pkg);
+  await press('DPAD_CENTER');
   await openAccountActions(page);
-  press('DPAD_CENTER');
+  await press('DPAD_CENTER');
   await expect(control(page, 'account-profile')).toBeFocused();
-  press('DPAD_UP');
+  await press('DPAD_UP');
   await expect(control(page, 'edit-viewer-name')).toBeFocused();
   await expect.poll(keyboardState).toEqual({ inputShown: false, windowVisible: false });
-  press('DPAD_CENTER');
+  await press('DPAD_CENTER');
   const input = control(page, 'viewer-name');
   await expect(input).toBeFocused();
   await expect.poll(keyboardState, { message: 'Android must show its IME after remote OK' })
     .toEqual({ inputShown: true, windowVisible: true });
   screenshot('keyboard-visible.png');
 
-  // adb input text injects ASCII hardware key events. Locale layouts on a
-  // vendor remote are covered by the separate physical TV acceptance steps.
-  shell('input', 'text', alias);
+  // From the freshly opened English TV layout, move within its alphabetic row.
+  await press('DPAD_RIGHT');
+  screenshot('highlighted-key.png');
+  await press('DPAD_CENTER');
+  await expect(input).toHaveValue(/^\p{Letter}$/u);
+  const letter = await input.inputValue();
+  const alias = letter + suffix;
+  console.log('The remote entered the system keyboard letter:', letter);
+  await androidShell('input', 'text', suffix);
   await expect(input).toHaveValue(alias);
-  press('BACK');
+  await press('BACK');
   await expect.poll(keyboardState).toEqual({ inputShown: false, windowVisible: false });
   const save = control(page, 'save-viewer-name');
   await expect(save).toBeEnabled();
   if (await focus(page) === 'account-profile') {
-    press('DPAD_UP');
+    await press('DPAD_UP');
     await expect(control(page, 'edit-viewer-name')).toBeFocused();
   }
-  if (await focus(page) !== 'save-viewer-name') press('DPAD_DOWN');
+  if (await focus(page) !== 'save-viewer-name') await press('DPAD_DOWN');
   await expect(save).toBeFocused();
-  press('DPAD_CENTER');
+  await press('DPAD_CENTER');
   await expect(page.locator('.tv-viewer-name [role=status]')).toHaveText('Name saved');
 
-  press('BACK');
+  await press('BACK');
   await expect(control(page, 'menu-toggle')).toBeFocused();
-  press('DPAD_CENTER');
+  await press('DPAD_CENTER');
   await openAccountActions(page);
-  press('DPAD_DOWN');
+  await press('DPAD_DOWN');
   await expect(control(page, 'switch-account')).toBeFocused();
-  press('DPAD_CENTER');
+  await press('DPAD_CENTER');
   const labels = '.tv-account-picker .tv-account-identity > bdi';
   await expect(page.locator(labels)).toHaveText([alias, viewers[1]]);
-  shell('am', 'force-stop', pkg);
+  await androidShell('am', 'force-stop', pkg);
   await expect.poll(() => device.webViews().filter(view => view.pkg() === pkg).length).toBe(0);
   page = await launch(device);
+  session.page = page;
   await expect(page.locator(labels)).toHaveText([alias, viewers[1]]);
   await expect(page.locator('.sfm-startup')).toHaveCount(0);
   screenshot('picker-after-restart.png');
@@ -153,8 +167,24 @@ verifyTestBuild();
 mkdirSync(artifacts, { recursive: true });
 const [device] = await _android.devices({ omitDriverInstall: true });
 assert.equal(device?.serial(), serial);
+const session = {};
 try {
-  await checkViewer(device);
+  await checkViewer(device, session);
+} catch (error) {
+  try {
+    const window = focusedWindow();
+    if (window.includes(pkg) || window.includes('InputMethod')) screenshot('failed-screen.png');
+    console.error({
+      androidWindow: window,
+      ime: shell('settings', 'get', 'secure', 'default_input_method'),
+      ...keyboardState(),
+      viewerFocus: session.page && !session.page.isClosed()
+        ? await session.page.locator(':focus').getAttribute('data-tv-focus-key', { timeout: 3000 }) : null,
+    });
+  } catch (diagnosticError) {
+    console.error('Emulator diagnostic capture failed:', diagnosticError.message);
+  }
+  throw error;
 } finally {
   await device.close();
 }
