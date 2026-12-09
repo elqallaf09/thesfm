@@ -101,14 +101,12 @@ def set_locale(language):
                 continue
             labels = list(dict.fromkeys(text_of(n) for n in nodes if text_of(n)))
             candidates = [n for n in nodes if language_rank(text_of(n)) < 3]
-            if candidates:
+            # The country screen repeats the language as a heading. Select the
+            # visible country row before considering that heading again.
+            target = next((n for region in REGIONS[language] for n in nodes
+                           if chose_language and text_of(n) == region), None)
+            if target is None and candidates:
                 target = min(candidates, key=lambda n: language_rank(text_of(n)))
-            elif chose_language:
-                # Some Settings variants present a separate country screen.
-                target = next((n for region in REGIONS[language] for n in nodes
-                               if text_of(n) == region), None)
-            else:
-                target = None
 
             focused = next((n for n in nodes if n.get("focused") == "true"), None)
             if target is not None:
