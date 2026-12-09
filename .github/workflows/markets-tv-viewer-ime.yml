@@ -71,26 +71,51 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Create the Android TV virtual device
+        run: |
+          image='system-images;android-36;android-tv;x86_64'
+          sdk_tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          "$sdk_tools/sdkmanager" platform-tools emulator "$image"
+          "$sdk_tools/avdmanager" create avd --name sfm-tv-viewer --package "$image" --device tv_720p <<< no
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Exercise the TV remote and system keyboard
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
-        with:
-          api-level: 36
-          target: android-tv
-          arch: x86_64
-          profile: tv_720p
-          emulator-options: -no-window -gpu software -no-snapshot -noaudio -no-boot-anim
-          avd-name: sfm-tv-viewer
-          emulator-boot-timeout: 600
-          ram-size: 3072M
-          disable-animations: true
-          script: |
-            adb -e shell settings put secure immersive_mode_confirmations confirmed
-            adb -e shell settings put secure show_ime_with_hard_keyboard 1
-            adb -e shell input keyevent KEYCODE_WAKEUP
-            adb -e shell wm dismiss-keyguard
-            adb -e install apps/markets-tv/android/app/build/outputs/apk/preview/debug/app-preview-debug.apk
-            if [ "$SFM_IME_LANGUAGE" != en ]; then python3 scripts/set-tv-emulator-locale.py "$SFM_IME_LANGUAGE"; fi
-            node scripts/test-tv-viewer-ime.mjs
+        shell: bash
+        run: |
+          adb start-server
+          mkdir -p artifacts/tv-viewer-ime
+          boot_log=artifacts/tv-viewer-ime/emulator-boot.log
+          "$ANDROID_HOME/emulator/emulator" -avd sfm-tv-viewer -accel on -cores 2 -memory 3072 \
+            -no-window -gpu software -no-snapshot -noaudio -no-boot-anim >>"$boot_log" 2>&1 &
+          emulator_pid=$!
+          cleanup() {
+            local status=$?
+            timeout 5s adb -e emu kill >/dev/null 2>&1 || true
+            timeout 8s tail --pid="$emulator_pid" -f /dev/null || kill -KILL "$emulator_pid" 2>/dev/null || true
+            wait "$emulator_pid" 2>/dev/null || true
+            if (( status == 0 )); then rm -f "$boot_log"; fi
+          }
+          trap cleanup EXIT
+
+          # Android can report boot completion before the input service accepts keys.
+          deadline=$((SECONDS + 600))
+          until [[ "$(timeout 5s adb -e shell getprop sys.boot_completed 2>/dev/null)" == 1 ]] &&
+                timeout 10s adb -e shell input keyevent KEYCODE_WAKEUP >>"$boot_log" 2>&1; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null || (( SECONDS >= deadline )); then
+              echo "::error::Android TV did not finish booting with a working input service"
+              tail -n 30 "$boot_log"
+              exit 1
+            fi
+            sleep 4
+          done
+          for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
+            adb -e shell settings put global "$scale" 0
+          done
+          adb -e shell settings put secure immersive_mode_confirmations confirmed
+          adb -e shell settings put secure show_ime_with_hard_keyboard 1
+          adb -e shell wm dismiss-keyguard
+          adb -e install apps/markets-tv/android/app/build/outputs/apk/preview/debug/app-preview-debug.apk
+          if [[ "$SFM_IME_LANGUAGE" != en ]]; then python3 scripts/set-tv-emulator-locale.py "$SFM_IME_LANGUAGE"; fi
+          node scripts/test-tv-viewer-ime.mjs
       - name: Keep emulator evidence for review
         if: always()
         uses: actions/upload-artifact@v7
