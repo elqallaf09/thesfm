@@ -212,7 +212,8 @@ for (const language of ['ar', 'en', 'fr'] as const) {
       await expect(input).toBeFocused();
       await expect(input).toHaveAttribute('inputmode', 'text');
       await expect(input).toHaveAttribute('enterkeyhint', 'done');
-      await expect(input).toHaveValue(names[0]);
+      await expect(input).toHaveValue('');
+      await expect(input).toHaveAttribute('placeholder', names[0]);
       const save = page.getByRole('button', { name: copy.save, exact: true });
 
       if (language === 'en') {
@@ -233,8 +234,7 @@ for (const language of ['ar', 'en', 'fr'] as const) {
         await expect(input).toBeFocused();
       }
 
-      // Backspace clears the selected old label. Only an explicit Save persists it.
-      await page.keyboard.press('Backspace');
+      // The IME may collapse selections when it opens. Type directly to replace the label.
       await expect(input).toHaveValue('');
       await expect(save).toBeDisabled();
       if (language === 'en') {

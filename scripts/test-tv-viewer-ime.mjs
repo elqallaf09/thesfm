@@ -13,7 +13,6 @@ const artifacts = 'artifacts/tv-viewer-ime';
 const expect = baseExpect.configure({ timeout: 15000 });
 const profileKey = 'sfm-markets-tv-profiles-v1';
 const viewers = ['First viewer', 'Second viewer'];
-const suffix = 'Room2';
 const textOptions = { encoding: 'utf8', timeout: 20000, maxBuffer: 8 * 1024 * 1024 };
 
 const attached = execFileSync('adb', ['devices'], textOptions).trim().split(/\r?\n/).slice(1);
@@ -137,16 +136,22 @@ async function checkViewer(device, session) {
     .toEqual({ inputShown: true, windowVisible: true });
   screenshot('keyboard-visible.png');
 
-  // From the freshly opened English TV layout, move within its alphabetic row.
-  await press('DPAD_RIGHT');
-  screenshot('highlighted-key.png');
-  await press('DPAD_CENTER');
-  await expect(input).toHaveValue(/^\p{Letter}$/u);
-  const letter = await input.inputValue();
-  const alias = letter + suffix;
-  console.log('The remote entered the system keyboard letter:', letter);
-  await androidShell('input', 'text', suffix);
-  await expect(input).toHaveValue(alias);
+  // On the emulator's English Gboard layout the initial key is Q. All four
+  // letters in Troy are on this row, so the remote alone can enter the name.
+  const row = 'qwertyuiop';
+  const letters = 'troy';
+  let column = 0;
+  for (let i = 0; i < letters.length; i++) {
+    const nextColumn = row.indexOf(letters[i]);
+    const direction = nextColumn > column ? 'DPAD_RIGHT' : 'DPAD_LEFT';
+    for (let step = 0; step < Math.abs(nextColumn - column); step++) await press(direction);
+    column = nextColumn;
+    if (i === 0) screenshot('highlighted-key.png');
+    await press('DPAD_CENTER');
+    await expect.poll(async () => (await input.inputValue()).toLowerCase()).toBe(letters.slice(0, i + 1));
+  }
+  const alias = await input.inputValue();
+  console.log('Name entered using the TV keyboard and remote:', alias);
   await press('BACK');
   await expect.poll(keyboardState).toEqual({ inputShown: false, windowVisible: false });
   const save = control(page, 'save-viewer-name');
@@ -176,7 +181,7 @@ async function checkViewer(device, session) {
   await expect(page.locator(labels)).toHaveText([alias, viewers[1]]);
   await expect(page.locator('.sfm-startup')).toHaveCount(0);
   screenshot('picker-after-restart.png');
-  console.log('Android TV emulator passed remote activation, visible system keyboard, Android text events, explicit save and cold restart.');
+  console.log('Android TV emulator passed remote activation, typing a name on the visible system keyboard, explicit save and cold restart.');
 }
 
 verifyTestBuild();

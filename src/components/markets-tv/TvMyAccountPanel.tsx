@@ -46,9 +46,13 @@ export function TvMyAccountPanel({ language, viewerName, onRename }: {
 
   function startEditing() {
     // Focus the native field during the remote OK/tap gesture that opens the IME.
-    flushSync(() => setEditing(true));
+    // Android TV's IME can collapse a selection as it attaches to the field.
+    // Show the saved name as a hint so the first IME character starts a new name.
+    flushSync(() => {
+      if (draft === null) setDraft('');
+      setEditing(true);
+    });
     input.current?.focus();
-    input.current?.select();
   }
 
   function finishEditing(event: KeyboardEvent<HTMLInputElement>) {
@@ -87,7 +91,7 @@ export function TvMyAccountPanel({ language, viewerName, onRename }: {
         {editing
           ? <input ref={input} id="tv-viewer-name" data-tv-focus-key="viewer-name" data-tv-nav-down={canSave ? 'save-viewer-name' : 'account-profile'}
               data-tv-back-focus="account-profile" type="text" inputMode="text" enterKeyHint="done" lang={language}
-              dir="auto" autoComplete="off" maxLength={80} value={name}
+              dir="auto" autoComplete="off" maxLength={80} placeholder={viewerName} value={name}
               onChange={event => { setDraft(event.target.value); setResult(null); }}
               onBlur={() => {
                 setEditing(false);

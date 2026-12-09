@@ -198,7 +198,7 @@ monitoring ownership, canary evidence and explicit acceptance of any open gaps.
 Record the TV model, firmware, package commit, remote and enabled keyboard languages.
 Use two saved test profiles on the same TV.
 
-1. Select the first profile. Open **My account**, move up to **Viewer name on this device** and press OK. Verify that the TV displays its text keyboard and the old name is selected.
+1. Select the first profile. Open **My account**, move up to **Viewer name on this device** and press OK. Verify that the TV displays its text keyboard and shows the saved name as a hint in the empty field. The first on-screen letter should start the new name.
 2. Using only the remote and the on-screen keys, enter **محمد القلّاف**, **Alex Morgan 2** and **Élodie Noël** in separate runs. Check the Arabic reading order, spaces, digits and French accents. Complete the keyboard entry, select **Save name** and check for confirmation.
 3. Open **Switch / add account**. Check both labels, then fully exit and relaunch the app with device storage intact. Verify the saved name on the picker, the second profile's original label and the original name on the account page.
 4. Try Back while editing an unsaved change. Verify that the keyboard dismisses, the account panel remains reachable and leaving without Save preserves the last saved label.
