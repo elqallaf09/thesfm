@@ -1,0 +1,91 @@
+name: Android TV viewer keyboard
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/markets-tv/android/**'
+      - 'apps/markets-tv/web/**'
+      - 'src/components/markets-tv/MarketsTv.tsx'
+      - 'src/components/markets-tv/TvAccount*.tsx'
+      - 'src/components/markets-tv/TvMyAccountPanel.tsx'
+      - 'src/components/markets-tv/TvSideMenu.tsx'
+      - 'src/components/markets-tv/account-picker.css'
+      - 'src/components/markets-tv/tvRemoteKeys.ts'
+      - 'src/components/markets-tv/useTvRemote.ts'
+      - 'src/lib/markets-tv/localProfiles.ts'
+      - 'src/lib/markets-tv/navigation.ts'
+      - 'scripts/build-markets-tv.mjs'
+      - 'scripts/test-tv-viewer-ime.mjs'
+      - 'tests/packaged/markets-tv-profiles.spec.ts'
+      - '.github/workflows/markets-tv-viewer-ime.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tv-viewer-ime-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  viewer-ime:
+    name: Android TV emulator / viewer name and system keyboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.1.3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.13.0
+          cache: pnpm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.13'
+          cache-read-only: true
+      - run: pnpm install --frozen-lockfile
+      - name: Bundle the receiver for isolated account fixtures
+        env:
+          SFM_TV_ORIGIN: https://viewer-ime.invalid
+        run: pnpm build:tv
+      - name: Assemble the preview APK
+        working-directory: apps/markets-tv/android
+        run: gradle --no-daemon :app:assemblePreviewDebug
+      - name: Give the runner access to KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Exercise the TV remote and system keyboard
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 34
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          avd-name: sfm-tv-viewer
+          emulator-boot-timeout: 600
+          ram-size: 3072M
+          disable-animations: true
+          script: |
+            adb -e shell settings put secure show_ime_with_hard_keyboard 1
+            adb -e shell input keyevent KEYCODE_WAKEUP
+            adb -e shell wm dismiss-keyguard
+            adb -e install apps/markets-tv/android/app/build/outputs/apk/preview/debug/app-preview-debug.apk
+            node scripts/test-tv-viewer-ime.mjs
+      - name: Keep emulator evidence for review
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tv-viewer-ime-emulator-${{ github.sha }}
+          path: artifacts/tv-viewer-ime/
+          if-no-files-found: ignore
+          retention-days: 7
