@@ -1,7 +1,7 @@
 'use client';
 import { ChartNoAxesColumnDecreasing, ChartNoAxesColumnIncreasing, TrendingDown, TrendingUp } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
-import { NEWS_MOVER_KEYS, moverValue, newsMoverText, newsMoversPath, parseNewsMovers } from '@/lib/markets-tv/newsMovers';
+import { NEWS_MOVER_KEYS, emptyNewsMoverText, moverValue, newsMoverText, newsMoversPath, parseNewsMovers } from '@/lib/markets-tv/newsMovers';
 import type { TvReceiverNewsChannel } from '@/lib/markets-tv/newsReceiver';
 import type { TvLanguage } from '@/lib/markets-tv/types';
 import { useTvResource } from './useTvResource';
@@ -47,7 +47,7 @@ export function TvNewsMovers({ channel, language, revision, tickerPath = null, s
                 <span className="tv-news-mover-metric"><bdi dir="ltr">{moverValue(item, key)}</bdi></span>
               </span>
             </span>
-          </li>)}</ol> : <p className="tv-news-movers-empty">{newsMoverText(language, resource.loading ? 'loading' : 'unavailable')}</p>}
+          </li>)}</ol> : <p className="tv-news-movers-empty">{emptyNewsMoverText(language, key, data, resource.loading, Boolean(resource.error))}</p>}
         </section>;
       })}
     </div>

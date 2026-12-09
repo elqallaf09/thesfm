@@ -364,19 +364,28 @@ export function MarketsTv({ initialStripsOnly = false, initialAllStocks = false 
   // Freshness is independent of the clock and updates at most every 15 seconds.
   const stripNow = now;
   const strips = <Suspense fallback={<div className="tv-loading" role="status">{t('loading')}</div>}><TvMarketStrips browse={!stripsOnly} selections={selections} marketIds={settings.marketIds} speed={settings.stripSpeed} marketSpeeds={settings.marketSpeeds} revision={revision} paused={stripsPaused || (!stripsOnly && overlayOpen)} markets={catalog.data?.markets || EMPTY_MARKETS} watchlistCount={device.data?.symbols.length || 0} activeMarket={selectedMarket} onQuote={setDetail} groups={settings.groups} language={settings.language} token={token} activeGroup={group} onSelect={choose} now={stripNow} /></Suspense>;
+  const activeProfile = profiles.find(profile => profile.token === token);
+  function renameActiveViewer(name: string) {
+    const alias = name.trim().slice(0, 80);
+    if (!activeProfile || !alias) return false;
+    const next = profiles.map(profile => profile.token === token ? { ...profile, alias } : profile);
+    if (!writeTvProfiles(next)) return false;
+    setProfiles(next);
+    return true;
+  }
   const wallpaper = settings.wallpaper ?? 'original';
   const packaged = ready && Boolean((window as Window & { SFM_TV_ORIGIN?: string }).SFM_TV_ORIGIN);
   const wallpaperStyle = wallpaper === 'original' ? undefined : { '--tv-wallpaper': `url("${wallpaperPath(wallpaper, packaged)}")` } as CSSProperties;
   return <TvMotionOverride.Provider value={explicitPlay}><TvTickerContext.Provider value={{ enabled: ready && settings.ticker, language: settings.language, now: stripNow, paused: stripsPaused || overlayOpen, speed: settings.stripSpeed || 56, select: setDetail, toggle: toggleTicker, revision }}><div ref={root} style={wallpaperStyle} data-tv-wallpaper={wallpaper} data-tv-root data-tv-menu-open={menuOpen} data-tv-motion={explicitPlay ? 'play' : undefined} data-tv-view={view} data-accent={settings.accent || 'champagne'} className={`tv-screen tv-${settings.theme}${hall || allStocks ? ' tv-hall-screen' : ''}${viewing && scene === 'overview' && view === 'markets' ? ' tv-overview-screen' : ''}${stripsOnly ? ' tv-strips-only' : viewing ? ' tv-viewing' : ' tv-browsing'} tv-density-${settings.stripDensity || 'comfortable'}`} dir={settings.language === 'ar' ? 'rtl' : 'ltr'} lang={settings.language} onPointerDown={interact}>
     <Suspense fallback={null}><TvWelcomeIntro/></Suspense>
-    {accountChoice && <Suspense fallback={<div className="tv-modal-backdrop"><section className="tv-dialog" data-tv-dialog role="dialog" aria-modal="true" aria-label={t('loading')}><p role="status">{t('loading')}</p></section></div>}><TvAccountPicker language={settings.language} profiles={profiles} onSelect={profile => {
+    {accountChoice && <Suspense fallback={<div className="tv-modal-backdrop"><section className="tv-dialog" data-tv-dialog role="dialog" aria-modal="true" aria-label={t('loading')}><p role="status">{t('loading')}</p></section></div>}><TvAccountPicker language={settings.language} profiles={profiles} packaged={packaged} wallpaperSrc={wallpaperPath(wallpaper === 'original' ? 'trading-floor' : wallpaper, packaged)} onSelect={profile => {
       clearAccountContext(); setToken(profile.token);
       try { localStorage.setItem(TOKEN_KEY, profile.token); } catch { /* Memory session remains usable. */ }
       setAccountChoice(false); setMenuOpen(true);
     }} onGuest={() => { clearAccountContext(); setAccountChoice(false); setMenuOpen(true); }}
       onAdd={() => { clearAccountContext(); setAccountChoice(false); openPair(); }}/></Suspense>}
     <TvHeader language={settings.language} ready={ready} hidden={controls.hidden} menuOpen={menuOpen} openMenu={() => { controls.wake(); setMenuOpen(true); }}/>
-    {menuOpen && <Suspense fallback={null}><TvSideMenu language={settings.language} open={menuOpen} active={activeMenu} paired={Boolean(token)} deviceName={device.data?.device.name}
+    {menuOpen && <Suspense fallback={null}><TvSideMenu language={settings.language} open={menuOpen} active={activeMenu} paired={Boolean(token)} deviceName={activeProfile?.alias || device.data?.device.name}
       onClose={() => setMenuOpen(false)} onNavigate={chooseMenu} channels={channels} onSavedChannel={applySavedChannel} onCustomize={() => openMenuDialog('markets')}
       onSettings={() => openMenuDialog('settings')} onMyAccount={() => openMenuDialog('account')} onSwitchAccount={() => { clearAccountContext(); setAccountChoice(true); setMenuOpen(false); }} onAccount={() => openMenuDialog(token ? 'device' : 'pair')}/></Suspense>}
     {stripsOnly ? <>
@@ -426,7 +435,7 @@ export function MarketsTv({ initialStripsOnly = false, initialAllStocks = false 
     {modal && <div className="tv-modal-backdrop"><section data-tv-dialog role="dialog" aria-modal="true" aria-labelledby="tv-dialog-title" className={`tv-dialog${detail ? ' tv-quote-dialog' : dialog === 'sessions' ? ' tv-sessions-dialog' : dialog === 'markets' ? ' tv-picker-dialog tv-market-picker-dialog' : dialog === 'instruments' ? ' tv-picker-dialog' : dialog === 'settings' ? ' tv-settings-dialog' : ''}`}><header><h2 id="tv-dialog-title">{dialog === 'wallpapers' ? tvMenuText(settings.language, 'wallpapers') : dialog === 'account' ? tvMenuText(settings.language, 'myAccount') : dialog === 'newsTopics' ? receiverText(settings.language, 'newsTopics') : dialog === 'tools' ? tvMenuText(settings.language, 'tools') : dialog === 'device' ? tvMenuText(settings.language, 'signOut') : dialog === 'pair' ? tvMenuText(settings.language, 'signIn') : detail ? (settings.language === 'ar' ? detail.nameAr : detail.name) : story ? t('news') : t(dialog === 'sessions' ? 'sessions' : dialog === 'instruments' ? 'customizeInstruments' : dialog === 'markets' ? 'customizeMarkets' : dialog === 'settings' ? 'settings' : 'pair')}</h2><button onClick={close} aria-label={t('close')}><X aria-hidden="true"/><span>{t('close')}</span></button></header>
       <Suspense fallback={<p role="status">{t('loading')}</p>}>
       {dialog === 'wallpapers' && <TvWallpaperPicker language={settings.language} selected={wallpaper} packaged={packaged} onSelect={value => { changeSettings({ ...settings, wallpaper: value }); close(); }}/>}
-      {dialog === 'account' && <TvMyAccountPanel language={settings.language}/>}
+      {dialog === 'account' && <TvMyAccountPanel language={settings.language} viewerName={activeProfile?.alias || activeProfile?.name} onRename={renameActiveViewer}/>}
       {dialog === 'newsTopics' && <div className="tv-news-topics" data-tv-focus-grid>
         {TV_NEWS_TOPICS.map(topic => <button key={topic} type="button" aria-pressed={view === topic}
           data-tv-initial-focus={view === topic || (topic === 'news' && !TV_NEWS_TOPICS.some(item => item === view)) ? '' : undefined} data-tv-focus-key={`topic:${topic}`}

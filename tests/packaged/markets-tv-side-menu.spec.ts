@@ -154,7 +154,13 @@ test('My account opens the normal profile route without transferring a paired-TV
   await page.locator('[data-tv-focus-key=account]').click();
   await focusTvMenuAction(page, 'my-account');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.tv-my-account')).not.toContainText('Living room QA');
+  const panel = page.locator('.tv-my-account');
+  await expect(panel.locator('[data-tv-focus-key=edit-viewer-name]')).toContainText('Living room QA');
+  // The device label belongs only in its local editor. Keep it out of the profile handoff.
+  await expect(panel.getByText('Living room QA', { exact: true })).toHaveCount(1);
+  for (const handoff of await panel.locator('.tv-phone-link').all()) {
+    await expect(handoff).not.toContainText('Living room QA');
+  }
   expect(requests.filter(request => request.path === '/api/mobile/account' || request.path === '/api/tv/account')).toEqual([]);
   let profileRequests = 0;
   await page.route('https://www.the-sfm.com/profile', route => {

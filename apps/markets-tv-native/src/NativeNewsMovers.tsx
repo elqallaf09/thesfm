@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import { NEWS_MOVER_KEYS, moverValue, newsMoverText, newsMoversPath, parseNewsMovers } from '../../../src/lib/markets-tv/newsMovers';
+import { NEWS_MOVER_KEYS, emptyNewsMoverText, moverValue, newsMoverText, newsMoversPath, parseNewsMovers } from '../../../src/lib/markets-tv/newsMovers';
 import type { TvReceiverNewsChannel } from '../../../src/lib/markets-tv/newsReceiver';
 import { tvCompanyLogoFile, tvListingMark } from '../../../src/lib/markets-tv/assetMarks';
 import { ORIGIN } from './api';
@@ -55,7 +55,7 @@ export function NativeNewsMovers({ channel, tickerPath, revision }: { channel: T
               <Text numberOfLines={1} style={[s.value, { color: key === 'gainers' || key === 'losers' ? accent : colors.text }]}>{moverValue(item, key)}</Text>
             </View>
           </View>
-        </View>) : <Text style={[s.empty, s.small, { color: colors.muted }]}>{newsMoverText(language, result.loading ? 'loading' : 'unavailable')}</Text>}
+        </View>) : <Text style={[s.empty, s.small, { color: colors.muted }]}>{emptyNewsMoverText(language, key, data, result.loading, Boolean(result.error))}</Text>}
       </View>;
     })}</View>
     <Text numberOfLines={2} style={[s.small, align, { color: colors.muted }]}>{newsMoverText(language,'partial')} · {newsMoverText(language,channel==='cryptoNews'?'cryptoVolume':'stocksVolume')}{data?.source ? ' · '+data.source : ''}</Text>

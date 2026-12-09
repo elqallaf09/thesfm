@@ -1,4 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { focusTvMenuAction } from '../helpers/tv-menu-layout';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { chooseTvDestination, openAndroidTvPackage, openTvMenu } from './packageHarness';
 import type { TvLanguage } from '../../src/lib/markets-tv/types';
 
@@ -14,7 +18,7 @@ const pickerCopy = {
 };
 type ObservedRequest = { path: string; url: string; token?: string; body: string; referrer: string };
 
-async function fixture(page: Page, language: TvLanguage) {
+async function fixture(page: Page, language: TvLanguage, profileCount = tokens.length) {
   await page.clock.install({ time: new Date(instant) });
   await page.addInitScript(({ language, tokens, names }) => {
     sessionStorage.setItem('sfm-tv-welcome-shown', '1');
@@ -22,7 +26,7 @@ async function fixture(page: Page, language: TvLanguage) {
     localStorage.setItem('sfm-markets-tv-profiles-v1', JSON.stringify(tokens.map((token, index) => ({ token, name: names[index] }))));
     localStorage.setItem('sfm-markets-tv-device-v1', tokens[0]);
     localStorage.setItem('sfm-markets-tv-settings-v1', JSON.stringify({ language, theme: 'dark', displayMode: 'viewing', broadcastChannel: 'investments', autoRotate: false, sessionAutoRotate: false, ticker: false }));
-  }, { language, tokens, names });
+  }, { language, tokens: tokens.slice(0, profileCount), names });
   const requests: ObservedRequest[] = [], messages: string[] = [], errors: string[] = [];
   page.on('request', request => requests.push({ path: new URL(request.url()).pathname, url: request.url(),
     token: request.headers()['x-sfm-tv-token'], body: request.postData() || '', referrer: request.headers().referer || '' }));
@@ -140,5 +144,150 @@ for (const language of ['ar', 'en', 'fr'] as const) {
     }
     expect(requests.filter(request => !['/api/tv/device', '/api/tv/portfolio'].includes(request.path)).every(request => !request.token)).toBe(true);
     expect(errors).toEqual([]);
+  });
+}
+
+test('single profile fills its row and offers both alternatives by remote', async ({ page }) => {
+  await page.setViewportSize({ width: 1067, height: 1470 });
+  await fixture(page, 'ar', 1);
+  const picker = page.getByRole('dialog', { name: pickerCopy.ar.title });
+  const profile = picker.locator('[data-tv-focus-key=account-0]');
+  await expect(profile).toBeFocused();
+  await expect.poll(() => picker.locator('.tv-account-photo').evaluate(photo => (photo as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  for (const [width, height] of [[1067, 1470], [960, 540]]) {
+    await page.setViewportSize({ width, height });
+    const list = await picker.locator('nav').boundingBox();
+    const tile = await profile.boundingBox();
+    expect(tile!.width).toBeGreaterThan(list!.width * 0.9);
+    for (const control of await picker.getByRole('button').all()) await expect(control).toBeInViewport({ ratio: 1 });
+  }
+  await page.keyboard.press('ArrowDown');
+  await expect(picker.locator('.tv-account-actions button:focus')).toHaveCount(1);
+  const guest = picker.getByRole('button', { name: pickerCopy.ar.guest });
+  const add = picker.getByRole('button', { name: pickerCopy.ar.add });
+  if (await guest.evaluate(el => el === document.activeElement)) await page.keyboard.press('ArrowLeft');
+  await expect(add).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(guest).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(picker).toHaveCount(0);
+});
+
+const renameCases = {
+  ar: { label: 'اسم المشاهد على هذا الجهاز', save: 'حفظ الاسم', saved: 'تم حفظ الاسم', alias: 'محمد القلّاف' },
+  en: { label: 'Viewer name on this device', save: 'Save name', saved: 'Name saved', alias: 'Alex Morgan 2' },
+  fr: { label: 'Nom du spectateur sur cet appareil', save: 'Enregistrer le nom', saved: 'Nom enregistré', alias: 'Élodie Noël' },
+};
+
+async function openAccountActionsWithRemote(page: Page) {
+  await expect(page.locator('.tv-side-menu [aria-current=page]')).toBeFocused();
+  await focusTvMenuAction(page, 'account');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-tv-focus-key=my-account]')).toBeFocused();
+}
+
+for (const language of ['ar', 'en', 'fr'] as const) {
+  test(`rename viewer ${language} by remote and keep the alias after a cold browser restart`, async ({ playwright, launchOptions }) => {
+    const copy = renameCases[language];
+    const directory = await mkdtemp(join(tmpdir(), 'sfm-tv-viewer-'));
+    const launch = () => playwright.chromium.launchPersistentContext(directory, {
+      ...launchOptions, viewport: { width: 960, height: 540 },
+    });
+    let context: BrowserContext | undefined;
+    try {
+      context = await launch();
+      const page = await context.newPage();
+      const { errors } = await fixture(page, language);
+      await expect(page.locator('[data-tv-focus-key=account-0]')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await openAccountActionsWithRemote(page);
+      await page.keyboard.press('Enter');
+      await expect(page.locator('[data-tv-focus-key=account-profile]')).toBeFocused();
+      await page.keyboard.press('ArrowUp');
+      const edit = page.getByRole('button', { name: new RegExp(copy.label) });
+      await expect(edit).toBeFocused();
+      await expect(edit).toBeInViewport();
+      await page.keyboard.press('Enter');
+      const input = page.getByRole('textbox', { name: copy.label });
+      await expect(input).toBeFocused();
+      await expect(input).toHaveAttribute('inputmode', 'text');
+      await expect(input).toHaveAttribute('enterkeyhint', 'done');
+      await expect(input).toHaveValue('');
+      await expect(input).toHaveAttribute('placeholder', names[0]);
+      const save = page.getByRole('button', { name: copy.save, exact: true });
+
+      if (language === 'en') {
+        await page.keyboard.press('Escape');
+        await expect(page.locator('[data-tv-focus-key=account-profile]')).toBeFocused();
+        await page.keyboard.press('ArrowUp');
+        await expect(edit).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(input).toBeFocused();
+      }
+      if (language === 'fr') {
+        await page.keyboard.type('X');
+        await input.dispatchEvent('keydown', { key: 'Unidentified', keyCode: 65385, bubbles: true });
+        await expect(edit).toBeFocused();
+        await expect(edit).toContainText(names[0]);
+        await expect(save).toBeDisabled();
+        await page.keyboard.press('Enter');
+        await expect(input).toBeFocused();
+      }
+
+      // The IME may collapse selections when it opens. Type directly to replace the label.
+      await expect(input).toHaveValue('');
+      await expect(save).toBeDisabled();
+      if (language === 'en') {
+        await page.keyboard.type(copy.alias);
+      } else {
+        // Drive Chromium's composition pipeline without claiming a vendor IME layout.
+        const cdp = await context.newCDPSession(page);
+        await cdp.send('Input.imeSetComposition', { text: copy.alias, selectionStart: copy.alias.length, selectionEnd: copy.alias.length });
+        await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true });
+        await expect(input).toBeFocused();
+        await cdp.send('Input.insertText', { text: copy.alias });
+        await cdp.detach();
+      }
+      await expect(input).toHaveValue(copy.alias);
+      if (language === 'fr') {
+        await input.dispatchEvent('keydown', { key: 'Unidentified', keyCode: 65376, bubbles: true });
+      } else {
+        await page.keyboard.press(language === 'ar' ? 'Enter' : 'ArrowDown');
+      }
+      await expect(save).toBeFocused();
+      await expect(save).toBeInViewport();
+      const storedNames = () => page.evaluate(() => (JSON.parse(localStorage.getItem('sfm-markets-tv-profiles-v1')!) as
+        { name: string; alias?: string }[]).map(({ name, alias }) => ({ name, alias: alias ?? null })));
+      expect(await storedNames()).toEqual(names.map(name => ({ name, alias: null })));
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('status').filter({ hasText: copy.saved })).toBeVisible();
+      await expect(edit).toBeFocused();
+      expect(await storedNames()).toEqual([{ name: names[0], alias: copy.alias }, { name: names[1], alias: null }]);
+
+      await page.keyboard.press('Escape');
+      await expect(page.locator('[data-tv-focus-key=menu-toggle]')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await openAccountActionsWithRemote(page);
+      await page.keyboard.press('ArrowDown');
+      await expect(page.locator('[data-tv-focus-key=switch-account]')).toBeFocused();
+      await page.keyboard.press('Enter');
+      const labels = '.tv-account-picker .tv-account-identity > bdi';
+      await expect(page.locator(labels)).toHaveText([copy.alias, names[1]]);
+      await expectNoRenderedCredentials(page);
+      expect(errors).toEqual([]);
+      await context.close();
+
+      // Same on-disk browser profile, fresh browser process, no account fixture or storage replay.
+      context = await launch();
+      const restarted = await context.newPage();
+      await restarted.route('**/api/**', route => route.abort());
+      await openAndroidTvPackage(restarted, { keepMenu: true });
+      await expect(restarted.locator(labels)).toHaveText([copy.alias, names[1]]);
+      await expect(restarted.locator('[data-tv-focus-key=account-0]')).toBeFocused();
+      await expectNoRenderedCredentials(restarted);
+    } finally {
+      await context?.close();
+      await rm(directory, { recursive: true, force: true });
+    }
   });
 }

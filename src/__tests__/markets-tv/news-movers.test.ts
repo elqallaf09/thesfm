@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyNewsMovers, newsMoversPath, parseNewsMovers, rankNewsMovers } from '../../lib/markets-tv/newsMovers';
+import { emptyNewsMovers, newsMoversPath, parseNewsMovers, emptyNewsMoverText, rankNewsMovers } from '../../lib/markets-tv/newsMovers';
 import { tvCompanyLogoFile } from '../../lib/markets-tv/assetMarks';
 import { TV_NEWS_TOPICS } from '../../lib/markets-tv/newsReceiver';
 import { tvPackagedOrigin } from '../../lib/markets-tv/cors';
@@ -75,4 +75,15 @@ it('keeps a bounded world sample with verified venues, both ticker spellings and
   expect(world.slice(0, 6)).toEqual(anchor);
   expect(world.slice(6)).toEqual(directory.slice(0, 6));
   expect(sampleNewsDirectory([], 'asia')).toEqual([]);
+});
+
+it('distinguishes verified direction from missing changes, loading and fetch failures', () => {
+  const ranked = (change: number | null) => ({ channel: 'healthcareNews' as const,
+    lists: rankNewsMovers([{ ...row('PFE', 1, 100), changePercent: change }]), source: 'test', updatedAt: null });
+  expect(emptyNewsMoverText('en', 'losers', ranked(1), false, false)).toBe('No declines recorded in the available sample');
+  expect(emptyNewsMoverText('en', 'gainers', ranked(-1), false, false)).toBe('No gains recorded in the available sample');
+  expect(emptyNewsMoverText('ar', 'losers', ranked(0), false, false)).toBe('لم يُرصد انخفاض ضمن العينة المتاحة');
+  expect(emptyNewsMoverText('en', 'losers', ranked(null), false, false)).toBe('No verified data');
+  expect(emptyNewsMoverText('en', 'losers', null, true, false)).toBe('Updating market movers');
+  expect(emptyNewsMoverText('en', 'losers', ranked(1), false, true)).toBe('No verified data');
 });
