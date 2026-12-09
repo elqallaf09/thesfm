@@ -16,6 +16,7 @@ on:
       - 'src/lib/markets-tv/navigation.ts'
       - 'scripts/build-markets-tv.mjs'
       - 'scripts/test-tv-viewer-ime.mjs'
+      - 'scripts/set-tv-emulator-locale.py'
       - 'tests/packaged/markets-tv-profiles.spec.ts'
       - '.github/workflows/markets-tv-viewer-ime.yml'
   workflow_dispatch:
@@ -29,7 +30,13 @@ concurrency:
 
 jobs:
   viewer-ime:
-    name: Android TV emulator / viewer name and system keyboard
+    name: Android TV emulator / viewer keyboard (${{ matrix.language }})
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [en, fr, ar]
+    env:
+      SFM_IME_LANGUAGE: ${{ matrix.language }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -82,12 +89,13 @@ jobs:
             adb -e shell input keyevent KEYCODE_WAKEUP
             adb -e shell wm dismiss-keyguard
             adb -e install apps/markets-tv/android/app/build/outputs/apk/preview/debug/app-preview-debug.apk
+            if [ "$SFM_IME_LANGUAGE" != en ]; then python3 scripts/set-tv-emulator-locale.py "$SFM_IME_LANGUAGE"; fi
             node scripts/test-tv-viewer-ime.mjs
       - name: Keep emulator evidence for review
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: tv-viewer-ime-emulator-${{ github.sha }}
+          name: tv-viewer-ime-${{ matrix.language }}-${{ github.sha }}
           path: artifacts/tv-viewer-ime/
           if-no-files-found: ignore
           retention-days: 7

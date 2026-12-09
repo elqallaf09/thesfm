@@ -193,6 +193,13 @@ monitoring ownership, canary evidence and explicit acceptance of any open gaps.
 - Provider/exchange redistribution rights, full exchange coverage and verified
   session/holiday feeds must be resolved before a commercial public-display SLA.
 
+The Android TV emulator keyboard check runs separate English, French and Arabic
+system configurations. It uses D-pad arrows and OK to enter **Troy**, **Aurore**
+and **محمد** on the system keyboard. Each run checks the save confirmation
+and both viewer labels after switching accounts and force-stopping and
+relaunching the app. The packaged Chromium tests separately cover accented
+French names and Arabic diacritics.
+
 ### Viewer name check on a physical TV
 
 Record the TV model, firmware, package commit, remote and enabled keyboard languages.
