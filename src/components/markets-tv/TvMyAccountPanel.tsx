@@ -2,7 +2,8 @@
 
 import { tvOrigin } from '@/lib/markets-tv/client';
 import type { TvLanguage } from '@/lib/markets-tv/types';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { TvQr } from './TvQr';
 
 const COPY = {
@@ -34,9 +35,42 @@ export function TvMyAccountPanel({ language, viewerName, onRename }: {
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [result, setResult] = useState<'saved' | 'failed' | null>(null);
+  const [editing, setEditing] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const saveButton = useRef<HTMLButtonElement>(null);
   const name = draft ?? viewerName ?? '';
   const profileLink = useRef<HTMLAnchorElement>(null);
   const copy = COPY[language];
+  const canSave = Boolean(name.trim()) && name.trim() !== viewerName;
+
+  function startEditing() {
+    // Focus the native field during the remote OK/tap gesture that opens the IME.
+    flushSync(() => setEditing(true));
+    input.current?.focus();
+    input.current?.select();
+  }
+
+  function finishEditing(event: KeyboardEvent<HTMLInputElement>) {
+    const key = event.nativeEvent;
+    if (key.isComposing || key.keyCode === 229) {
+      event.stopPropagation();
+      return;
+    }
+    // Samsung IME Done and Cancel are distinct from a remote's Enter.
+    const cancel = key.keyCode === 65385;
+    if (key.key !== 'Enter' && key.keyCode !== 65376 && !cancel) return;
+    event.stopPropagation();
+    // Prevent this Enter from also activating the newly focused Save button.
+    if (key.key === 'Enter') event.preventDefault();
+    if (key.repeat) return;
+    flushSync(() => {
+      setEditing(false);
+      if (cancel || !name.trim()) setDraft(null);
+    });
+    (canSave && !cancel ? saveButton : editButton).current?.focus();
+  }
+
   useEffect(() => {
     // The modal may initially show a lazy-loading fallback. Move focus only
     // after its return target has been captured and this action is mounted.
@@ -48,22 +82,37 @@ export function TvMyAccountPanel({ language, viewerName, onRename }: {
   const profileUrl = `${tvOrigin()}/profile`;
   return <div className="tv-detail tv-my-account">
     <div className="tv-detail-facts">
-      {viewerName && onRename && <form className="tv-viewer-name" onSubmit={event => {
-        event.preventDefault();
-        if (!name.trim()) return;
-        const saved = onRename(name.trim());
-        if (saved) setDraft(null);
-        setResult(saved ? 'saved' : 'failed');
-      }}>
-        <label htmlFor="tv-viewer-name">{copy.viewer}</label>
-        <input id="tv-viewer-name" data-tv-focus-key="viewer-name" dir="auto" autoComplete="off" maxLength={80} required
-          value={name} onChange={event => { setDraft(event.target.value); setResult(null); }} />
-        <button type="submit" data-tv-focus-key="save-viewer-name" disabled={!name.trim() || name.trim() === viewerName}>{copy.save}</button>
+      {viewerName && onRename && <div className="tv-viewer-name">
+        <label id="tv-viewer-label" htmlFor="tv-viewer-name">{copy.viewer}</label>
+        {editing
+          ? <input ref={input} id="tv-viewer-name" data-tv-focus-key="viewer-name" data-tv-nav-down={canSave ? 'save-viewer-name' : 'account-profile'}
+              data-tv-back-focus="account-profile" type="text" inputMode="text" enterKeyHint="done" lang={language}
+              dir="auto" autoComplete="off" maxLength={80} value={name}
+              onChange={event => { setDraft(event.target.value); setResult(null); }}
+              onBlur={() => {
+                setEditing(false);
+                if (!name.trim()) setDraft(null);
+              }}
+              onKeyDown={finishEditing}/>
+          : <button ref={editButton} id="tv-viewer-name" type="button" data-tv-focus-key="edit-viewer-name"
+              data-tv-nav-down={canSave ? 'save-viewer-name' : 'account-profile'}
+              aria-labelledby="tv-viewer-label tv-viewer-value" onClick={startEditing}>
+              <bdi id="tv-viewer-value">{name || viewerName}</bdi>
+            </button>}
+        <button ref={saveButton} type="button" data-tv-focus-key="save-viewer-name" data-tv-nav-up="edit-viewer-name"
+          disabled={!canSave} onClick={() => {
+            const saved = onRename(name.trim());
+            if (saved) {
+              setDraft(null);
+              editButton.current?.focus();
+            }
+            setResult(saved ? 'saved' : 'failed');
+          }}>{copy.save}</button>
         {result && <p role="status">{copy[result]}</p>}
-      </form>}
+      </div>}
       <p>{copy.details}</p>
       <p>{copy.signIn}</p>
-      <div className="tv-phone-link"><a ref={profileLink} href={profileUrl} referrerPolicy="no-referrer" data-tv-focus-key="account-profile" data-tv-initial-focus>{copy.edit}</a></div>
+      <div className="tv-phone-link"><a ref={profileLink} href={profileUrl} referrerPolicy="no-referrer" data-tv-focus-key="account-profile" data-tv-nav-up="edit-viewer-name" data-tv-initial-focus>{copy.edit}</a></div>
     </div>
     <div className="tv-phone-link"><TvQr value={profileUrl} label={copy.scan}/><p>{copy.scan}</p></div>
   </div>;
