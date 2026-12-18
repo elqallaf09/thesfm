@@ -62,6 +62,8 @@ const COPY = {
   mostTraded: ['أكثر 5 تداولاً','5 most traded','5 volumes les plus élevés'],
   leastTraded: ['أقل 5 تداولاً','5 least traded','5 volumes les plus faibles'],
   partial: ['ضمن عينة البيانات المتاحة · التغطية غير مكتملة','Available sample only · incomplete coverage','Échantillon disponible · couverture incomplète'],
+  noDeclines: ['لم يُرصد انخفاض ضمن العينة المتاحة','No declines recorded in the available sample','Aucune baisse observée dans l’échantillon disponible'],
+  noGains: ['لم يُرصد ارتفاع ضمن العينة المتاحة','No gains recorded in the available sample','Aucune hausse observée dans l’échantillon disponible'],
   unavailable: ['لا توجد بيانات مؤكدة','No verified data','Aucune donnée vérifiée'],
   loading: ['جاري تحديث الأسهم','Updating market movers','Actualisation des cours'],
   stocksVolume: ['حجم التداول','Trading volume','Volume de négociation'],
@@ -69,6 +71,14 @@ const COPY = {
 } as const;
 export function newsMoverText(language: TvLanguage, key: keyof typeof COPY) {
   return COPY[key][language === 'ar' ? 0 : language === 'fr' ? 2 : 1];
+}
+export function emptyNewsMoverText(language: TvLanguage, key: NewsMoverKey, data: NewsMovers | null, loading: boolean, failed: boolean) {
+  if (failed) return newsMoverText(language, 'unavailable');
+  if (data && (key === 'gainers' || key === 'losers')
+    && NEWS_MOVER_KEYS.some(list => data.lists[list].some(item => item.changePercent !== null))) {
+    return newsMoverText(language, key === 'losers' ? 'noDeclines' : 'noGains');
+  }
+  return newsMoverText(language, loading ? 'loading' : 'unavailable');
 }
 export function moverValue(row: NewsMover, key: NewsMoverKey) {
   if (key === 'gainers' || key === 'losers') return row.changePercent === null ? '—' : (row.changePercent > 0 ? '+' : '') + row.changePercent.toFixed(2) + '%';
