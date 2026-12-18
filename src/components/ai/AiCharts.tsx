@@ -68,7 +68,7 @@ export function AiCharts({
             <Pie data={categoryTotals} dataKey="value" nameKey="name" innerRadius={52} outerRadius={82}>
               {categoryTotals.map(item => <Cell key={item.name} fill={item.color} />)}
             </Pie>
-            <Tooltip contentStyle={tooltipStyle} formatter={(value: number) => money(Number(value))} />
+            <Tooltip contentStyle={tooltipStyle} formatter={(value) => typeof value === "number" ? money(value) : "—"} />
           </PieChart>
         </ResponsiveContainer>
       </ChartBox>
@@ -77,7 +77,7 @@ export function AiCharts({
           <AreaChart data={monthlyData}>
             <XAxis dataKey="name" tick={tick} axisLine={false} tickLine={false} />
             <YAxis tick={tick} axisLine={false} tickLine={false} />
-            <Tooltip contentStyle={tooltipStyle} formatter={(value: number) => money(Number(value))} />
+            <Tooltip contentStyle={tooltipStyle} formatter={(value) => typeof value === "number" ? money(value) : "—"} />
             <Area dataKey="income" stroke="var(--success)" fill="var(--success-soft)" />
             <Area dataKey="expenses" stroke="var(--danger)" fill="var(--danger-soft)" />
           </AreaChart>
@@ -88,7 +88,7 @@ export function AiCharts({
           <BarChart data={goals.map(goal => ({ name: goal.name, value: goal.target > 0 ? Math.round((goal.current / goal.target) * 100) : 0 }))}>
             <XAxis dataKey="name" tick={tick} axisLine={false} tickLine={false} />
             <YAxis tick={tick} axisLine={false} tickLine={false} />
-            <Tooltip contentStyle={tooltipStyle} formatter={(value: number) => `${Number(value)}%`} />
+            <Tooltip contentStyle={tooltipStyle} formatter={(value) => typeof value === "number" ? `${value}%` : "—"} />
             <Bar dataKey="value" fill="var(--primary)" radius={[8, 8, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
