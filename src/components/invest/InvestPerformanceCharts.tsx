@@ -68,7 +68,7 @@ export default function InvestPerformanceCharts({
             <Pie data={distribution} dataKey="value" nameKey="name" innerRadius={62} outerRadius={95} paddingAngle={3}>
               {distribution.map(item => <Cell key={item.name} fill={item.color} />)}
             </Pie>
-            <Tooltip contentStyle={chartTooltipStyle} labelStyle={chartTooltipLabelStyle} itemStyle={chartTooltipItemStyle} formatter={(value: number) => money(Number(value))} />
+            <Tooltip contentStyle={chartTooltipStyle} labelStyle={chartTooltipLabelStyle} itemStyle={chartTooltipItemStyle} formatter={(value) => typeof value === "number" ? money(value) : "—"} />
           </PieChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -77,7 +77,7 @@ export default function InvestPerformanceCharts({
           <BarChart data={values}>
             <XAxis dataKey="name" tick={{ fontSize: 'var(--fs-caption, 12px)', fill: 'var(--chart-label)' }} axisLine={false} tickLine={false} />
             <YAxis tickFormatter={value => String(Math.round(Number(value)))} tick={{ fontSize: 'var(--fs-caption, 12px)', fill: 'var(--chart-label)' }} axisLine={false} tickLine={false} />
-            <Tooltip contentStyle={chartTooltipStyle} labelStyle={chartTooltipLabelStyle} itemStyle={chartTooltipItemStyle} formatter={(value: number) => money(Number(value))} />
+            <Tooltip contentStyle={chartTooltipStyle} labelStyle={chartTooltipLabelStyle} itemStyle={chartTooltipItemStyle} formatter={(value) => typeof value === "number" ? money(value) : "—"} />
             <Bar dataKey="value" fill="var(--chart-2)" radius={[10, 10, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
@@ -88,7 +88,7 @@ export default function InvestPerformanceCharts({
             <LineChart data={projection}>
               <XAxis dataKey="month" tick={{ fontSize: 'var(--fs-caption, 12px)', fill: 'var(--chart-label)' }} axisLine={false} tickLine={false} />
               <YAxis tickFormatter={value => String(Math.round(Number(value)))} tick={{ fontSize: 'var(--fs-caption, 12px)', fill: 'var(--chart-label)' }} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={chartTooltipStyle} labelStyle={chartTooltipLabelStyle} itemStyle={chartTooltipItemStyle} formatter={(value: number) => money(Number(value))} />
+              <Tooltip contentStyle={chartTooltipStyle} labelStyle={chartTooltipLabelStyle} itemStyle={chartTooltipItemStyle} formatter={(value) => typeof value === "number" ? money(value) : "—"} />
               <Line type="monotone" dataKey="value" stroke="var(--chart-1)" strokeWidth={3} dot={false} />
             </LineChart>
           </ResponsiveContainer>
