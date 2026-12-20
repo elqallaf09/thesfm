@@ -14,6 +14,33 @@ describe('reported production 8/9 source failure', () => {
     expect(shariahRefreshHttpStatus({ ...partial, updated: 0 })).toBe(500);
   });
 });
+describe('unsupported official statement layout (production KFH claim)', () => {
+  // A claim that happens to contain only a symbol whose official document
+  // layout cannot be parsed: nothing is updated, but the refresh itself ran and
+  // the symbol keeps its recorded evidence error. Reporting this as a failed run
+  // fired `repeated_shariah_failed_runs` on every such claim.
+  const layout = { ok: false, scanned: 1, updated: 0, hasMore: false,
+    failed: [{ symbol: 'KFH', reason: 'official_regional_statement_layout_unsupported' }] };
+  it('is partial, not a failed execution', () => {
+    expect(shariahRefreshOutcome(layout)).toBe('partial');
+  });
+  it('answers the cron with 200 so the status code matches the stored status', () => {
+    expect(shariahRefreshHttpStatus(layout)).toBe(200);
+  });
+  it('still reports a failed run when nothing was updated and the cause is retryable', () => {
+    for (const reason of ['official_provider_timed_out', 'official_provider_rate_limited', 'refresh_persistence_failed']) {
+      expect(shariahRefreshOutcome({ ...layout, failed: [{ symbol: 'KFH', reason }] })).toBe('failed');
+    }
+  });
+  it('still reports a failed run when a retryable failure accompanies the layout one', () => {
+    expect(shariahRefreshOutcome({ ...layout, scanned: 2,
+      failed: [...layout.failed, { symbol: 'NBK', reason: 'official_provider_timed_out' }] })).toBe('failed');
+  });
+  it('keeps a database or claim failure fatal regardless of reason class', () => {
+    expect(shariahRefreshOutcome({ ...layout, fatal: true })).toBe('failed');
+    expect(shariahRefreshHttpStatus({ ...layout, fatal: true })).toBe(500);
+  });
+});
 const success = (runId: string, patch = {}) => ({ runId, ok: true, scanned: 3, updated: 3, failed: [], hasMore: false, ...patch });
 const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 beforeEach(() => { vi.useFakeTimers(); });
