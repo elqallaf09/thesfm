@@ -1,4 +1,4 @@
-name: SFM TV Mobile guest screenshots
+name: SFM TV Mobile medium iPhone and iPad guest screenshots
 on:
   workflow_dispatch:
   push:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   screenshots:
-    runs-on: macos-26
+    runs-on: macos-latest
     timeout-minutes: 45
     defaults:
       run:
@@ -31,6 +31,8 @@ jobs:
             export DEVELOPER_DIR=/Applications/Xcode_26.6.app/Contents/Developer
             echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
           fi
+          xcodebuild -version
+          xcrun simctl list runtimes
           pnpm install --frozen-lockfile
           pnpm typecheck
           pnpm test
@@ -55,7 +57,7 @@ jobs:
           python3 - "$RUNNER_TEMP/devices.json" > "$RUNNER_TEMP/models" <<'PY'
           import json,re,sys
           devices = json.load(open(sys.argv[1]))['devices']
-          for label,pattern in [('iPhone', r'iPhone (1[67]|18) Pro Max'), ('iPad', r'iPad Pro.*13-inch')]:
+          for label,pattern in [('iPhone', r'^iPhone (15|16|17) Pro$'), ('iPad', r'iPad Pro.*13-inch')]:
               options = [(tuple(map(int,re.findall(r'\d+',runtime))), d['name'], d['deviceTypeIdentifier'], runtime)
                          for runtime,rows in devices.items() if '.iOS-' in runtime
                          for d in rows if d['isAvailable'] and re.search(pattern,d['name'])]
@@ -91,7 +93,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: sfm-tv-mobile-guest-review
+          name: sfm-tv-mobile-medium-guest-review
           path: apps/markets-tv-mobile/shots/*.jpg
           if-no-files-found: error
           retention-days: 3
