@@ -76,8 +76,19 @@ jobs:
             done
             cleanup
           done 3< "$RUNNER_TEMP/models"
+          archive=sfm-simulator-photos.zip
+          test -s "$ROOT/guestshots/iPhone-3.jpg"
+          test -s "$ROOT/guestshots/iPad-3.jpg"
+          zip -qj "$ROOT/$archive" "$ROOT"/guestshots/iPhone-*.jpg "$ROOT"/guestshots/iPad-*.jpg
+          unzip -t "$ROOT/$archive"
+          repo="$(cd ../.. && pwd)"
+          for loc in "$repo" "$PWD" "$ROOT"; do
+            if [[ "$loc" != "$ROOT" ]]; then cp "$ROOT/$archive" "$loc/$archive"; fi
+            test -s "$loc/$archive"
+            ls -lh "$loc/$archive"
+          done
       - uses: eas/upload_artifact
         with:
           type: other
           name: sfm-guestscreens
-          path: "guestshots/*.jpg"
+          path: sfm-simulator-photos.zip
