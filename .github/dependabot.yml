@@ -10,6 +10,28 @@ updates:
     open-pull-requests-limit: 5
     versioning-strategy: increase-if-necessary
     groups:
+      # Keep critical framework and authentication updates independently reviewable.
+      next-runtime:
+        dependency-type: production
+        patterns:
+          - next
+        update-types:
+          - minor
+          - patch
+      supabase-client:
+        dependency-type: production
+        patterns:
+          - "@supabase/*"
+        update-types:
+          - minor
+          - patch
+      radix-ui:
+        dependency-type: production
+        patterns:
+          - "@radix-ui/*"
+        update-types:
+          - minor
+          - patch
       production-minor-patch:
         dependency-type: production
         update-types:

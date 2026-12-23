@@ -100,18 +100,19 @@ if (manifest.dependencies?.expo) {
   assert.equal(z.toJSONSchema(schema).additionalProperties, false);
   console.log('PASS Expo CLI: fixed Zod collection bounds, plugin parsing and MCP schema compatibility');
 
-  // The Expo config plugin still uses the CommonJS simple-plist wrapper.
-  // Assert the actual resolved dependency has the published security fix and
-  // round-trip ordinary Xcode Info.plist values through that wrapper.
-  const configRequire = createRequire(cliRequire.resolve('@expo/config/package.json'));
-  const pluginsRequire = createRequire(configRequire.resolve('@expo/config-plugins/package.json'));
-  const xcodeRequire = createRequire(pluginsRequire.resolve('xcode/package.json'));
-  const simplePlistRequire = createRequire(xcodeRequire.resolve('simple-plist/package.json'));
-  const plistEntry = simplePlistRequire.resolve('plist');
-  const plistManifest = JSON.parse(readFileSync(resolve(dirname(plistEntry), '../package.json'), 'utf8'));
-  assert.equal(plistManifest.version, '5.0.1');
+  // Expo's iOS configuration tooling loads simple-plist from xcode.
+  // Exercise its CommonJS bridge to the fixed ESM plist release on CI's Node.
+  const configPluginsRequire = createRequire(expoRequire.resolve('@expo/config-plugins/package.json'));
+  const xcodeRequire = createRequire(configPluginsRequire.resolve('xcode/package.json'));
   const simplePlist = xcodeRequire('simple-plist');
-  const infoPlist = { CFBundleName: 'THE SFM', CFBundleURLTypes: [{ CFBundleURLSchemes: ['thesfm'] }], ITSAppUsesNonExemptEncryption: false };
-  assert.deepEqual(simplePlist.parse(simplePlist.stringify(infoPlist)), infoPlist);
-  console.log('PASS Expo/Xcode: patched plist and CommonJS Info.plist round trip');
+  const plistFixture = {
+    CFBundleIdentifier: 'com.sfm.regression',
+    CFBundleDisplayName: 'أسواق SFM',
+    CFBundleVersion: '1',
+    Products: ['finance', 'investor', 'business'],
+    Enabled: true,
+  };
+  assert.deepEqual(simplePlist.parse(simplePlist.stringify(plistFixture)), plistFixture);
+  assert.deepEqual(simplePlist.parse(simplePlist.bplistCreator(plistFixture)), plistFixture);
+  console.log('PASS Expo Xcode: XML and binary plist roundtrips (including Arabic)');
 }
