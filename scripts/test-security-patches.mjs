@@ -99,4 +99,19 @@ if (manifest.dependencies?.expo) {
   }
   assert.equal(z.toJSONSchema(schema).additionalProperties, false);
   console.log('PASS Expo CLI: fixed Zod collection bounds, plugin parsing and MCP schema compatibility');
+
+  // The Expo config plugin still uses the CommonJS simple-plist wrapper.
+  // Assert the actual resolved dependency has the published security fix and
+  // round-trip ordinary Xcode Info.plist values through that wrapper.
+  const configRequire = createRequire(cliRequire.resolve('@expo/config/package.json'));
+  const pluginsRequire = createRequire(configRequire.resolve('@expo/config-plugins/package.json'));
+  const xcodeRequire = createRequire(pluginsRequire.resolve('xcode/package.json'));
+  const simplePlistRequire = createRequire(xcodeRequire.resolve('simple-plist/package.json'));
+  const plistEntry = simplePlistRequire.resolve('plist');
+  const plistManifest = JSON.parse(readFileSync(resolve(dirname(plistEntry), '../package.json'), 'utf8'));
+  assert.equal(plistManifest.version, '5.0.1');
+  const simplePlist = xcodeRequire('simple-plist');
+  const infoPlist = { CFBundleName: 'THE SFM', CFBundleURLTypes: [{ CFBundleURLSchemes: ['thesfm'] }], ITSAppUsesNonExemptEncryption: false };
+  assert.deepEqual(simplePlist.parse(simplePlist.stringify(infoPlist)), infoPlist);
+  console.log('PASS Expo/Xcode: patched plist and CommonJS Info.plist round trip');
 }
