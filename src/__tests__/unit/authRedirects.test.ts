@@ -144,6 +144,40 @@ describe('authentication deep-link redirects', () => {
     expect(`${location.pathname}${location.search}${location.hash}`).toBe(legacyAnalysisPath);
   });
 
+  it('keeps protected financial APIs and admin pages guarded with repeated query values', async () => {
+    for (const path of ['/api/portfolio', '/api/business/subscriptions/reminders/status', '/api/receipts/file']) {
+      const response = await middleware(new NextRequest(
+        `https://www.the-sfm.com${path}?access=public&access=private`,
+        { headers: { cookie: 'sfm_guest=true' } },
+      ));
+      expect(response.status, path).toBe(401);
+    }
+
+    const response = await middleware(new NextRequest(
+      'https://www.the-sfm.com/sfm-admin-control/observability?access=public&access=private',
+      { headers: { cookie: 'sfm_guest=true' } },
+    ));
+    expect(response.status).toBe(307);
+    expect(new URL(response.headers.get('location') ?? '').pathname).toBe('/login');
+  });
+
+  it('never redirects authenticated sessions to an external origin via repeated next values', async () => {
+    vi.mocked(inspectSessionSecurity).mockResolvedValue(authenticatedSession);
+    for (const values of [
+      ['https://external.example/', '/today'],
+      ['/today', 'https://external.example/'],
+    ]) {
+      const target = new URL('https://www.the-sfm.com/login');
+      values.forEach(value => target.searchParams.append('next', value));
+      const response = await middleware(new NextRequest(target, {
+        headers: { cookie: 'sfm_access_token=test-token' },
+      }));
+      const location = new URL(response.headers.get('location') ?? '');
+      expect(location.origin).toBe(target.origin);
+      expect(location.pathname).toBe('/today');
+    }
+  });
+
   it('preserves the target through post-MFA middleware completion', async () => {
     vi.mocked(inspectSessionSecurity).mockResolvedValue(authenticatedSession);
     const response = await middleware(new NextRequest(
