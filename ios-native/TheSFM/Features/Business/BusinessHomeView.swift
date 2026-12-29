@@ -242,6 +242,6 @@ private func money(_ amount: Double?, currency: String?) -> String {
     let formatter = NumberFormatter()
     formatter.numberStyle = .currency
     formatter.currencyCode = currency
-    formatter.locale = Locale(identifier: "ar_KW")
+    formatter.locale = Locale(identifier: "ar_KW@numbers=latn")
     return formatter.string(from: NSNumber(value: amount)) ?? "—"
 }

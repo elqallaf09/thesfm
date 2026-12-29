@@ -1,7 +1,7 @@
 import Foundation
 
 enum MoneyFormatter {
-    static func format(_ amount: Decimal, currencyCode: String = "KWD", localeIdentifier: String = "ar_KW") -> String {
+    static func format(_ amount: Decimal, currencyCode: String = "KWD", localeIdentifier: String = "ar_KW@numbers=latn") -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
         formatter.currencyCode = currencyCode
