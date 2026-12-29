@@ -17,7 +17,7 @@ struct BusinessHomeView: View {
                 } else if !authSession.isAuthenticated {
                     BusinessLoginView()
                 } else if authSession.isDeviceLocked {
-                    BusinessUnlockView(summaryStore: summaryStore)
+                    BusinessUnlockView()
                 } else {
                     BusinessDashboardView(summaryStore: summaryStore)
                 }
@@ -26,6 +26,8 @@ struct BusinessHomeView: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .tint(.purple)
+        // Sign-out can happen on any tab, so clear the summary here.
+        .onChange(of: authSession.identityRevision) { _, _ in summaryStore.reset() }
         .task(id: BusinessRefreshKey(accessToken: authSession.accessToken, isDeviceLocked: authSession.isDeviceLocked)) {
             guard !authSession.isDeviceLocked, let token = authSession.accessToken else { return }
             await summaryStore.load(accessToken: token)
@@ -75,21 +77,45 @@ private struct BusinessLoginView: View {
     }
 }
 
+/// Covers a tab that has no lock screen of its own. The content stays mounted
+/// so an unfinished draft survives a lock, but it is hidden and inert until the
+/// owner unlocks. Changing identity discards everything the tab had loaded.
+struct BusinessLockGate<Content: View>: View {
+    @EnvironmentObject private var authSession: AuthSessionStore
+    @ViewBuilder let content: () -> Content
+
+    private var isLocked: Bool { authSession.isAuthenticated && authSession.isDeviceLocked }
+
+    var body: some View {
+        ZStack {
+            content()
+                .id(authSession.identityRevision)
+                .opacity(isLocked ? 0 : 1)
+                .disabled(isLocked)
+                .accessibilityHidden(isLocked)
+            if isLocked {
+                BusinessUnlockView()
+            }
+        }
+    }
+}
+
 private struct BusinessUnlockView: View {
     @EnvironmentObject private var authSession: AuthSessionStore
-    @ObservedObject var summaryStore: BusinessSummaryStore
+    @AppStorage("sfm-language") private var language = "ar"
+
+    private func tr(_ ar: String, _ en: String, _ fr: String) -> String {
+        language == "ar" ? ar : language == "fr" ? fr : en
+    }
 
     var body: some View {
         ContentUnavailableView {
-            Label("بيانات أعمالك محمية", systemImage: "lock.shield.fill")
+            Label(tr("بيانات أعمالك محمية", "Your business data is protected", "Vos données professionnelles sont protégées"), systemImage: "lock.shield.fill")
         } description: {
-            Text("أكّد هويتك لعرض ملخص أعمالك.")
+            Text(tr("أكّد هويتك لعرض بيانات أعمالك.", "Confirm your identity to view your business data.", "Confirmez votre identité pour afficher vos données professionnelles."))
         } actions: {
-            Button("فتح التطبيق") { Task { await authSession.unlock() } }
-            Button("تسجيل الخروج", role: .destructive) {
-                summaryStore.reset()
-                authSession.signOut()
-            }
+            Button(tr("فتح التطبيق", "Unlock", "Déverrouiller")) { Task { await authSession.unlock() } }
+            Button(tr("تسجيل الخروج", "Sign out", "Déconnexion"), role: .destructive) { authSession.signOut() }
         }
     }
 }

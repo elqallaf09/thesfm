@@ -18,9 +18,9 @@ struct TheSFMBusinessApp: App {
             TabView {
                 BusinessHomeView()
                     .tabItem { Label(tr("الرئيسية", "Home", "Accueil"), systemImage: "house") }
-                MobileTeamsView()
+                BusinessLockGate { MobileTeamsView() }
                     .tabItem { Label(tr("الفرق", "Teams", "Équipes"), systemImage: "person.3") }
-                MobileDecisionsView()
+                BusinessLockGate { MobileDecisionsView() }
                     .tabItem { Label(tr("القرارات", "Decisions", "Décisions"), systemImage: "scale.3d") }
                 MobileRecordsView(product: "business")
                     .tabItem { Label(tr("إدارة الأعمال", "Records", "Dossiers"), systemImage: "briefcase") }

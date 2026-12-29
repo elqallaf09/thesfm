@@ -65,6 +65,10 @@ struct MobileDecisionsView: View {
             }
             if loading { Section { ProgressView() } }
         }.navigationTitle(tr("القرارات", "Decisions", "Décisions")).task(id: auth.accessToken) { page = nil; analysis = nil; selectedID = ""; await load() }.refreshable { await load() }
+        .onChange(of: auth.isDeviceLocked) { _, locked in
+            if locked { deleteCandidate = nil }
+            else if page == nil { Task { await load() } }
+        }
         .confirmationDialog(
             tr("حذف القرار؟", "Delete decision?", "Supprimer la décision ?"),
             isPresented: Binding(

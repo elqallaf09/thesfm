@@ -94,7 +94,7 @@ struct MobileTeamsView: View {
                 }
             }
             if loading { Section { ProgressView() } }
-        }.navigationTitle(tr("فرق العمل", "Teams", "Équipes")).task { await load() }.refreshable { await load(detail?.team.id) } }
+        }.navigationTitle(tr("فرق العمل", "Teams", "Équipes")).task(id: auth.isDeviceLocked) { await load(detail?.team.id) }.refreshable { await load(detail?.team.id) } }
     }
 
     @MainActor private func load(_ teamId: String? = nil) async {
