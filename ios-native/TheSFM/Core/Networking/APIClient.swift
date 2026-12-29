@@ -1,31 +1,47 @@
 import Foundation
 
+struct SessionCredential {
+    let value: String
+    let valid: @MainActor () -> Bool
+    @MainActor var isCurrent: Bool { !Task.isCancelled && valid() }
+}
+
 struct APIClient {
     static let shared = APIClient(
         baseURL: SupabaseConfig.apiBaseURL,
-        tokenProvider: { nil }
+        credential: nil
     )
 
     let baseURL: URL
-    let tokenProvider: () async -> String?
+    private let credential: SessionCredential?
 
-    static func authorized(accessToken: String) -> APIClient {
-        APIClient(baseURL: SupabaseConfig.apiBaseURL, tokenProvider: { accessToken })
+    static func authorized(accessToken: SessionCredential) -> APIClient {
+        APIClient(baseURL: SupabaseConfig.apiBaseURL, credential: accessToken)
+    }
+
+    @MainActor
+    private func perform(_ original: URLRequest) async throws -> (Data, URLResponse) {
+        var request = original
+        try Task.checkCancellation()
+        if let credential {
+            guard credential.isCurrent else { throw CancellationError() }
+            request.setValue("Bearer \(credential.value)", forHTTPHeaderField: "Authorization")
+        }
+        let result = try await URLSession.shared.data(for: request)
+        try Task.checkCancellation()
+        if let credential, !credential.isCurrent { throw CancellationError() }
+        return result
     }
 
     func get<Response: Decodable>(_ path: String) async throws -> Response {
-        guard let url = URL(string: path, relativeTo: baseURL)?.absoluteURL, url.host == baseURL.host, url.scheme == baseURL.scheme else { throw APIClientError.invalidResponse }
+        guard let url = URL(string: path, relativeTo: baseURL)?.absoluteURL, url.host == baseURL.host, url.scheme == "https" else { throw APIClientError.invalidResponse }
         var request = URLRequest(url: url)
         request.timeoutInterval = 15
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.httpMethod = "GET"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
-        if let token = await tokenProvider() {
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        }
-
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await perform(request)
         guard let httpResponse = response as? HTTPURLResponse, 200..<300 ~= httpResponse.statusCode else {
             throw APIClientError.invalidResponse
         }
@@ -39,8 +55,7 @@ struct APIClient {
         request.httpMethod = method
         request.httpBody = body
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        if let token = await tokenProvider() { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        let (_, response) = try await URLSession.shared.data(for: request)
+        let (_, response) = try await perform(request)
         guard let response = response as? HTTPURLResponse, 200..<300 ~= response.statusCode else { throw APIClientError.invalidResponse }
     }
 
@@ -49,8 +64,7 @@ struct APIClient {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         request.httpMethod = method; request.httpBody = body
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        if let token = await tokenProvider() { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await perform(request)
         guard let response = response as? HTTPURLResponse, 200..<300 ~= response.statusCode else { throw APIClientError.invalidResponse }
         return try JSONDecoder().decode(Response.self, from: data)
     }
@@ -80,8 +94,7 @@ struct APIClient {
         request.httpBody = body
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        if let token = await tokenProvider() { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        let (_, response) = try await URLSession.shared.data(for: request)
+        let (_, response) = try await perform(request)
         guard let response = response as? HTTPURLResponse, 200..<300 ~= response.statusCode else { throw APIClientError.invalidResponse }
     }
 }

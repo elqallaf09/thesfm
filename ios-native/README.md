@@ -50,3 +50,25 @@ The anonymous key is a public client key. Do not place a service-role key, provi
 - Keep server-only logic behind existing API routes.
 - Keep Arabic as the default language.
 - Keep all financial analysis and AI output as informational only.
+
+## Device build verification
+
+Use Xcode build settings or a private CI configuration to supply
+`SFM_SUPABASE_URL` and the public `SFM_SUPABASE_ANON_KEY` per target.
+The tracked defaults are intentionally empty. Never use a secret or service-role
+key. The phone targets merge ClientConfig.plist with Xcode's generated keys.
+Set DEVELOPMENT_TEAM outside the repository.
+
+From the repository root, run `bash ios-native/scripts/check-release.sh` on
+a Mac with Xcode to exercise native policy tests and unsigned device builds.
+For each signed archive, run
+`bash ios-native/scripts/check-release.sh --signed "/absolute/path/to/App.app"`.
+This inspects settings and signing only. Check sign-in with a test account.
+
+On an iPhone and iPad, switch Arabic → English → French → Arabic, check tab
+order and back buttons, then background each tab, report, file picker and sheet.
+Check the switcher snapshot, cancel Face ID, try the passcode and background a
+second time during unlock. Confirm that only the same account recovers a team
+or decision draft. Change accounts and require MFA during an in-flight request.
+Check that private data, invitations and exports from the previous account
+never appear, including in a second window.

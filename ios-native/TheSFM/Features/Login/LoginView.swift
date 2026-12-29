@@ -1,6 +1,10 @@
 import SwiftUI
 
 struct LoginView: View {
+    @AppStorage("sfm-language") private var language = "ar"
+    private func tr(_ ar: String, _ en: String, _ fr: String) -> String {
+        language == "ar" ? ar : language == "fr" ? fr : en
+    }
     @EnvironmentObject private var authSession: AuthSessionStore
     @State private var usernameOrEmail = ""
     @State private var password = ""
@@ -10,25 +14,26 @@ struct LoginView: View {
             AppTheme.Colors.background.ignoresSafeArea()
 
             ScrollView {
-                VStack(alignment: .trailing, spacing: 24) {
-                    VStack(alignment: .trailing, spacing: 10) {
+                VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 10) {
                         Text("THE SFM Finance")
                             .font(.system(size: 18, weight: .bold, design: .rounded))
                             .foregroundStyle(AppTheme.Colors.accent)
 
-                        Text("تسجيل الدخول")
+                        Text(tr("تسجيل الدخول", "Sign in", "Connexion"))
                             .font(.system(size: 38, weight: .heavy, design: .rounded))
                             .foregroundStyle(AppTheme.Colors.textPrimary)
 
-                        Text("ادخل إلى حسابك لإدارة أموالك والتزاماتك من التطبيق.")
+                        Text(tr("ادخل إلى حسابك لإدارة أموالك والتزاماتك من التطبيق.", "Sign in to manage your finances and commitments.", "Connectez-vous pour gérer vos finances et vos engagements."))
                             .font(.system(size: 17, weight: .semibold, design: .rounded))
                             .foregroundStyle(AppTheme.Colors.textSecondary)
                     }
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
+                    LoginLanguagePicker()
                     SFMCard {
-                        VStack(alignment: .trailing, spacing: 16) {
-                            TextField("البريد الإلكتروني", text: $usernameOrEmail)
+                        VStack(alignment: .leading, spacing: 16) {
+                            TextField(tr("البريد الإلكتروني", "Email", "E-mail"), text: $usernameOrEmail)
                                 .textContentType(.emailAddress)
                                 .keyboardType(.emailAddress)
                                 .textInputAutocapitalization(.never)
@@ -36,7 +41,7 @@ struct LoginView: View {
                                 .background(AppTheme.Colors.elevatedSurface)
                                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
 
-                            SecureField("كلمة المرور", text: $password)
+                            SecureField(tr("كلمة المرور", "Password", "Mot de passe"), text: $password)
                                 .textContentType(.password)
                                 .padding()
                                 .background(AppTheme.Colors.elevatedSurface)
@@ -52,7 +57,7 @@ struct LoginView: View {
                                         ProgressView()
                                             .tint(.white)
                                     } else {
-                                        Label("تسجيل الدخول", systemImage: "arrow.left.circle.fill")
+                                        Label(tr("تسجيل الدخول", "Sign in", "Connexion"), systemImage: "arrow.backward.circle.fill")
                                     }
                                 }
                                 .font(.system(size: 18, weight: .bold, design: .rounded))
@@ -67,13 +72,13 @@ struct LoginView: View {
                                 Text(errorMessage)
                                     .font(.system(size: 13, weight: .semibold, design: .rounded))
                                     .foregroundStyle(.red)
-                                    .multilineTextAlignment(.trailing)
+                                    .multilineTextAlignment(.leading)
                             }
 
-                            Text("تُحفظ جلسة تسجيل الدخول في سلسلة مفاتيح الجهاز ولا تُخزن كلمة المرور.")
+                            Text(tr("تُحفظ جلسة تسجيل الدخول في سلسلة مفاتيح الجهاز ولا تُخزن كلمة المرور.", "Your session is stored in Keychain. Your password is never saved.", "Votre session est conservée dans le trousseau. Votre mot de passe n’est jamais enregistré."))
                                 .font(.system(size: 13, weight: .medium, design: .rounded))
                                 .foregroundStyle(AppTheme.Colors.textSecondary)
-                                .multilineTextAlignment(.trailing)
+                                .multilineTextAlignment(.leading)
                         }
                     }
                 }

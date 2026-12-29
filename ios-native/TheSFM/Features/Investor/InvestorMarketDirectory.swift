@@ -52,7 +52,7 @@ final class InvestorMarketDirectoryStore: ObservableObject {
             instruments = try JSONDecoder().decode(InvestorMarketDirectoryResponse.self, from: data).markets
         } catch {
             instruments = []
-            errorMessage = "تعذر تحميل دليل الأسواق الآن. تحقق من الاتصال ثم أعد المحاولة."
+            errorMessage = sfmText("تعذر تحميل دليل الأسواق الآن. تحقق من الاتصال ثم أعد المحاولة.", "Check your connection and try loading the directory again.", "Vérifiez votre connexion et réessayez de charger la liste.")
         }
     }
 }
@@ -150,7 +150,7 @@ struct InvestorFeedScalar: Decodable {
         let value = try decoder.singleValueContainer()
         if value.decodeNil() { text = "" }
         else if let string = try? value.decode(String.self) { text = string }
-        else if let number = try? value.decode(Double.self) { text = number.formatted(.number) }
+        else if let number = try? value.decode(Double.self) { text = MoneyFormatter.number(number, language: "en", digits: 0...10) }
         else if let boolean = try? value.decode(Bool.self) { text = boolean ? "true" : "false" }
         else { text = "" }
     }

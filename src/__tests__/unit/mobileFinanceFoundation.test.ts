@@ -11,7 +11,9 @@ describe('THE SFM Finance iOS foundation', () => {
 
     expect(project).toContain('INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Finance"');
     expect(project).toContain('PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.finance');
-    expect(project).toContain('INFOPLIST_KEY_SFM_SUPABASE_URL = ""');
+    expect(project).toContain('SFM_SUPABASE_URL = ""');
+    expect(project).toContain('INFOPLIST_FILE = TheSFM/App/ClientConfig.plist');
+    expect(read('ios-native/TheSFM/App/ClientConfig.plist')).toContain('$(SFM_SUPABASE_URL)');
   });
 
   it('replaces fake access with configured Supabase email authentication and Keychain storage', () => {
@@ -39,11 +41,14 @@ describe('THE SFM Finance iOS foundation', () => {
     const session = read('ios-native/TheSFM/Core/Auth/AuthSessionStore.swift');
     const router = read('ios-native/TheSFM/App/AppRouter.swift');
     const app = read('ios-native/TheSFM/App/TheSFMApp.swift');
+    const gate = read('ios-native/TheSFM/Core/Auth/SessionGate.swift');
 
     expect(session).toContain('context.evaluatePolicy');
-    expect(session).toContain('isDeviceLocked = true');
-    expect(router).toContain('if authSession.isDeviceLocked');
-    expect(app).toContain('if phase != .active');
+    expect(session).toContain('protection.lock()');
+    expect(router).toContain('if authSession.isAuthenticated');
+    expect(app).toContain('SessionGate');
+    expect(gate).toContain('if auth.isDeviceLocked { UnlockScreen() }');
+    expect(gate).toContain('if phase != .active');
   });
 
   it('refreshes the Expo Go summary automatically and keeps the finance state transparent', () => {
@@ -75,8 +80,11 @@ describe('THE SFM Finance iOS foundation', () => {
     expect(session).toContain('try await assertSessionSecurity(verified.accessToken)');
     expect(session).toContain('func cancelMfa() async');
     expect(session.indexOf('try await assertSessionSecurity(verified.accessToken)')).toBeLessThan(session.indexOf('save(verified)'));
-    expect(router).toContain('if authSession.pendingMfaMethod != nil');
-    expect(records).toContain('.fullScreenCover(isPresented: Binding(');
+    const gate = read('ios-native/TheSFM/Core/Auth/SessionGate.swift');
+    expect(gate).toContain('if auth.pendingMfaMethod != nil');
+    expect(gate).toContain('MfaVerificationView()');
+    expect(router).toContain('DashboardView()');
+    expect(records).toContain('await auth.validAccessToken()');
   });
 
   it('derives Finance and Business native report PDFs from the protected record API without combining currencies', () => {

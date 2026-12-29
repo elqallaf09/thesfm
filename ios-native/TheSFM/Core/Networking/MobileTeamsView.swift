@@ -16,6 +16,8 @@ struct MobileTeamsView: View {
     @AppStorage("sfm-language") private var language = "ar"
     @State private var teams: [MobileTeam] = []
     @State private var detail: MobileTeamDetail?
+    @State private var selectedTeamID: String?
+    @State private var requestID = UUID()
     @State private var nickname = ""
     @State private var name = ""
     @State private var inviteCode = ""
@@ -30,7 +32,7 @@ struct MobileTeamsView: View {
 
     private var index: Int { language == "ar" ? 0 : language == "fr" ? 2 : 1 }
     private var owner: Bool { detail.map { $0.team.owner_id == $0.viewerId } ?? false }
-    private var disabled: Bool { loading || auth.isDeviceLocked }
+    private var disabled: Bool { loading || auth.isDeviceLocked || !auth.isAuthenticated }
     private func tr(_ ar: String, _ en: String, _ fr: String) -> String { [ar, en, fr][index] }
     private func taskLabel(_ status: String) -> String {
         switch status {
@@ -94,31 +96,74 @@ struct MobileTeamsView: View {
                 }
             }
             if loading { Section { ProgressView() } }
-        }.navigationTitle(tr("فرق العمل", "Teams", "Équipes")).task { await load() }.refreshable { await load(detail?.team.id) } }
+        }.navigationTitle(tr("فرق العمل", "Teams", "Équipes")).task(id: auth.isDeviceLocked) {
+            if auth.isDeviceLocked {
+                requestID = UUID()
+                teams = []
+                detail = nil
+                invitation = ""
+                invitationTeamId = ""
+                loading = false
+            } else {
+                await load(selectedTeamID)
+            }
+        }.refreshable { if !loading { await load(selectedTeamID) } } }
     }
 
     @MainActor private func load(_ teamId: String? = nil) async {
-        guard !auth.isDeviceLocked, let token = await auth.validAccessToken() else { return }
-        loading = true; failed = false; defer { loading = false }
+        guard !auth.isDeviceLocked, auth.isAuthenticated else { return }
+        let id = UUID()
+        requestID = id
+        selectedTeamID = teamId
+        detail = nil
+        teams = []
+        loading = true
+        failed = false
+        defer { if requestID == id { loading = false } }
+        guard let token = await auth.validAccessToken(), requestID == id else {
+            if requestID == id && !auth.isDeviceLocked { failed = true }
+            return
+        }
         do {
             let client = APIClient.authorized(accessToken: token)
             let list: MobileTeamsResponse = try await client.get("/api/mobile/business/teams")
+            guard token.isCurrent, id == requestID else { return }
             teams = list.teams
-            if let teamId { detail = try await client.get("/api/mobile/business/teams?teamId=\(teamId)") }
-        } catch { failed = true }
+            guard let teamId, teams.contains(where: { $0.id == teamId }) else {
+                selectedTeamID = nil
+                invitation = ""
+                invitationTeamId = ""
+                return
+            }
+            let next: MobileTeamDetail = try await client.get("/api/mobile/business/teams?teamId=\(teamId)")
+            guard token.isCurrent, id == requestID, next.team.id == teamId else { return }
+            detail = next
+            if !owner { invitation = ""; invitationTeamId = "" }
+        } catch {
+            if id == requestID && token.isCurrent { failed = true }
+        }
     }
 
     @MainActor @discardableResult private func action(_ action: String, _ value: String = "", taskId: String? = nil, assigneeId: String? = nil, due: String? = nil) async -> Bool {
-        guard !auth.isDeviceLocked, let token = await auth.validAccessToken() else { return false }
-        loading = true; failed = false; defer { loading = false }
+        guard !disabled else { return false }
+        let id = UUID()
+        requestID = id
+        loading = true
+        failed = false
+        defer { if id == requestID { loading = false } }
+        guard let token = await auth.validAccessToken(), id == requestID else { return false }
         do {
-            let body = try JSONEncoder().encode(MobileTeamAction(action: action, teamId: detail?.team.id, nickname: nickname, value: value, taskId: taskId, assigneeId: assigneeId, due: due))
+            let body = try JSONEncoder().encode(MobileTeamAction(action: action, teamId: detail?.team.id, nickname: nickname, value: value, taskId: taskId, assigneeId: assigneeId, due: due.map(MoneyFormatter.latinDigits)))
             let response: MobileTeamActionResponse = try await APIClient.authorized(accessToken: token).send("/api/mobile/business/teams", method: "POST", body: body, as: MobileTeamActionResponse.self)
+            guard token.isCurrent, id == requestID else { return false }
             if action == "invite" { invitation = response.result?.code ?? ""; invitationTeamId = detail?.team.id ?? "" }
             if action == "revoke_invites" { invitation = ""; invitationTeamId = "" }
             let selected = action == "create" || action == "join" ? response.result?.id : action == "leave" ? nil : detail?.team.id
             await load(selected)
-            return true
-        } catch { failed = true; return false }
+            return token.isCurrent
+        } catch {
+            if id == requestID && token.isCurrent { failed = true }
+            return false
+        }
     }
 }

@@ -6,7 +6,9 @@ enum SupabaseConfig {
     }
 
     static var url: URL? {
-        setting("SFM_SUPABASE_URL").flatMap(URL.init(string:))
+        guard let value = setting("SFM_SUPABASE_URL"), let url = URL(string: value),
+              url.scheme == "https", url.host != nil, url.user == nil, url.password == nil else { return nil }
+        return url
     }
 
     static var anonKey: String? {

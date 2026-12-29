@@ -14,7 +14,17 @@ enum NativeMfaMethod: String {
 final class AuthSessionStore: ObservableObject {
     @Published private(set) var isAuthenticated = false
     @Published private(set) var isAuthenticating = false
-    @Published private(set) var isDeviceLocked = false
+    @Published private(set) var protection = ProtectionState()
+    var isDeviceLocked: Bool { protection.locked }
+    private var localAuthentication: LAContext?
+    private var signInInterrupted = false
+
+    private func resetAccess(locked: Bool = false) {
+        localAuthentication?.invalidate()
+        localAuthentication = nil
+        protection.reset(locked: locked)
+        if locked { errorMessage = nil }
+    }
     @Published private(set) var accessToken: String?
     @Published private(set) var errorMessage: String?
     /** The password-only token stays in memory; only the method is observable. */
@@ -24,7 +34,7 @@ final class AuthSessionStore: ObservableObject {
     private let applicationName: String
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
-    private var sessionGeneration = UUID()
+    @Published private var sessionGeneration = UUID()
     private var refreshTask: Task<StoredSession, Error>?
     private var mfaChallenge: PendingMfa?
     var identityRevision: UUID { sessionGeneration }
@@ -45,31 +55,25 @@ final class AuthSessionStore: ObservableObject {
             return
         }
 
-        guard storedSession.expiresAt > Date().addingTimeInterval(60) else {
-            accessToken = storedSession.accessToken
-            isAuthenticated = true
-            isDeviceLocked = true
-            Task { await refresh(storedSession) }
-            return
-        }
-
+        // Token refresh, MFA checks and private reads wait for local authentication.
         accessToken = storedSession.accessToken
         isAuthenticated = true
-        isDeviceLocked = true
+        resetAccess(locked: true)
     }
 
     func signIn(email: String, password: String) async {
         let normalizedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalizedEmail.isEmpty, !password.isEmpty else {
-            errorMessage = "أدخل البريد الإلكتروني وكلمة المرور."
+            errorMessage = sfmText("أدخل البريد الإلكتروني وكلمة المرور.", "Enter your email and password.", "Saisissez votre e-mail et votre mot de passe.")
             return
         }
         guard SupabaseConfig.isConfigured else {
-            errorMessage = "لم تُضبط خدمة تسجيل الدخول لهذا الإصدار بعد."
+            errorMessage = sfmText("لم تُضبط خدمة تسجيل الدخول لهذا الإصدار بعد.", "Sign-in is not configured for this build.", "La connexion n’est pas configurée pour cette version.")
             return
         }
 
         resetForCredentialChange()
+        signInInterrupted = false
         let generation = sessionGeneration
 
         isAuthenticating = true
@@ -91,6 +95,7 @@ final class AuthSessionStore: ObservableObject {
             guard generation == sessionGeneration else { return }
             save(session)
         } catch {
+            guard generation == sessionGeneration else { return }
             errorMessage = error.localizedDescription
         }
     }
@@ -118,6 +123,7 @@ final class AuthSessionStore: ObservableObject {
             updated.emailChallenge = response.challenge
             mfaChallenge = updated
         } catch {
+            guard pending.generation == sessionGeneration else { return }
             errorMessage = error.localizedDescription
         }
     }
@@ -125,6 +131,8 @@ final class AuthSessionStore: ObservableObject {
     /// Verifies the website MFA factor. A resulting session is rechecked by the
     /// server before it is written to Keychain.
     func verifyMfa(code: String) async {
+        let code = MoneyFormatter.latinDigits(code)
+        signInInterrupted = false
         guard code.range(of: "^[0-9]{6}$", options: .regularExpression) != nil else {
             errorMessage = AuthenticationError.invalidCode.errorDescription
             return
@@ -161,6 +169,7 @@ final class AuthSessionStore: ObservableObject {
             pendingMfaMethod = nil
             save(verified)
         } catch {
+            guard pending.generation == sessionGeneration else { return }
             errorMessage = error.localizedDescription
         }
     }
@@ -188,36 +197,42 @@ final class AuthSessionStore: ObservableObject {
         storage.remove()
         isAuthenticated = false
         accessToken = nil
-        isDeviceLocked = false
+        resetAccess()
+        signInInterrupted = false
         errorMessage = nil
     }
 
     func lock() {
+        if isAuthenticating { signInInterrupted = true }
         guard isAuthenticated, pendingMfaMethod == nil else { return }
-        isDeviceLocked = true
+        protection.lock()
         errorMessage = nil
     }
 
-    func unlock() async {
-        guard isAuthenticated, pendingMfaMethod == nil else { return }
+    func enterBackground() {
+        lock()
+        // Face ID can briefly make the scene inactive. Only a real trip to
+        // the background invalidates an ongoing system challenge.
+        if protection.challenge != nil { resetAccess(locked: true) }
+    }
 
+    func unlock() async {
+        guard isAuthenticated, pendingMfaMethod == nil, UIApplication.shared.applicationState == .active,
+              let attempt = protection.startUnlock() else { return }
         let context = LAContext()
+        localAuthentication = context
+        defer { if localAuthentication === context { localAuthentication = nil } }
         var policyError: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &policyError) else {
-            errorMessage = "فعّل رمز مرور الجهاز لاستخدام القفل الآمن."
+            protection.finishUnlock(attempt, success: false)
+            errorMessage = sfmText("فعّل رمز مرور الجهاز لاستخدام القفل الآمن.", "Set a device passcode to unlock.", "Activez le code de l’appareil pour déverrouiller.")
             return
         }
-
-        do {
-            try await context.evaluatePolicy(
-                .deviceOwnerAuthentication,
-                localizedReason: "تأكيد هويتك لعرض بياناتك المحمية في \(applicationName)."
-            )
-            isDeviceLocked = false
-            errorMessage = nil
-        } catch {
-            errorMessage = "تعذر تأكيد هويتك. حاول مرة أخرى."
-        }
+        let reason = sfmText("تأكيد هويتك لعرض بياناتك المحمية", "Verify your identity to view protected data", "Confirmez votre identité pour afficher les données protégées")
+        let verified = (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "\(reason) · \(applicationName)")) == true
+        let accepted = verified && !Task.isCancelled && UIApplication.shared.applicationState != .background
+        guard isAuthenticated, pendingMfaMethod == nil, protection.finishUnlock(attempt, success: accepted) else { return }
+        errorMessage = accepted ? nil : sfmText("تعذر تأكيد هويتك. حاول مرة أخرى.", "Could not verify your identity. Try again.", "Impossible de confirmer votre identité. Réessayez.")
     }
 
     private func refresh(_ storedSession: StoredSession) async {
@@ -230,6 +245,7 @@ final class AuthSessionStore: ObservableObject {
             let session = try await task.value
             guard generation == sessionGeneration else { return }
             refreshTask = nil
+            guard isAuthenticated else { return }
             do {
                 try await assertSessionSecurity(session.accessToken)
             } catch AuthenticationError.mfaRequired(let method) {
@@ -242,22 +258,34 @@ final class AuthSessionStore: ObservableObject {
             guard generation == sessionGeneration else { return }
             refreshTask = nil
             if let error = error as? AuthenticationError, case .invalidCredentials = error { signOut() }
-            else { errorMessage = "تعذر تحديث الجلسة الآن. تحقق من الاتصال وأعد المحاولة." }
+            else { errorMessage = sfmText("تعذر تحديث الجلسة الآن. تحقق من الاتصال وأعد المحاولة.", "Check your connection and try refreshing your session again.", "Vérifiez votre connexion et réessayez d’actualiser la session.") }
         }
     }
 
-    func validAccessToken() async -> String? {
+    func validAccessToken() async -> SessionCredential? {
         let generation = sessionGeneration
-        guard pendingMfaMethod == nil, let stored = storage.load(), isAuthenticated else { return nil }
+        let ticket = protection.revision
+        @MainActor func allowed() -> Bool {
+            !Task.isCancelled && generation == sessionGeneration && protection.permits(ticket)
+                && isAuthenticated && pendingMfaMethod == nil
+        }
+        guard allowed(), let stored = storage.load() else { return nil }
         if stored.expiresAt <= Date().addingTimeInterval(60) { await refresh(stored) }
-        guard generation == sessionGeneration, pendingMfaMethod == nil, let active = storage.load(), isAuthenticated, active.expiresAt > Date() else { return nil }
+        guard allowed(), let active = storage.load(), active.expiresAt > Date() else { return nil }
         do { try await assertSessionSecurity(active.accessToken) }
         catch AuthenticationError.mfaRequired(let method) {
-            beginMfa(method: method, session: active, generation: generation)
+            if generation == sessionGeneration { beginMfa(method: method, session: active, generation: generation) }
+            return nil
+        } catch {
+            if allowed() { errorMessage = error.localizedDescription }
             return nil
         }
-        catch { errorMessage = error.localizedDescription; return nil }
-        return active.accessToken
+        guard allowed(), active.accessToken == accessToken else { return nil }
+        return SessionCredential(value: active.accessToken) { [weak self] in
+            guard let self else { return false }
+            return self.sessionGeneration == generation && self.protection.permits(ticket)
+                && self.isAuthenticated && self.pendingMfaMethod == nil && self.accessToken == active.accessToken
+        }
     }
 
     private func resetForCredentialChange() {
@@ -269,17 +297,18 @@ final class AuthSessionStore: ObservableObject {
         storage.remove()
         isAuthenticated = false
         accessToken = nil
-        isDeviceLocked = false
+        resetAccess()
     }
 
     private func beginMfa(method: NativeMfaMethod, session: StoredSession, generation: UUID) {
         guard generation == sessionGeneration else { return }
+        resetAccess()
+        sessionGeneration = UUID()
         // The candidate session is never stored, published, or passed to views.
         storage.remove()
         isAuthenticated = false
         accessToken = nil
-        isDeviceLocked = false
-        mfaChallenge = PendingMfa(method: method, session: session, generation: generation)
+        mfaChallenge = PendingMfa(method: method, session: session, generation: sessionGeneration)
         pendingMfaMethod = method
         errorMessage = nil
     }
@@ -294,7 +323,7 @@ final class AuthSessionStore: ObservableObject {
         storage.remove()
         isAuthenticated = false
         accessToken = nil
-        isDeviceLocked = false
+        resetAccess()
         errorMessage = nil
     }
 
@@ -420,14 +449,15 @@ final class AuthSessionStore: ObservableObject {
     private func save(_ session: StoredSession) {
         guard pendingMfaMethod == nil else { return }
         guard let data = try? encoder.encode(session) else {
-            errorMessage = "تعذر حفظ جلسة تسجيل الدخول بأمان."
+            errorMessage = sfmText("تعذر حفظ جلسة تسجيل الدخول بأمان.", "Could not securely save your session.", "Impossible d’enregistrer votre session en toute sécurité.")
             return
         }
 
         guard storage.save(data) else {
-            errorMessage = "تعذر حفظ جلسة تسجيل الدخول بأمان."
+            errorMessage = sfmText("تعذر حفظ جلسة تسجيل الدخول بأمان.", "Could not securely save your session.", "Impossible d’enregistrer votre session en toute sécurité.")
             return
         }
+        if !isAuthenticated && signInInterrupted { resetAccess(locked: true) }
         accessToken = session.accessToken
         isAuthenticated = true
     }
@@ -490,21 +520,21 @@ private enum AuthenticationError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .missingConfiguration:
-            return "لم تُضبط خدمة تسجيل الدخول لهذا الإصدار بعد."
+            return sfmText("لم تُضبط خدمة تسجيل الدخول لهذا الإصدار بعد.", "Sign-in is not configured for this build.", "La connexion n’est pas configurée pour cette version.")
         case .unavailable:
-            return "تعذر الاتصال بخدمة تسجيل الدخول. حاول مرة أخرى."
+            return sfmText("تعذر الاتصال بخدمة تسجيل الدخول. حاول مرة أخرى.", "Could not reach the sign-in service. Try again.", "Service de connexion inaccessible. Réessayez.")
         case .invalidCredentials:
-            return "البريد الإلكتروني أو كلمة المرور غير صحيحين."
+            return sfmText("البريد الإلكتروني أو كلمة المرور غير صحيحين.", "Incorrect email or password.", "E-mail ou mot de passe incorrect.")
         case .mfaRequired(_):
-            return "Additional account verification is required before private data can be displayed."
+            return sfmText("يلزم تحقق إضافي قبل عرض البيانات الخاصة.", "Additional account verification is required before private data can be displayed.", "Une vérification supplémentaire est nécessaire pour afficher les données privées.")
         case .invalidCode:
-            return "The verification code is incorrect. Try again."
+            return sfmText("رمز التحقق غير صحيح. حاول مرة أخرى.", "The verification code is incorrect. Try again.", "Code incorrect. Réessayez.")
         case .challengeExpired:
-            return "Verification expired. Sign in again."
+            return sfmText("انتهت صلاحية التحقق. سجّل الدخول مجددًا.", "Verification expired. Sign in again.", "Vérification expirée. Reconnectez-vous.")
         case .challengeRequired:
-            return "Send an email code first."
+            return sfmText("أرسل رمزًا إلى البريد أولًا.", "Send an email code first.", "Envoyez d’abord un code par e-mail.")
         case .mfaNotVerified:
-            return "Additional verification did not complete."
+            return sfmText("لم يكتمل التحقق الإضافي.", "Additional verification did not complete.", "La vérification supplémentaire a échoué.")
         }
     }
 }
@@ -523,19 +553,19 @@ struct MfaVerificationView: View {
         ZStack {
             Color(uiColor: .systemBackground).ignoresSafeArea()
             ScrollView {
-                VStack(alignment: .trailing, spacing: 18) {
+                VStack(alignment: .leading, spacing: 18) {
                     Image(systemName: "lock.shield.fill")
                         .font(.system(size: 40, weight: .bold))
                         .foregroundStyle(.tint)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Text(text("تحقق إضافي", "Additional verification", "Vérification supplémentaire"))
                         .font(.largeTitle.weight(.bold))
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Text(method == .totp
                         ? text("أدخل الرمز من تطبيق المصادقة لإكمال تسجيل الدخول.", "Enter the code from your authenticator app to finish signing in.", "Saisissez le code de votre application d’authentification pour terminer la connexion.")
                         : text("أرسل رمزاً إلى بريد حسابك ثم أدخله لإكمال تسجيل الدخول.", "Send a code to your account email, then enter it to finish signing in.", "Envoyez un code à l’adresse e-mail de votre compte, puis saisissez-le pour terminer la connexion."))
                         .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.trailing)
+                        .multilineTextAlignment(.leading)
                     if method == .email {
                         Button(text("إرسال أو إعادة إرسال الرمز", "Send or resend code", "Envoyer ou renvoyer le code")) {
                             Task { await auth.sendMfaEmail() }
@@ -548,7 +578,7 @@ struct MfaVerificationView: View {
                         .textContentType(.oneTimeCode)
                         .multilineTextAlignment(.center)
                         .font(.title2.monospacedDigit())
-                        .onChange(of: code) { _, value in code = String(value.filter(\.isNumber).prefix(6)) }
+                        .onChange(of: code) { _, value in code = MoneyFormatter.verificationDigits(value) }
                         .padding()
                         .background(Color(uiColor: .secondarySystemBackground))
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -564,7 +594,7 @@ struct MfaVerificationView: View {
                         Text(error)
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(.red)
-                            .frame(maxWidth: .infinity, alignment: .trailing)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     Button(text("إلغاء والعودة لتسجيل الدخول", "Cancel and return to sign in", "Annuler et revenir à la connexion"), role: .destructive) {
                         Task { await auth.cancelMfa() }

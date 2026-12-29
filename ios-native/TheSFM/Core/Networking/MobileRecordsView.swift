@@ -185,10 +185,10 @@ struct MobileReportsView: View {
             }
             if isLoading { Section { ProgressView(tr("جارٍ إعداد التقرير…", "Preparing report…", "Préparation du rapport…")) } }
             if failed { Section { Text(tr("تعذر تحميل التقرير. تحقّق من الاتصال ثم أعد المحاولة.", "Could not load the report. Check your connection and retry.", "Impossible de charger le rapport. Vérifiez la connexion puis réessayez.")).foregroundStyle(.red) } }
-            if let report {
+            if let report, auth.isAuthenticated, !auth.isDeviceLocked {
                 Section(tr("بيانات الحساب المستخدمة", "Account data used", "Données du compte utilisées")) {
-                    ForEach(Array(report.counts.enumerated()), id: \.offset) { _, value in LabeledContent(mobileReportLabel(value.0, language: language), value: value.1.formatted()) }
-                    if report.undatedRecords > 0 { LabeledContent(tr("سجلات بلا تاريخ تقرير", "Records without a reporting date", "Enregistrements sans date de rapport"), value: report.undatedRecords.formatted()) }
+                    ForEach(Array(report.counts.enumerated()), id: \.offset) { _, value in LabeledContent(mobileReportLabel(value.0, language: language), value: value.1.formatted(.number.locale(MoneyFormatter.locale(language)))) }
+                    if report.undatedRecords > 0 { LabeledContent(tr("سجلات بلا تاريخ تقرير", "Records without a reporting date", "Enregistrements sans date de rapport"), value: report.undatedRecords.formatted(.number.locale(MoneyFormatter.locale(language)))) }
                 }
                 if report.isPartial { Section { Text(tr("قد يكون التقرير جزئياً: حُمّل أول 800 سجل فقط لكل قسم. راجع السجل التفصيلي قبل استخدامه ككشف كامل.", "This report may be partial: only the first 800 records in each section were loaded. Review the detailed section before using it as a complete statement.", "Ce rapport peut être partiel : seuls les 800 premiers enregistrements de chaque section ont été chargés. Consultez le détail avant de l’utiliser comme relevé complet.")).foregroundStyle(.orange) } }
                 if report.currencies.isEmpty { Section { Text(tr("لا توجد سجلات نقدية مؤرخة لهذا الشهر.", "No dated monetary records are available for this month.", "Aucun enregistrement monétaire daté n’est disponible pour ce mois.")) } }
@@ -206,19 +206,33 @@ struct MobileReportsView: View {
             }
         }
         .navigationTitle(product == "finance" ? tr("مركز التقارير", "Reports Center", "Centre des rapports") : tr("عمليات الأعمال", "Business operations", "Opérations d’affaires"))
-        .task { await load() }
-        .onChange(of: auth.identityRevision) { _, _ in report = nil; exportURL = nil }
+        .task(id: period) { await load() }
+        .onChange(of: auth.identityRevision) { _, _ in clearReport() }
+        .onChange(of: auth.isDeviceLocked) { _, locked in if locked { clearReport() } }
+        .onChange(of: language) { _, _ in removeExport() }
+        .onDisappear { removeExport() }
     }
 
-    @ViewBuilder private func money(_ title: String, _ value: Double, _ currency: String) -> some View { LabeledContent(title, value: "\(value.formatted(.number.precision(.fractionLength(0...3)))) \(currency)") }
+    private func removeExport() {
+        if let exportURL { try? FileManager.default.removeItem(at: exportURL) }
+        exportURL = nil
+    }
+
+    private func clearReport() {
+        removeExport()
+        report = nil
+    }
+
+    @ViewBuilder private func money(_ title: String, _ value: Double, _ currency: String) -> some View { LabeledContent(title, value: MoneyFormatter.format(Decimal(value), currencyCode: currency, language: language)) }
     private func changeMonth(_ offset: Int) {
         let values = period.split(separator: "-").compactMap { Int($0) }
         guard values.count == 2, let date = Calendar(identifier: .gregorian).date(from: DateComponents(year: values[0], month: values[1])), let next = Calendar(identifier: .gregorian).date(byAdding: .month, value: offset, to: date) else { return }
-        period = String(Calendar(identifier: .gregorian).component(.year, from: next)) + "-" + String(format: "%02d", Calendar(identifier: .gregorian).component(.month, from: next)); exportURL = nil
+        period = String(Calendar(identifier: .gregorian).component(.year, from: next)) + "-" + String(format: "%02d", Calendar(identifier: .gregorian).component(.month, from: next))
+        clearReport()
     }
     @MainActor private func load() async {
         guard !auth.isDeviceLocked, let token = await auth.validAccessToken() else { return }
-        let revision = auth.identityRevision; isLoading = true; failed = false; defer { isLoading = false }
+        let revision = auth.identityRevision; let requestedPeriod = period; isLoading = true; failed = false; defer { isLoading = false }
         do {
             var loaded: [String: [[String: MobileValue]]] = [:]; var partial = false
             for resource in resourceIDs {
@@ -231,18 +245,21 @@ struct MobileReportsView: View {
                 } while cursor != nil && pages < 8
                 partial = partial || cursor != nil; loaded[resource] = rows
             }
-            guard revision == auth.identityRevision, auth.isAuthenticated, !auth.isDeviceLocked else { return }
-            report = MobileMonthlyReport.make(product: product, period: period, records: loaded, isPartial: partial); exportURL = nil
+            guard token.isCurrent, period == requestedPeriod, revision == auth.identityRevision, auth.isAuthenticated, !auth.isDeviceLocked else { return }
+            report = MobileMonthlyReport.make(product: product, period: period, records: loaded, isPartial: partial); removeExport()
         } catch { failed = true }
     }
     @MainActor private func export(_ report: MobileMonthlyReport) {
+        guard auth.isAuthenticated, !auth.isDeviceLocked else { return }
+        removeExport()
         do { exportURL = try MobileReportPDF.create(report: report, language: language) } catch { failed = true }
     }
 }
 
 private enum MobileReportPDF {
     static func create(report: MobileMonthlyReport, language: String) throws -> URL {
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("the-sfm-\(report.product)-\(report.period)-report.pdf")
+        func tr(_ ar: String, _ en: String, _ fr: String) -> String { language == "ar" ? ar : language == "fr" ? fr : en }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("the-sfm-\(report.product)-\(report.period)-\(UUID().uuidString).pdf")
         try? FileManager.default.removeItem(at: file)
         let renderer = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792))
         try renderer.writePDF(to: file) { context in
@@ -252,12 +269,31 @@ private enum MobileReportPDF {
             draw(language == "ar" ? "ملخص من سجلات الحساب المحمّلة فقط. العملات منفصلة." : language == "fr" ? "Synthèse tirée uniquement des enregistrements chargés. Les devises restent séparées." : "Summary derived only from loaded account records. Currencies remain separate.", at: &y, font: .systemFont(ofSize: 10))
             if report.isPartial { draw(language == "ar" ? "تنبيه: قد يكون التقرير جزئياً؛ تم تحميل أول 800 سجل فقط لكل قسم." : language == "fr" ? "Attention : le rapport peut être partiel ; seuls les 800 premiers enregistrements par section ont été chargés." : "Notice: this report may be partial; only the first 800 records in each section were loaded.", at: &y, font: .systemFont(ofSize: 10)) }
             for value in report.counts { draw("\(mobileReportLabel(value.0, language: language)): \(value.1)", at: &y, font: .systemFont(ofSize: 11)) }
-            if report.undatedRecords > 0 { draw("Undated records: \(report.undatedRecords)", at: &y, font: .systemFont(ofSize: 11)) }
+            if report.undatedRecords > 0 { draw(tr("سجلات بلا تاريخ", "Undated records", "Enregistrements sans date") + " · \(report.undatedRecords)", at: &y, font: .systemFont(ofSize: 11)) }
             for currency in report.currencies {
                 if y > 690 { context.beginPage(); y = 42 }
                 draw(currency.id, at: &y, font: .boldSystemFont(ofSize: 14))
-                let lines = report.product == "finance" ? ["Received income: \(currency.receivedIncome)", "Expected income: \(currency.expectedIncome)", "Expenses: \(currency.expenses)", "Cash after expenses: \(currency.receivedIncome - currency.expenses)", "Savings added: \(currency.savings)", "Debt remaining: \(currency.debtOutstanding)"] : ["Completed sales: \(currency.completedSales)", "Pending sales: \(currency.pendingSales)", "Operating expenses: \(currency.operatingExpenses)", "Operating net: \(currency.completedSales - currency.operatingExpenses)", "Paid invoices: \(currency.paidInvoices)", "Outstanding invoices: \(currency.outstandingInvoices)", "Overdue invoices: \(currency.overdueInvoices)"]
-                for line in lines { draw("\(line) \(currency.id)", at: &y, font: .systemFont(ofSize: 10)) }
+                let lines: [(String, Double)] = report.product == "finance" ? [
+                    (tr("الدخل المستلم", "Received income", "Revenus reçus"), currency.receivedIncome),
+                    (tr("الدخل المتوقع", "Expected income", "Revenus prévus"), currency.expectedIncome),
+                    (tr("المصروفات", "Expenses", "Dépenses"), currency.expenses),
+                    (tr("النقد بعد المصروفات", "Cash after expenses", "Trésorerie après dépenses"), currency.receivedIncome - currency.expenses),
+                    (tr("المدخرات المضافة", "Savings added", "Épargne ajoutée"), currency.savings),
+                    (tr("الدين المتبقي", "Debt remaining", "Dette restante"), currency.debtOutstanding)
+                ] : [
+                    (tr("المبيعات المكتملة", "Completed sales", "Ventes finalisées"), currency.completedSales),
+                    (tr("المبيعات المعلقة", "Pending sales", "Ventes en attente"), currency.pendingSales),
+                    (tr("مصروفات التشغيل", "Operating expenses", "Charges d’exploitation"), currency.operatingExpenses),
+                    (tr("صافي التشغيل", "Operating net", "Solde d’exploitation"), currency.completedSales - currency.operatingExpenses),
+                    (tr("الفواتير المدفوعة", "Paid invoices", "Factures payées"), currency.paidInvoices),
+                    (tr("الفواتير المستحقة", "Outstanding invoices", "Factures impayées"), currency.outstandingInvoices),
+                    (tr("الفواتير المتأخرة", "Overdue invoices", "Factures en retard"), currency.overdueInvoices)
+                ]
+                for (label, amount) in lines {
+                    if y > 740 { context.beginPage(); y = 42 }
+                    let value = MoneyFormatter.format(Decimal(amount), currencyCode: currency.id, language: language)
+                    draw(label + " · " + value, at: &y, font: .systemFont(ofSize: 10))
+                }
             }
         }
         return file
@@ -272,7 +308,6 @@ private enum MobileReportPDF {
 struct MobileRecordsView: View {
     let product: String
     @EnvironmentObject private var auth: AuthSessionStore
-    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("sfm-language") private var language = "ar"
     @AppStorage("sfm-theme") private var theme = "system"
     @State private var resources: [MobileResource] = []
@@ -298,9 +333,9 @@ struct MobileRecordsView: View {
                 if !auth.isAuthenticated {
                     TextField(tr("البريد الإلكتروني", "Email", "E-mail"), text: $email).textInputAutocapitalization(.never).keyboardType(.emailAddress)
                     SecureField(tr("كلمة المرور", "Password", "Mot de passe"), text: $password)
-                    Button(tr("تسجيل الدخول بحساب الموقع", "Sign in with website account", "Se connecter au compte du site")) { Task { await auth.signIn(email: email, password: password); password = ""; await load() } }.disabled(auth.isAuthenticating || email.isEmpty || password.isEmpty)
+                    Button(tr("تسجيل الدخول بحساب الموقع", "Sign in with website account", "Se connecter au compte du site")) { Task { await auth.signIn(email: email, password: password); password = "" } }.disabled(auth.isAuthenticating || email.isEmpty || password.isEmpty)
                 } else if auth.isDeviceLocked {
-                    Button(tr("فتح بقفل الجهاز", "Unlock with device security", "Déverrouiller avec l’appareil")) { Task { await auth.unlock(); if !auth.isDeviceLocked { await load() } } }
+                    Button(tr("فتح بقفل الجهاز", "Unlock with device security", "Déverrouiller avec l’appareil")) { Task { await auth.unlock() } }
                 } else {
                     ForEach(resources) { resource in
                         NavigationLink(resource.label[index]) { MobileRecordList(product: product, resource: resource, language: language).environmentObject(auth) }
@@ -316,21 +351,12 @@ struct MobileRecordsView: View {
         }
         .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
         .preferredColorScheme(theme == "system" ? nil : theme == "dark" ? .dark : .light)
-        .onChange(of: scenePhase) { _, phase in if phase != .active { auth.lock() } }
-        .fullScreenCover(isPresented: Binding(
-            get: { auth.pendingMfaMethod != nil },
-            set: { showing in if !showing { Task { await auth.cancelMfa() } } }
-        )) {
-            MfaVerificationView()
-                .environmentObject(auth)
-                .interactiveDismissDisabled()
-        }
     }
     @MainActor private func load() async {
         let revision = auth.identityRevision
         guard auth.isAuthenticated, !auth.isDeviceLocked, let token = await auth.validAccessToken() else { return }
         busy = true; failed = false; defer { busy = false }
-        do { let manifest: MobileManifest = try await APIClient.authorized(accessToken: token).get("/api/mobile/\(product)/manifest"); guard revision == auth.identityRevision && auth.isAuthenticated && !auth.isDeviceLocked else { return }; resources = manifest.resources }
+        do { let manifest: MobileManifest = try await APIClient.authorized(accessToken: token).get("/api/mobile/\(product)/manifest"); guard token.isCurrent && revision == auth.identityRevision && auth.isAuthenticated && !auth.isDeviceLocked else { return }; resources = manifest.resources }
         catch { failed = true }
     }
 }
@@ -399,8 +425,8 @@ private struct MobileRecordList: View {
             guard let recordId, case let .success(urls) = result, let url = urls.first else { return }
             Task { await uploadAttachment(url, recordId: recordId) }
         }
-        .onChange(of: auth.isDeviceLocked) { _, locked in if locked { editor = nil; deleting = nil; rows = [] } }
-        .onChange(of: auth.identityRevision) { _, _ in editor = nil; deleting = nil; rows = [] }
+        .onChange(of: auth.isDeviceLocked) { _, locked in if locked { clearPrivateState() } }
+        .onChange(of: auth.identityRevision) { _, _ in clearPrivateState() }
         .sheet(item: $editor) { selection in MobileRecordEditor(resource: resource, row: selection.row, language: language) { values in
             try await mutate(selection.row["id"] == nil ? "POST" : "PATCH", body: values.merging(selection.row["id"].map { ["id": $0] } ?? [:], uniquingKeysWith: { _, new in new }))
             editor = nil; await load()
@@ -413,6 +439,16 @@ private struct MobileRecordList: View {
             Button(tr("حذف", "Delete", "Supprimer"), role: .destructive) { if let id = deleting?["id"] { Task { do { try await mutate("DELETE", body: ["id": id]); deleting = nil; await load() } catch { failed = true } } } }
         }
     }
+    private func clearPrivateState() {
+        editor = nil
+        deleting = nil
+        rows = []
+        cursor = nil
+        attachmentRecordId = nil
+        attachmentImporting = false
+        businessDocumentUploading = false
+    }
+
     @MainActor private func load(_ after: String? = nil) async {
         let revision = auth.identityRevision
         guard !auth.isDeviceLocked, let token = await auth.validAccessToken() else { return }
@@ -421,7 +457,7 @@ private struct MobileRecordList: View {
             var components = URLComponents(); components.path = "/api/mobile/\(product)/records/\(resource.id)"; components.queryItems = [URLQueryItem(name: "limit", value: "50")]
             if let after { components.queryItems?.append(URLQueryItem(name: "cursor", value: after)) }
             let page: MobileRecordPage = try await APIClient.authorized(accessToken: token).get(components.string!)
-            guard revision == auth.identityRevision && auth.isAuthenticated && !auth.isDeviceLocked else { return }
+            guard token.isCurrent && revision == auth.identityRevision && auth.isAuthenticated && !auth.isDeviceLocked else { return }
             rows = after == nil ? page.records : rows + page.records; cursor = page.nextCursor
         } catch { failed = true }
     }
@@ -434,6 +470,7 @@ private struct MobileRecordList: View {
         busy = true; failed = false; defer { busy = false }
         do {
             let result: MobileAttachmentAccess = try await APIClient.authorized(accessToken: token).get(attachmentPath(recordId))
+            guard token.isCurrent else { return }
             guard result.attachment.url.scheme == "https", result.attachment.url.host != nil else { throw APIClientError.invalidResponse }
             openURL(result.attachment.url)
         } catch { failed = true }
@@ -512,6 +549,9 @@ private struct MobileBusinessDocumentUpload: View {
             }
         }
         .task { await loadProjects() }
+        .onChange(of: auth.isDeviceLocked) { _, locked in
+            if locked { importing = false; projects = []; fileURL = nil; dismiss() }
+        }
         .fileImporter(isPresented: $importing, allowedContentTypes: acceptedTypes, allowsMultipleSelection: false) { result in
             if case let .success(urls) = result { fileURL = urls.first }
         }
@@ -522,6 +562,7 @@ private struct MobileBusinessDocumentUpload: View {
         loading = true; failed = false; defer { loading = false }
         do {
             let page: MobileRecordPage = try await APIClient.authorized(accessToken: token).get("/api/mobile/business/records/projects?limit=100")
+            guard token.isCurrent else { return }
             projects = page.records.compactMap { row in guard let id = row["id"]?.string else { return nil }; return MobileProjectOption(id: id, name: row["name"]?.string ?? id) }
             projectId = projects.first?.id ?? ""
         } catch { failed = true }
@@ -538,6 +579,7 @@ private struct MobileBusinessDocumentUpload: View {
             let data = try Data(contentsOf: fileURL, options: .mappedIfSafe)
             guard data.count == size else { throw APIClientError.invalidResponse }
             try await APIClient.authorized(accessToken: token).upload("/api/mobile/business/records/documents/attachment", fields: ["projectId": projectId, "title": title.trimmingCharacters(in: .whitespacesAndNewlines), "category": category, "notes": notes.trimmingCharacters(in: .whitespacesAndNewlines)], file: MultipartFile(name: fileURL.lastPathComponent, mimeType: mimeType, data: data))
+            guard token.isCurrent else { return }
             await saved(); dismiss()
         } catch { failed = true }
     }
@@ -551,7 +593,7 @@ struct MobileFinancialCalculatorsView: View {
     @State private var kind = "zakat"; @State private var principal = ""; @State private var rate = ""; @State private var years = ""; @State private var monthly = ""; @State private var nisab = ""
     private var index: Int { language == "ar" ? 0 : language == "fr" ? 2 : 1 }
     private func tr(_ ar: String, _ en: String, _ fr: String) -> String { [ar, en, fr][index] }
-    private func number(_ value: String) -> Double? { Double(value.replacingOccurrences(of: ",", with: ".")) }
+    private func number(_ value: String) -> Double? { MoneyFormatter.parse(value, language: language) }
     private var result: Double? {
         guard let value = number(principal), value >= 0 else { return nil }
         if kind == "zakat" { guard let threshold = number(nisab), threshold > 0 else { return nil }; return value >= threshold ? value * 0.025 : 0 }
@@ -567,7 +609,7 @@ struct MobileFinancialCalculatorsView: View {
             if kind == "zakat" { TextField(tr("النصاب بالعملة نفسها", "Nisab in the same currency", "Nisab dans la même devise"), text: $nisab).keyboardType(.decimalPad); Text(tr("أدخل نصابًا موثقًا لتاريخ الحساب؛ يفترض حولًا قمريًا كاملًا بنسبة 2.5٪.", "Enter a verified nisab for the calculation date; this assumes a full lunar year at 2.5%.", "Saisissez un nisab vérifié à la date du calcul ; une année lunaire complète à 2,5 % est supposée.")).font(.footnote).foregroundStyle(.secondary) }
             else { TextField(tr("المعدل السنوي %", "Annual rate %", "Taux annuel %"), text: $rate).keyboardType(.decimalPad); TextField(tr("السنوات", "Years", "Années"), text: $years).keyboardType(.decimalPad); if kind == "compound" { TextField(tr("الإضافة الشهرية", "Monthly contribution", "Versement mensuel"), text: $monthly).keyboardType(.decimalPad) } }
         }
-        Section(tr("النتيجة", "Result", "Résultat")) { Text(result.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "–").font(.title2.bold()); Text(tr("لا تنشئ هذه الحاسبة سجلًا أو توصية مالية تلقائيًا.", "This calculator does not create a record or financial recommendation.", "Cette calculatrice ne crée ni enregistrement ni recommandation financière.")).font(.footnote).foregroundStyle(.secondary) }
+        Section(tr("النتيجة", "Result", "Résultat")) { Text(result.map { MoneyFormatter.number($0, language: language, digits: 2...3) } ?? "–").font(.title2.bold()); Text(tr("لا تنشئ هذه الحاسبة سجلًا أو توصية مالية تلقائيًا.", "This calculator does not create a record or financial recommendation.", "Cette calculatrice ne crée ni enregistrement ni recommandation financière.")).font(.footnote).foregroundStyle(.secondary) }
     }.navigationTitle(tr("الحاسبات المالية", "Financial calculators", "Calculateurs financiers")) }
 }
 private struct MobileRecordEditor: View {
@@ -598,9 +640,9 @@ private struct MobileRecordEditor: View {
         for field in resource.fields {
             let raw = (values[field.key] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if raw.isEmpty { if field.required == true { failed = true; return }; continue }
-            if field.type == "number" { guard let number = Double(raw), number.isFinite, number >= 0 else { failed = true; return }; body[field.key] = .number(number) }
+            if field.type == "number" { guard let number = MoneyFormatter.parse(raw, language: language), number >= 0 else { failed = true; return }; body[field.key] = .number(number) }
             else if field.type == "boolean" { body[field.key] = .bool(raw == "true") }
-            else { body[field.key] = .text(field.type == "currency" ? raw.uppercased() : raw) }
+            else { body[field.key] = .text(field.type == "currency" ? raw.uppercased() : field.type == "date" ? MoneyFormatter.latinDigits(raw) : raw) }
         }
         busy = true; defer { busy = false }
         do { try await save(body) } catch { failed = true }
