@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DashboardView: View {
     @EnvironmentObject private var authSession: AuthSessionStore
+    @AppStorage("sfm-language") private var language = "ar"
     @State private var selectedTab: MainTab = .home
     @State private var summary: MobileFinanceSummary?
     @State private var isSummaryLoading = true
@@ -36,7 +37,7 @@ struct DashboardView: View {
                 .tag(MainTab.investments)
         }
         .tint(AppTheme.Colors.accent)
-        .environment(\.layoutDirection, .rightToLeft)
+        .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
         .task(id: authSession.accessToken) {
             await loadSummary()
         }

@@ -6,17 +6,32 @@ struct TheSFMBusinessApp: App {
         applicationName: "THE SFM Business",
         keychainService: "com.thesfm.business"
     )
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("sfm-language") private var language = "ar"
+
+    private func tr(_ ar: String, _ en: String, _ fr: String) -> String {
+        [ar, en, fr][language == "ar" ? 0 : language == "fr" ? 2 : 1]
+    }
 
     var body: some Scene {
         WindowGroup {
             TabView {
-                MobileTeamsView().tabItem { Label("Teams", systemImage: "person.3") }
-                MobileDecisionsView().tabItem { Label("Decisions", systemImage: "scale.3d") }
-                BusinessHomeView().tabItem { Label("الرئيسية", systemImage: "house") }
-                MobileRecordsView(product: "business").tabItem { Label("إدارة الأعمال", systemImage: "briefcase") }
+                BusinessHomeView()
+                    .tabItem { Label(tr("الرئيسية", "Home", "Accueil"), systemImage: "house") }
+                MobileTeamsView()
+                    .tabItem { Label(tr("الفرق", "Teams", "Équipes"), systemImage: "person.3") }
+                MobileDecisionsView()
+                    .tabItem { Label(tr("القرارات", "Decisions", "Décisions"), systemImage: "scale.3d") }
+                MobileRecordsView(product: "business")
+                    .tabItem { Label(tr("إدارة الأعمال", "Records", "Dossiers"), systemImage: "briefcase") }
             }
-                .environmentObject(authSession)
-                .environment(\.layoutDirection, .rightToLeft)
+            .environmentObject(authSession)
+            .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active {
+                    authSession.lock()
+                }
+            }
         }
     }
 }
