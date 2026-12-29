@@ -17,6 +17,12 @@ struct InvestorInstrument: Decodable, Identifiable {
     var code: String { displaySymbol?.isEmpty == false ? displaySymbol! : symbol }
 }
 
+extension InvestorInstrument {
+    init(code: String, name: String) {
+        self.init(symbol: code, displaySymbol: nil, name: name, displayName: nil, assetType: nil, marketName: nil, currency: nil, source: nil, sector: nil, shariahStatus: nil)
+    }
+}
+
 private struct InvestorMarketDirectoryResponse: Decodable {
     let markets: [InvestorInstrument]
 }

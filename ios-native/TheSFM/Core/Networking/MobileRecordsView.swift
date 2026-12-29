@@ -304,60 +304,53 @@ private enum MobileReportPDF {
     }
 }
 
-/// Shared native SwiftUI resource workflow driven by the same versioned API as Expo and Kotlin.
-struct MobileRecordsView: View {
+/// Opens one record type from the manifest shared with the other phone clients.
+struct MobileResourceView: View {
     let product: String
+    let resourceID: String
+    var startsAdding = false
     @EnvironmentObject private var auth: AuthSessionStore
     @AppStorage("sfm-language") private var language = "ar"
-    @AppStorage("sfm-theme") private var theme = "system"
-    @State private var resources: [MobileResource] = []
-    @State private var email = ""
-    @State private var password = ""
+    @State private var resource: MobileResource?
     @State private var failed = false
-    @State private var busy = false
-    private var index: Int { language == "ar" ? 0 : language == "fr" ? 2 : 1 }
-    private func tr(_ ar: String, _ en: String, _ fr: String) -> String { [ar, en, fr][index] }
+
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    Picker(tr("اللغة", "Language", "Langue"), selection: $language) {
-                        Text("العربية").tag("ar"); Text("English").tag("en"); Text("Français").tag("fr")
-                    }
-                    Picker(tr("المظهر", "Appearance", "Apparence"), selection: $theme) {
-                        Text(tr("حسب الجهاز", "System", "Système")).tag("system")
-                        Text(tr("نهاري", "Light", "Clair")).tag("light")
-                        Text(tr("ليلي", "Dark", "Sombre")).tag("dark")
-                    }
+        Group {
+            if let resource {
+                MobileRecordList(product: product, resource: resource, language: language, startsAdding: startsAdding)
+            } else if failed {
+                ScrollView {
+                    SFMNotice(
+                        title: sfmText("تعذر تحميل القسم", "Could not load this section", "Impossible de charger cette rubrique"),
+                        message: sfmText("تحقق من الاتصال والصلاحيات ثم أعد المحاولة.", "Check your connection and permissions, then retry.", "Vérifiez votre connexion et vos droits, puis réessayez."),
+                        retry: { Task { await load() } }
+                    )
+                    .padding(20)
                 }
-                if !auth.isAuthenticated {
-                    TextField(tr("البريد الإلكتروني", "Email", "E-mail"), text: $email).textInputAutocapitalization(.never).keyboardType(.emailAddress)
-                    SecureField(tr("كلمة المرور", "Password", "Mot de passe"), text: $password)
-                    Button(tr("تسجيل الدخول بحساب الموقع", "Sign in with website account", "Se connecter au compte du site")) { Task { await auth.signIn(email: email, password: password); password = "" } }.disabled(auth.isAuthenticating || email.isEmpty || password.isEmpty)
-                } else if auth.isDeviceLocked {
-                    Button(tr("فتح بقفل الجهاز", "Unlock with device security", "Déverrouiller avec l’appareil")) { Task { await auth.unlock() } }
-                } else {
-                    ForEach(resources) { resource in
-                        NavigationLink(resource.label[index]) { MobileRecordList(product: product, resource: resource, language: language).environmentObject(auth) }
-                    }
-                    Button(tr("تحديث", "Refresh", "Actualiser")) { Task { await load() } }.disabled(busy)
-                }
-                if busy { ProgressView() }
-                if failed || auth.errorMessage != nil { Text(tr("تعذر الطلب. تحقق من الاتصال والصلاحيات ثم أعد المحاولة.", "Request failed. Check connection and permissions, then retry.", "Échec de la requête. Vérifiez la connexion et les droits, puis réessayez.")).foregroundStyle(.red) }
-                if auth.isAuthenticated { Button(tr("تسجيل الخروج", "Sign out", "Déconnexion"), role: .destructive) { resources = []; auth.signOut() } }
+            } else {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .navigationTitle("THE SFM \(product.capitalized)")
-            .task(id: auth.isDeviceLocked) { if auth.isAuthenticated && !auth.isDeviceLocked { await load() } }
         }
-        .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
-        .preferredColorScheme(theme == "system" ? nil : theme == "dark" ? .dark : .light)
+        .sfmListGround()
+        .task(id: auth.isDeviceLocked) { await load() }
     }
+
     @MainActor private func load() async {
+        guard resource == nil, !auth.isDeviceLocked else { return }
+        failed = false
         let revision = auth.identityRevision
-        guard auth.isAuthenticated, !auth.isDeviceLocked, let token = await auth.validAccessToken() else { return }
-        busy = true; failed = false; defer { busy = false }
-        do { let manifest: MobileManifest = try await APIClient.authorized(accessToken: token).get("/api/mobile/\(product)/manifest"); guard token.isCurrent && revision == auth.identityRevision && auth.isAuthenticated && !auth.isDeviceLocked else { return }; resources = manifest.resources }
-        catch { failed = true }
+        guard let token = await auth.validAccessToken() else {
+            if !Task.isCancelled { failed = true }
+            return
+        }
+        do {
+            let manifest: MobileManifest = try await APIClient.authorized(accessToken: token).get("/api/mobile/\(product)/manifest")
+            guard token.isCurrent, revision == auth.identityRevision, auth.isAuthenticated, !auth.isDeviceLocked else { return }
+            resource = manifest.resources.first { $0.id == resourceID }
+            failed = resource == nil
+        } catch {
+            if !Task.isCancelled { failed = true }
+        }
     }
 }
 
@@ -365,7 +358,9 @@ private struct MobileRecordList: View {
     let product: String
     let resource: MobileResource
     let language: String
+    var startsAdding = false
     @EnvironmentObject private var auth: AuthSessionStore
+    @State private var openedEditor = false
     @State private var rows: [[String: MobileValue]] = []
     @State private var cursor: String?
     @State private var failed = false
@@ -417,7 +412,13 @@ private struct MobileRecordList: View {
             }
             if !auth.isDeviceLocked && resource.readOnly != true { Button(tr("إضافة", "Add", "Ajouter")) { editor = RecordEditorSelection(row: [:]) } }
         }
-        .task { await load() }
+        .task(id: auth.isDeviceLocked) {
+            if startsAdding, !openedEditor, !auth.isDeviceLocked, resource.readOnly != true {
+                openedEditor = true
+                editor = RecordEditorSelection(row: [:])
+            }
+            await load()
+        }
         .refreshable { await load() }
         .fileImporter(isPresented: $attachmentImporting, allowedContentTypes: [.pdf, .png, .jpeg, .webP], allowsMultipleSelection: false) { result in
             let recordId = attachmentRecordId
@@ -591,6 +592,9 @@ private struct RecordEditorSelection: Identifiable { let id = UUID(); let row: [
 struct MobileFinancialCalculatorsView: View {
     @AppStorage("sfm-language") private var language = "ar"
     @State private var kind = "zakat"; @State private var principal = ""; @State private var rate = ""; @State private var years = ""; @State private var monthly = ""; @State private var nisab = ""
+
+    init(kind: String = "zakat") { _kind = State(initialValue: kind) }
+
     private var index: Int { language == "ar" ? 0 : language == "fr" ? 2 : 1 }
     private func tr(_ ar: String, _ en: String, _ fr: String) -> String { [ar, en, fr][index] }
     private func number(_ value: String) -> Double? { MoneyFormatter.parse(value, language: language) }

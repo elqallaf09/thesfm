@@ -8,6 +8,9 @@ struct InvestorDashboardView: View {
     @State private var selectedFeed: InvestorPublicFeed = .markets
     @AppStorage("sfm-language") private var language = "ar"
 
+    /// Pushed inside a tab's navigation stack, opened on the chosen feed.
+    init(feed: InvestorPublicFeed = .markets) { _selectedFeed = State(initialValue: feed) }
+
     private func tr(_ ar: String, _ en: String, _ fr: String) -> String {
         language == "ar" ? ar : language == "fr" ? fr : en
     }
@@ -41,21 +44,8 @@ struct InvestorDashboardView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        Group {
             List {
-                Section {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Label("THE SFM Investor", systemImage: "chart.line.uptrend.xyaxis")
-                            .font(.title2.weight(.bold))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(sfmText("دليل أسواق أصلي للمستثمر. الأسعار والتحليلات ليست توصية استثمارية.", "Market directory. Prices and analysis are for information only.", "Annuaire des marchés. Les cours et analyses sont fournis à titre informatif."))
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .padding(.vertical, 8)
-                }
-
                 Section {
                     Picker(tr("قسم المستثمر", "Investor section", "Espace investisseur"), selection: $selectedFeed) {
                         Text(tr("الأسواق", "Markets", "Marchés")).tag(InvestorPublicFeed.markets)
@@ -142,11 +132,11 @@ struct InvestorDashboardView: View {
             .onChange(of: selectedFeed) { _, _ in Task { await refresh() } }
             .onChange(of: language) { _, _ in if selectedFeed != .markets { Task { await refresh() } } }
         }
-        .tint(.cyan)
+        .sfmListGround()
     }
 }
 
-private struct InvestorMarketAnalysisView: View {
+struct InvestorMarketAnalysisView: View {
     let instrument: InvestorInstrument
     let language: String
     @StateObject private var analysis = InvestorMarketAnalysisStore()
@@ -179,7 +169,7 @@ private struct InvestorMarketAnalysisView: View {
                             ForEach(chartPoints) { point in
                                 let barWidth: CGFloat = max(2, (proxy.size.width - CGFloat(max(0, chartPoints.count - 1) * 2)) / CGFloat(chartPoints.count))
                                 let accessibilityText = "\(point.observedAt): \(point.price)"
-                                Capsule().fill(Color.cyan).frame(width: barWidth, height: barHeight(point))
+                                Capsule().fill(.tint).frame(width: barWidth, height: barHeight(point))
                                     .accessibilityLabel(accessibilityText)
                             }
                         }

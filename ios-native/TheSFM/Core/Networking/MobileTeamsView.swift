@@ -43,7 +43,7 @@ struct MobileTeamsView: View {
     }
 
     var body: some View {
-        NavigationStack { Form {
+        Group { Form {
             Section { Text(tr("لا تُشارك إلا الملاحظات والمهام التي تنشرها؛ تبقى سجلاتك المالية خاصة.", "Only notes and tasks you publish are shared; financial records stay private.", "Seules vos notes et tâches publiées sont partagées ; vos dossiers financiers restent privés.")).font(.footnote) } header: { Text(tr("فرق العمل", "Teams", "Équipes")) }
             if failed { ContentUnavailableView(tr("تعذّر تحميل الفرق", "Could not load teams", "Impossible de charger les équipes"), systemImage: "wifi.exclamationmark") }
             Section(tr("إنشاء فريق أو الانضمام", "Create or join", "Créer ou rejoindre")) {

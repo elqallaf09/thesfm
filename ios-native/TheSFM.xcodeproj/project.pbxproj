@@ -48,6 +48,23 @@
 		9A0001230000000000000023 /* ProtectionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A0000020000000000000002 /* ProtectionState.swift */; };
 		9A0001320000000000000032 /* MoneyFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000070000000000000007 /* MoneyFormatter.swift */; };
 		9A0001330000000000000033 /* MoneyFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000070000000000000007 /* MoneyFormatter.swift */; };
+		9BA110000000000000000000 /* SFMDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000010000000000000010 /* SFMDesign.swift */; };
+		9BB110000000000000000000 /* SFMDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000010000000000000010 /* SFMDesign.swift */; };
+		9BC110000000000000000000 /* SFMDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000010000000000000010 /* SFMDesign.swift */; };
+		9BA120000000000000000000 /* SectionDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000020000000000000020 /* SectionDirectory.swift */; };
+		9BB120000000000000000000 /* SectionDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000020000000000000020 /* SectionDirectory.swift */; };
+		9BC120000000000000000000 /* SectionDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000020000000000000020 /* SectionDirectory.swift */; };
+		9BA130000000000000000000 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000030000000000000030 /* AccountView.swift */; };
+		9BB130000000000000000000 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000030000000000000030 /* AccountView.swift */; };
+		9BC130000000000000000000 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000030000000000000030 /* AccountView.swift */; };
+		9BA140000000000000000000 /* AdvisorChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000040000000000000040 /* AdvisorChatView.swift */; };
+		9BB140000000000000000000 /* AdvisorChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000040000000000000040 /* AdvisorChatView.swift */; };
+		9BC140000000000000000000 /* AdvisorChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000040000000000000040 /* AdvisorChatView.swift */; };
+		9BA150000000000000000000 /* CompanyDirectoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000050000000000000050 /* CompanyDirectoryView.swift */; };
+		9BB150000000000000000000 /* CompanyDirectoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000050000000000000050 /* CompanyDirectoryView.swift */; };
+		9BC150000000000000000000 /* CompanyDirectoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000050000000000000050 /* CompanyDirectoryView.swift */; };
+		9BB160000000000000000000 /* InvestorHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000060000000000000060 /* InvestorHomeView.swift */; };
+		9BB170000000000000000000 /* InvestorNewsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000070000000000000070 /* InvestorNewsView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -78,6 +95,13 @@
 		1F0000020000000000000002 /* MobileDecisionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileDecisionsView.swift; sourceTree = "<group>"; };
 		9A0000010000000000000001 /* SessionGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionGate.swift; sourceTree = "<group>"; };
 		9A0000020000000000000002 /* ProtectionState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtectionState.swift; sourceTree = "<group>"; };
+		9B0000010000000000000010 /* SFMDesign.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFMDesign.swift; sourceTree = "<group>"; };
+		9B0000020000000000000020 /* SectionDirectory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SectionDirectory.swift; sourceTree = "<group>"; };
+		9B0000030000000000000030 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
+		9B0000040000000000000040 /* AdvisorChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorChatView.swift; sourceTree = "<group>"; };
+		9B0000050000000000000050 /* CompanyDirectoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanyDirectoryView.swift; sourceTree = "<group>"; };
+		9B0000060000000000000060 /* InvestorHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestorHomeView.swift; sourceTree = "<group>"; };
+		9B0000070000000000000070 /* InvestorNewsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestorNewsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -152,6 +176,8 @@
 		1A0003050000000000000005 /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				9BD000000000000000000002 /* Account */,
+				9BD000000000000000000001 /* Design */,
 				1A0003080000000000000008 /* Auth */,
 				1A0003090000000000000009 /* Networking */,
 				1A0003100000000000000010 /* Supabase */,
@@ -194,6 +220,8 @@
 		1A0003090000000000000009 /* Networking */ = {
 			isa = PBXGroup;
 			children = (
+				9B0000050000000000000050 /* CompanyDirectoryView.swift */,
+				9B0000040000000000000040 /* AdvisorChatView.swift */,
 				1A0000040000000000000004 /* APIClient.swift */,
 				1E0000010000000000000001 /* MobileRecordsView.swift */,
 				1F0000010000000000000001 /* MobileTeamsView.swift */,
@@ -245,6 +273,8 @@
 		1B0003140000000000000014 /* Investor */ = {
 			isa = PBXGroup;
 			children = (
+				9B0000070000000000000070 /* InvestorNewsView.swift */,
+				9B0000060000000000000060 /* InvestorHomeView.swift */,
 				1B0000010000000000000001 /* TheSFMInvestorApp.swift */,
 				1B0000020000000000000002 /* InvestorMarketDirectory.swift */,
 				1B0000030000000000000003 /* InvestorDashboardView.swift */,
@@ -269,6 +299,23 @@
 				1D0000020000000000000002 /* MarketsTVHomeView.swift */,
 			);
 			path = TV;
+			sourceTree = "<group>";
+		};
+		9BD000000000000000000001 /* Design */ = {
+			isa = PBXGroup;
+			children = (
+				9B0000020000000000000020 /* SectionDirectory.swift */,
+				9B0000010000000000000010 /* SFMDesign.swift */,
+			);
+			path = Design;
+			sourceTree = "<group>";
+		};
+		9BD000000000000000000002 /* Account */ = {
+			isa = PBXGroup;
+			children = (
+				9B0000030000000000000030 /* AccountView.swift */,
+			);
+			path = Account;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -425,6 +472,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9BA150000000000000000000 /* CompanyDirectoryView.swift in Sources */,
+				9BA140000000000000000000 /* AdvisorChatView.swift in Sources */,
+				9BA130000000000000000000 /* AccountView.swift in Sources */,
+				9BA120000000000000000000 /* SectionDirectory.swift in Sources */,
+				9BA110000000000000000000 /* SFMDesign.swift in Sources */,
 				1A0001010000000000000001 /* TheSFMApp.swift in Sources */,
 				1A0001020000000000000002 /* AppRouter.swift in Sources */,
 				1A0001030000000000000003 /* AuthSessionStore.swift in Sources */,
@@ -444,6 +496,13 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9BB170000000000000000000 /* InvestorNewsView.swift in Sources */,
+				9BB160000000000000000000 /* InvestorHomeView.swift in Sources */,
+				9BB150000000000000000000 /* CompanyDirectoryView.swift in Sources */,
+				9BB140000000000000000000 /* AdvisorChatView.swift in Sources */,
+				9BB130000000000000000000 /* AccountView.swift in Sources */,
+				9BB120000000000000000000 /* SectionDirectory.swift in Sources */,
+				9BB110000000000000000000 /* SFMDesign.swift in Sources */,
 				1B0001010000000000000001 /* TheSFMInvestorApp.swift in Sources */,
 				1B0001020000000000000002 /* InvestorMarketDirectory.swift in Sources */,
 				1B0001030000000000000003 /* InvestorDashboardView.swift in Sources */,
@@ -462,6 +521,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9BC150000000000000000000 /* CompanyDirectoryView.swift in Sources */,
+				9BC140000000000000000000 /* AdvisorChatView.swift in Sources */,
+				9BC130000000000000000000 /* AccountView.swift in Sources */,
+				9BC120000000000000000000 /* SectionDirectory.swift in Sources */,
+				9BC110000000000000000000 /* SFMDesign.swift in Sources */,
 				1C0001010000000000000001 /* TheSFMBusinessApp.swift in Sources */,
 				1C0001020000000000000002 /* BusinessHomeView.swift in Sources */,
 				1C0001030000000000000003 /* AuthSessionStore.swift in Sources */,

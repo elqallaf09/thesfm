@@ -28,7 +28,9 @@ describe('THE SFM Investor iOS foundation', () => {
     expect(read('ios-native/TheSFM/Core/Auth/SessionGate.swift')).toContain('language == "ar" ? .rightToLeft : .leftToRight');
     expect(directory).toContain('api/markets');
     expect(directory).not.toContain('service_role');
-    expect(view).toContain('NavigationStack');
+    // The directory is pushed inside the stack that each tab owns.
+    expect(read('ios-native/TheSFM/Core/Design/SFMDesign.swift')).toContain('NavigationStack');
+    expect(read('ios-native/TheSFM/Features/Investor/InvestorHomeView.swift')).toContain('SFMTabStack');
     expect(view).toContain('List');
     expect(view).toContain('.searchable');
     expect(directory).toContain('limit", value: "60"');
