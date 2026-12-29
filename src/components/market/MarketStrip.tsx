@@ -80,7 +80,7 @@ export function MarketStrip({ strip, prices, lang, dir, loading = false, onBrows
         .gm-strip-browse { display: block; margin-inline-start: auto; min-block-size: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); color: var(--foreground); cursor: pointer; font-size: var(--fs-caption, 12px);line-height:var(--lh-caption, 18px); }
         .gm-strip-browse:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
         .gm-strip {
-          --gm-strip-item-height: 92px;
+          --gm-strip-item-height: 130px;
           min-width: 0;
         }
 
@@ -122,7 +122,7 @@ export function MarketStrip({ strip, prices, lang, dir, loading = false, onBrows
         }
 
         @media (max-width: 430px) {
-          .gm-strip { --gm-strip-item-height: 74px; }
+          .gm-strip { --gm-strip-item-height: 110px; }
         }
 
         @media (max-width: 640px) {

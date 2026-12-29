@@ -1258,7 +1258,9 @@ function LoginContent() {
         .auth-field input::placeholder{color:var(--control-placeholder)}
         .auth-field input:focus,.auth-field select:focus{border-color:var(--focus-ring);box-shadow:var(--focus-shadow);background:var(--control-background)}
         .password-wrap{position:relative;display:flex;align-items:center;width:100%;min-width:0}
-        .password-wrap input{padding-inline-end:44px;width:100%}
+        .password-wrap input{width:100%}
+        [dir="rtl"] .auth-field .password-wrap input{padding-inline:50px 15px;text-align:end}
+        [dir="ltr"] .auth-field .password-wrap input{padding-inline:15px 50px}
         .eye-btn{position:absolute;inset-inline-end:10px;background:none;border:none;cursor:pointer;color:var(--foreground-muted);display:flex;align-items:center;padding:6px;border-radius:var(--radius-sm)}
         .eye-btn:hover{color:var(--primary-hover);background:var(--surface-hover)}
         .strength-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap}

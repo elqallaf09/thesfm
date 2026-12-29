@@ -111,7 +111,7 @@ const TEXT = {
     tasks: 'المهام',
     documents: 'المستندات',
     kpis: 'مؤشرات الأداء',
-    chatFallback: 'بناء على البيانات المتاحة، لا يمكن إعطاء حكم نهائي. ركز على إكمال البيانات الناقصة ومعالجة المخاطر الظاهرة أولا.',
+    chatFallback: 'بناء على البيانات المتاحة، لا يمكن إعطاء حكم نهائي. ركز على إكمال البيانات الناقصة ومعالجة المخاطر الظاهرة أولاً.',
   },
   en: {
     providerMissing: 'AI provider is not configured. Showing rule-based project guidance.',

@@ -474,7 +474,7 @@
           border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
           border-radius: var(--radius-pill);
           background: color-mix(in srgb, var(--accent) 12%, transparent);
-          color: var(--accent);
+          color: var(--foreground);
           padding: 8px 12px;
           font-size: var(--fs-label);
           font-weight: 600;

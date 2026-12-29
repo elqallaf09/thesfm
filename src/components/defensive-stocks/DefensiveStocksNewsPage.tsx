@@ -655,7 +655,7 @@ function formatPercent(value: number | null | undefined, locale: string) {
 function formatDateTime(value: string | null | undefined, locale: string) {
   if (!value) return '—';
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
+  if (!date.getTime()) return '—';
   return new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -665,7 +665,7 @@ function formatDateTime(value: string | null | undefined, locale: string) {
 
 function relativeTime(value: string, lang: LangCode) {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
+  if (!(date.getTime() > 0)) return '';
   const diffMinutes = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60000));
   if (diffMinutes < 1) return lang === 'ar' ? 'الآن' : lang === 'fr' ? 'à l’instant' : 'now';
   if (diffMinutes < 60) return lang === 'ar' ? `منذ ${diffMinutes} دقيقة` : lang === 'fr' ? `il y a ${diffMinutes} min` : `${diffMinutes} min ago`;
@@ -749,7 +749,7 @@ function itemMatchesSector(item: DefensiveNewsItem, sector: SectorId) {
 function timeMatches(item: DefensiveNewsItem, filter: TimeFilter) {
   if (filter === 'all') return true;
   const date = new Date(item.publishedAt);
-  if (Number.isNaN(date.getTime())) return false;
+  if (!date.getTime()) return false;
   const diffHours = Math.max(0, (Date.now() - date.getTime()) / 36e5);
   if (filter === 'today') return diffHours <= 24;
   if (filter === 'week') return diffHours <= 24 * 7;
@@ -769,7 +769,7 @@ function displaySummary(item: DefensiveNewsItem, showOriginal: boolean) {
 function newestTimestamp(values: Array<string | null | undefined>) {
   const dates = values
     .map(value => (value ? new Date(value) : null))
-    .filter((date): date is Date => Boolean(date && !Number.isNaN(date.getTime())));
+    .filter((date): date is Date => Boolean(date && date.getTime()));
   if (dates.length === 0) return '';
   return new Date(Math.max(...dates.map(date => date.getTime()))).toISOString();
 }
@@ -1722,8 +1722,8 @@ export function DefensiveStocksNewsPage() {
           background:var(--surface);border-color:var(--border);color:var(--foreground);box-shadow:var(--shadow-card)
         }
         .def-hero{color:var(--hero-foreground);box-shadow:var(--shadow-md)}
-        .def-hero p,.def-hero small,.def-badge,.def-kicker{color:var(--hero-foreground-muted)}
-        .def-badge,.def-kicker{background:color-mix(in srgb,var(--hero-foreground) 10%,transparent);border-color:color-mix(in srgb,var(--hero-foreground) 22%,transparent)}
+        .def-hero p,.def-hero small,.def-badge{color:var(--hero-foreground-muted)}
+        .def-badge{background:color-mix(in srgb,var(--hero-foreground) 10%,transparent);border-color:color-mix(in srgb,var(--hero-foreground) 22%,transparent)}.def-kicker{background:var(--primary-soft);border-color:var(--border);color:var(--primary)}
         .def-hero-side button{background:var(--primary);color:var(--primary-foreground)}
         .def-hero-side button:hover:not(:disabled){background:var(--primary-hover)}
         .def-tabs button.active{background:var(--primary-soft);color:var(--primary-hover);font-weight:700;box-shadow:var(--active-indicator-shadow)}

@@ -100,7 +100,7 @@ export const TECHNICAL_SYMBOL_GROUPS: Record<TechnicalSymbolCategory, TechnicalS
     { symbol: 'USDJPY', label: 'USD/JPY', description: { ar: 'US Dollar / Japanese Yen', en: 'US Dollar / Japanese Yen', fr: 'Dollar US / yen japonais' }, category: 'forex' },
     { symbol: 'USDCHF', label: 'USD/CHF', description: { ar: 'US Dollar / Swiss Franc', en: 'US Dollar / Swiss Franc', fr: 'Dollar US / franc suisse' }, category: 'forex' },
     { symbol: 'AUDUSD', label: 'AUD/USD', description: { ar: 'Australian Dollar / US Dollar', en: 'Australian Dollar / US Dollar', fr: 'Dollar australien / dollar US' }, category: 'forex' },
-    { symbol: 'NZDUSD', label: 'NZD/USD', description: { ar: 'New Zealand Dollar / US Dollar', en: 'New Zealand Dollar / US Dollar', fr: 'Dollar neo-zelandais / dollar US' }, category: 'forex' },
+    { symbol: 'NZDUSD', label: 'NZD/USD', description: { ar: 'New Zealand Dollar / US Dollar', en: 'New Zealand Dollar / US Dollar', fr: 'Dollar néo-zélandais / dollar US' }, category: 'forex' },
     { symbol: 'USDCAD', label: 'USD/CAD', description: { ar: 'US Dollar / Canadian Dollar', en: 'US Dollar / Canadian Dollar', fr: 'Dollar US / dollar canadien' }, category: 'forex' },
   ],
   stocks: [
@@ -300,7 +300,7 @@ export function normalizeTechnicalSymbolInput(input: string) {
 export function formatTechnicalTimestamp(value?: string, locale = 'ar') {
   if (!value) return '';
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
+  if (!date.getTime()) return '';
   return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-KW-u-nu-latn' : locale === 'fr' ? 'fr-FR' : 'en-US', {
     hour: '2-digit',
     minute: '2-digit',
@@ -899,7 +899,7 @@ export function hasCompleteOhlc(point: MarketHistoryPoint) {
 
 export function formatChartTimestamp(value: string, locale: string, timeframe: MarketTimeframe) {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
+  if (!date.getTime()) return value;
   const normalizedLocale = locale === 'ar' ? 'ar-KW-u-nu-latn' : locale === 'fr' ? 'fr-FR' : 'en-US';
   return new Intl.DateTimeFormat(
     normalizedLocale,

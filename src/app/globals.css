@@ -375,7 +375,8 @@
 }
 
 /* ── 2. Reset ── */
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+/* In the base layer so spacing utilities can still set their own values. */
+@layer base{*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}}
 
 html {
   font-size:16px;
@@ -1167,7 +1168,7 @@ tbody tr[data-state="selected"] td{background:var(--table-row-selected)}
   .sfm-dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sfm-dashboard-goals{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sfm-donut-layout{grid-template-columns:200px 1fr}
-  input,select{height:48px;font-size:16px !important}
+  input:not(:where([type="checkbox"], [type="radio"], [type="range"])),select{height:48px;font-size:16px !important}
   button,[role="button"]{min-height:44px}
 }
 
@@ -1186,7 +1187,7 @@ tbody tr[data-state="selected"] td{background:var(--table-row-selected)}
   .sfm-donut-layout{grid-template-columns:1fr}
   .sfm-chart-box{height:210px}
   .sfm-achievement{align-items:flex-start;flex-direction:column}
-  input,select,textarea{height:48px !important;font-size:16px !important;border-radius:var(--radius-control) !important}
+  input:not(:where([type="checkbox"], [type="radio"], [type="range"])),select,textarea{height:48px !important;font-size:16px !important;border-radius:var(--radius-control) !important}
   textarea{height:auto !important}
   button,[role="button"]{min-height:44px}
 }
@@ -5590,6 +5591,10 @@ body :is(
   unicode-bidi: plaintext;
 }
 
+/* An empty `dir="auto"` field has no text to read a direction from and falls
+   back to left to right, which scrambles an Arabic placeholder. */
+:root[dir="rtl"] :where(input, textarea)[dir="auto"]:placeholder-shown { direction: rtl; }
+
 /* `plaintext` would otherwise also flip `start` alignment, so data values keep
    the alignment of the card or row that holds them. */
 :where([data-bare-figure]) { unicode-bidi: plaintext; }
@@ -6124,7 +6129,7 @@ body :is(
     --layout-card-gap: 12px;
   }
 
-  :where(button, a[role="button"], input, select, textarea, [role="combobox"]) {
+  :where(button, a[role="button"], input:not([type="checkbox"], [type="radio"]), select, textarea, [role="combobox"]) {
     min-height: 44px;
   }
 
@@ -6665,7 +6670,7 @@ body :is(
 /*
  * Tablet workspace contract: tablets use the persistent workspace sidebar,
  * while phones alone use the modal drawer. This final layer intentionally
- * follows page-local responsive rules so a 768â€“1024px viewport never keeps
+ * follows page-local responsive rules so a 768–1024px viewport never keeps
  * a hidden-sidebar offset or lets content slide beneath the visible sidebar.
  */
 @media (min-width: 768px) and (max-width: 1024px) {

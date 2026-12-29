@@ -1045,7 +1045,7 @@ function analysisHref(symbol: string) {
 function formatDateTime(value: string | null | undefined, lang: LangCode) {
   if (!value) return COPY[lang].unavailable;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return COPY[lang].unavailable;
+  if (!date.getTime()) return COPY[lang].unavailable;
   return new Intl.DateTimeFormat(localeFor(lang), {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -1056,7 +1056,7 @@ function relativeTime(value: string | null | undefined, lang: LangCode) {
   if (!value) return COPY[lang].unavailable;
   const date = new Date(value);
   const diff = date.getTime() - Date.now();
-  if (Number.isNaN(diff)) return COPY[lang].unavailable;
+  if (!(date.getTime() > 0)) return COPY[lang].unavailable;
   const abs = Math.abs(diff);
   const formatter = new Intl.RelativeTimeFormat(localeFor(lang), { numeric: 'auto' });
   if (abs < 60_000) return formatter.format(Math.round(diff / 1000), 'second');
@@ -1122,7 +1122,7 @@ function dedupeNews(items: CyclicalNewsItem[]) {
 function isWithinTimeFilter(value: string, filter: NewsTimeFilter) {
   if (filter === 'all') return true;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return false;
+  if (!date.getTime()) return false;
   const age = Date.now() - date.getTime();
   if (filter === 'day') return age <= 24 * 60 * 60 * 1000;
   if (filter === 'week') return age <= 7 * 24 * 60 * 60 * 1000;
@@ -2711,7 +2711,7 @@ export function CyclicalStocksNewsPage() {
           font-weight: 500;line-height:var(--lh-caption, 18px);
         }
         .hero-meta span {
-          min-height: 34px;
+          display: inline-flex;align-items: center;gap: 7px;min-height: 34px;
           border: 1px solid color-mix(in srgb, var(--hero-foreground) 13%, transparent);
           border-radius: var(--radius-pill);
           padding: 6px 10px;
@@ -3872,7 +3872,7 @@ export function CyclicalStocksNewsPage() {
           border-color: color-mix(in srgb, var(--warning) 20%, transparent);
           color: var(--warning);
         }
-        .tone-neutral {
+        .hero-panel .tone-warning { color: var(--hero-foreground); } .tone-neutral {
           background: color-mix(in srgb, var(--accent) 10%, transparent);
           border-color: color-mix(in srgb, var(--accent) 16%, transparent);
           color: var(--market-neutral);

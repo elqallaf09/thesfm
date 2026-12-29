@@ -671,7 +671,7 @@ function formatSnapshotValue(value: number | null | undefined, unit = '', locale
 function formatDateTime(value: string | null | undefined, locale: string) {
   if (!value) return '';
   const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return '';
+  if (!date.getTime()) return '';
   return new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -681,7 +681,7 @@ function formatDateTime(value: string | null | undefined, locale: string) {
 function relativeTime(value: string | null | undefined, locale: string) {
   if (!value) return '';
   const timestamp = new Date(value).getTime();
-  if (!Number.isFinite(timestamp)) return '';
+  if (!(timestamp > 0)) return '';
   const diffSeconds = Math.round((timestamp - Date.now()) / 1000);
   const absSeconds = Math.abs(diffSeconds);
   const formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
@@ -721,7 +721,7 @@ function buildAnalysisUrl(input: QuickAnalysisState, autoRun = false) {
 function newestTimestamp(values: Array<string | null | undefined>) {
   const timestamps = values
     .map(value => (value ? new Date(value).getTime() : NaN))
-    .filter(Number.isFinite);
+    .filter(timestamp => timestamp > 0);
   if (timestamps.length === 0) return '';
   return new Date(Math.max(...timestamps)).toISOString();
 }
@@ -2412,7 +2412,7 @@ export function BankNewsPage() {
           gap: 8px;
           border-radius: var(--radius-control);
           background: var(--primary);
-          color: var(--foreground);
+          color: var(--primary-foreground);
           font-weight: 600;
           box-shadow: var(--shadow-card);
         }

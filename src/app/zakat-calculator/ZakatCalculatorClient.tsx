@@ -22,7 +22,7 @@ export default function ZakatCalculatorClient() {
   return (
     <section className="rounded-[var(--radius-panel)] border border-border bg-card p-5 shadow-[var(--shadow-sm)] md:p-8" dir="rtl">
       <div className="mb-8 flex items-start gap-3">
-        <span className="rounded-[var(--radius-card)] bg-primary/10 p-3 text-primary"><Calculator size={24} /></span>
+        <span className="rounded-[var(--radius-card)] shrink-0 self-start bg-primary/10 p-3 text-primary"><Calculator size={24} /></span>
         <div>
           <span className="text-sm font-semibold text-primary">أداة عامة مجانية</span>
           <h1 className="mt-1 text-3xl font-bold text-foreground md:text-4xl">حاسبة الزكاة</h1>

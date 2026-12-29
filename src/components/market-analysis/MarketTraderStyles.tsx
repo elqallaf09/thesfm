@@ -826,7 +826,7 @@ export function MarketTraderStyles() {
       .trader-premium-dashboard .trader-tool-switcher > button[aria-selected="true"] {
         border-color: transparent;
         background: var(--primary);
-        color: var(--foreground);
+        color: var(--primary-foreground);
         box-shadow: var(--shadow-card)}
 
       .trader-premium-dashboard .trader-tool-switcher strong,
@@ -864,7 +864,7 @@ export function MarketTraderStyles() {
       .trader-premium-dashboard .trader-tool-switcher > button[aria-selected="true"] .trader-switcher-icon {
         background: var(--primary);
         border-color: var(--border-strong);
-        color: var(--foreground)}
+        color: var(--primary-foreground)}
 
       .trader-premium-dashboard .trader-active-workspace {
         width: 100%;

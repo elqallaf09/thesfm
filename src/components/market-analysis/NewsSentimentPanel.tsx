@@ -193,7 +193,7 @@ function safeExternalUrl(value: string) {
 function parseMarketNewsDate(value: string) {
   if (!value) return null;
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
+  return !parsed.getTime() ? null : parsed;
 }
 
 function formatMarketNewsDate(value: Date | null, lang: string, unavailable: string) {

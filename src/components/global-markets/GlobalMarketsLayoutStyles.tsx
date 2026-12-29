@@ -134,7 +134,7 @@ export function GlobalMarketsLayoutStyles() {
       .gm-selection > div { flex: 1; display: grid; gap: 4px; min-width: 0; }
       .gm-selection strong { font-size: var(--fs-label, 13px); color: var(--foreground);line-height:var(--lh-label, 20px); }
       .gm-selection-chips { list-style: none; padding: 0; margin: 6px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-      .gm-selection-chips li { min-width: 0; block-size: 48px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding: 5px 9px; border-radius: var(--radius-control); background: var(--accent-soft); color: var(--foreground); font-size: var(--fs-label, 13px); line-height: var(--lh-label, 20px); }
+      .gm-selection-chips li { min-width: 0; block-size: 56px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding: 5px 9px; border-radius: var(--radius-control); background: var(--accent-soft); color: var(--foreground); font-size: var(--fs-label, 13px); line-height: var(--lh-label, 20px); }
       .gm-selection > button { background: var(--accent); border-color: var(--accent); color: var(--accent-foreground); flex: none; }
       .gm-header-refresh:disabled { opacity: .55; cursor: wait; }
       .gm-header button:focus-visible, .gm-selection button:focus-visible, .gm-picker button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

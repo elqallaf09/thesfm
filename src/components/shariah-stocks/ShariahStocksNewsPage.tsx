@@ -539,7 +539,7 @@ function completenessLabel(value: DataCompleteness, lang: LangCode) {
 function formatDate(value: string | null | undefined, lang: LangCode, includeTime = false) {
   if (!value) return COPY[lang].notAvailable;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return COPY[lang].notAvailable;
+  if (!date.getTime()) return COPY[lang].notAvailable;
   const locale = lang === 'ar' ? 'ar-KW-u-nu-latn' : lang === 'fr' ? 'fr-FR' : 'en-US';
   return new Intl.DateTimeFormat(locale, {
     year: 'numeric',
@@ -552,7 +552,7 @@ function formatDate(value: string | null | undefined, lang: LangCode, includeTim
 function formatRelativeTime(value: string | null | undefined, lang: LangCode) {
   if (!value) return COPY[lang].notAvailable;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return COPY[lang].notAvailable;
+  if (!date.getTime()) return COPY[lang].notAvailable;
   const diffMs = Date.now() - date.getTime();
   const abs = Math.abs(diffMs);
   const locale = lang === 'ar' ? 'ar-KW-u-nu-latn' : lang === 'fr' ? 'fr-FR' : 'en-US';

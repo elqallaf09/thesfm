@@ -22,7 +22,7 @@ function readCalendarDate(event: Record<string, any>) {
   const value = event.date ?? event.datetime ?? event.time ?? event.eventTime ?? event.event_time ?? event.timestamp;
   if (value === null || value === undefined || value === '') return null;
   const parsed = new Date(typeof value === 'number' && value < 10000000000 ? value * 1000 : value);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
+  return !parsed.getTime() ? null : parsed;
 }
 
 function formatCalendarDate(date: Date | null, locale: string) {
@@ -100,7 +100,7 @@ function marketIntlLocale(locale: string) {
 function getEconomicEventDate(event: NormalizedEconomicEvent) {
   if (!event.dateTime) return null;
   const date = new Date(event.dateTime);
-  return Number.isNaN(date.getTime()) ? null : date;
+  return !date.getTime() ? null : date;
 }
 
 function startOfLocalDay(date: Date) {
@@ -249,7 +249,7 @@ export function canOpenCalendarDiagnostics(availability: CalendarAvailability, c
 function formatCalendarDiagnosticTimestamp(value: string | null | undefined, locale: string, unavailable: string) {
   if (!value) return unavailable;
   const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return unavailable;
+  if (!parsed.getTime()) return unavailable;
   return formatEconomicCalendarDate(parsed, locale, unavailable);
 }
 

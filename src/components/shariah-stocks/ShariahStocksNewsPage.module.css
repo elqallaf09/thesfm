@@ -516,7 +516,7 @@
 
 .researchEntryPanel h2 { margin: 8px 0 0; color: var(--hero-foreground); font-size: var(--fs-section, 20px); line-height: var(--lh-section, 30px);font-weight:700;font-family:var(--font-heading); }
 .researchEntryPanel p { margin-top: 7px; color: var(--hero-foreground-muted); font-size: var(--fs-small, 14px); line-height: var(--lh-small, 22px); }
-.researchEntryPanel .sectionKicker { color: var(--hero-foreground-muted); }
+.researchEntryPanel .sectionKicker { border-color: color-mix(in srgb, var(--hero-foreground) 24%, transparent); background: color-mix(in srgb, var(--hero-foreground) 12%, transparent); color: var(--hero-foreground); }
 .researchEntryPanel .secondaryButton { width: 100%; margin-top: 14px; color: var(--primary-hover); background: var(--primary-soft); box-shadow: none; }
 .researchEntryIcon { width: 42px; height: 42px; display: grid; place-items: center; color: var(--accent-foreground, var(--foreground)); border-radius: var(--radius-control); background: var(--accent-soft); }
 

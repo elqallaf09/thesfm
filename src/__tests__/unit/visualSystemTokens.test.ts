@@ -345,7 +345,7 @@ describe('central visual-system contract', () => {
     // values), just a different, intentional token source.
     expect(appHeader).toContain('font-family: var(--font-ui)');
     expect(appHeader).toContain('background: var(--header-surface)');
-    expect(appHeader).toContain('color: var(--header-dock-text-subtle)');
+    expect(appHeader).toContain('color: var(--header-dock-text-muted)');
     expect(appHeader).not.toMatch(/\bTajawal\b|\bCairo\b|#[0-9a-f]{3,8}|rgba\(|(?:linear|radial)-gradient/i);
     expect(appHeader).not.toMatch(/font-weight:\s*(?:[789]00|[789]\d\d)/);
     expect(globals).not.toContain('body.energy-route-active .sfm-global-header');
