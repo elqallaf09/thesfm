@@ -794,7 +794,7 @@ const businessOperationsStyles = `
   }
 
   .business-debug-panel strong {
-    font-size: 0.9rem;
+    font-size: var(--fs-small);
   }
 
   .business-debug-panel pre {
@@ -943,7 +943,7 @@ const businessOperationsStyles = `
   .business-card-foot span {
     color: var(--foreground-muted);
     font-weight: 500;
-    font-size: 0.9rem;
+    font-size: var(--fs-small);
   }
 
   .business-card-foot strong {

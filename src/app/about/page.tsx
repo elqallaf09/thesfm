@@ -916,7 +916,7 @@ const aboutStyles = `
     background: var(--primary-soft);
     color: var(--primary);
     text-decoration: none;
-    font-size: 13px;
+    font-size: var(--fs-caption);
     font-weight: 600;
     transition: background 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease), transform 180ms var(--ease);
   }

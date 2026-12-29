@@ -336,7 +336,7 @@ export function Sidebar() {
           .sfm-sidebar-brand-mark{width:42px;height:42px;display:grid;place-items:center;flex:0 0 42px;border:1px solid color-mix(in srgb,var(--sidebar-search-border) 74%,transparent);border-radius:var(--radius-control);background:var(--sidebar-search-bg);box-shadow:var(--sidebar-item-shadow)}
           .sfm-sidebar-brand img{width:34px;height:34px}
           .sfm-sidebar-brand-copy{min-width:0;display:grid;gap:2px}
-          .sfm-sidebar-brand-copy strong{font-size:var(--fs-label, 13px);font-weight:700;letter-spacing:.035em;direction:ltr;unicode-bidi:isolate;line-height:var(--lh-label, 20px);}
+          .sfm-sidebar-brand-copy strong{font-size:var(--fs-label, 13px);font-weight:700;letter-spacing:0;direction:ltr;unicode-bidi:isolate;line-height:var(--lh-label, 20px);}
           .sfm-sidebar-brand-copy small{color:var(--sidebar-item-text-muted);font-size:var(--fs-caption, 12px);font-weight:500;line-height:var(--lh-caption, 18px)}
           .sfm-shared-tools{position:relative;z-index:3;display:grid;gap:6px;padding:7px 7px 6px;border-bottom:1px solid var(--sidebar-divider);background:transparent;flex:0 0 auto}
           .sfm-shared-quick-row{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:6px;align-items:center}

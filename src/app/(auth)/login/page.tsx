@@ -1236,7 +1236,7 @@ function LoginContent() {
         .signup-steps span{display:flex;align-items:center;gap:6px;font-size:var(--fs-label);line-height:var(--lh-label);font-weight:500;color:var(--foreground-muted);padding:7px 13px;border-radius:var(--radius-pill);border:1px solid var(--border);transition:all .2s}
         .signup-steps span.active{color:var(--primary-hover);border-color:color-mix(in srgb,var(--primary) 36%,var(--border));background:var(--primary-soft)}
         .signup-steps span.done{color:var(--success);border-color:color-mix(in srgb,var(--success) 36%,var(--border));background:var(--success-soft)}
-        .signup-steps b{font-size:13px;font-weight:600}
+        .signup-steps b{font-size:var(--fs-caption);font-weight:600}
         .form{display:flex;flex-direction:column;gap:13px;width:100%;min-width:0}
         .auth-field{display:flex;flex-direction:column;gap:7px;cursor:pointer;width:100%;min-width:0}
         .auth-label{display:flex;align-items:center;gap:6px;font-size:var(--fs-label);line-height:var(--lh-label);font-weight:600;color:var(--foreground-secondary);max-width:100%;min-width:0;overflow-wrap:anywhere}
@@ -1273,7 +1273,7 @@ function LoginContent() {
         .country-select{height:var(--control-h-lg);border:1px solid var(--border-strong);border-radius:var(--radius-sm);padding:0 14px;font:400 var(--fs-body)/var(--lh-body) var(--font-body);color:var(--foreground);background:var(--control-background);outline:0;width:100%;cursor:pointer}
         .security-block{display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--surface-muted);border-radius:var(--radius-sm);border:1px solid var(--border)}
         .field-hint{font-size:var(--fs-small);color:var(--foreground-muted);font-weight:400;margin:0;line-height:var(--lh-small)}
-        .terms-row{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--foreground-secondary);font-weight:400;cursor:pointer;line-height:1.5}
+        .terms-row{display:flex;align-items:flex-start;gap:10px;font-size:var(--fs-caption);color:var(--foreground-secondary);font-weight:400;cursor:pointer;line-height:1.5}
         .terms-row input[type=checkbox]{width:16px;height:16px;flex-shrink:0;margin-top:2px;cursor:pointer;accent-color:var(--primary)}
         .terms-row a{color:var(--primary-hover);text-decoration:none;font-weight:600}
         .terms-row a:hover{text-decoration:underline}
@@ -1282,7 +1282,7 @@ function LoginContent() {
         .recovery-question-block{background:var(--warning-soft);border:1px solid color-mix(in srgb,var(--warning) 32%,var(--border));border-radius:var(--radius-sm);padding:14px;display:flex;flex-direction:column;gap:10px}
         .recovery-title{font-size:var(--fs-card-title);line-height:var(--lh-card-title);font-weight:600;color:var(--warning);margin:0}
         .recovery-help{font-size:var(--fs-small);color:var(--warning);font-weight:400;margin:0;line-height:var(--lh-small)}
-        .auth-msg{font-size:13px;font-weight:500;margin:0;padding:10px 14px;border-radius:var(--radius-sm);line-height:1.5}
+        .auth-msg{font-size:var(--fs-caption);font-weight:500;margin:0;padding:10px 14px;border-radius:var(--radius-sm);line-height:1.5}
         .auth-msg--error{background:var(--danger-soft);color:var(--danger);border:1px solid color-mix(in srgb,var(--danger) 32%,var(--border))}
         .auth-msg--ok{background:var(--success-soft);color:var(--success);border:1px solid color-mix(in srgb,var(--success) 32%,var(--border))}
         .submit-btn{height:var(--control-h-lg);border-radius:var(--radius-sm);background:var(--primary);color:var(--primary-foreground);font:600 var(--fs-label)/var(--lh-label) var(--font-body);border:1px solid var(--primary);cursor:pointer;transition:background-color .15s,transform .1s;width:100%;box-shadow:var(--shadow-xs)}

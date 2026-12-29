@@ -737,7 +737,7 @@ export default function InstagramAutomationClient({
           display:grid;
           gap:6px;
           font-weight:500;
-          font-size:13px;
+          font-size:var(--fs-caption);
           min-width:0;
         }
         .ig-banner.ok{background:var(--success-soft);color:var(--success);border:1px solid var(--success)}
@@ -820,7 +820,7 @@ export default function InstagramAutomationClient({
         .ig-item{display:grid;gap:8px;border:1px solid var(--border);background:var(--surface-muted);border-radius:var(--radius-control);padding:10px;text-align:start;min-width:0;color:var(--foreground)}
         .ig-item:hover{border-color:var(--border-strong);background:var(--surface-hover)}
         .ig-item:focus-visible{outline:none;box-shadow:var(--focus-shadow)}.ig-item.active{border-color:var(--primary);box-shadow:var(--active-indicator-shadow);background:var(--primary-soft)}
-        .ig-item strong{font-size:14px;display:block;overflow-wrap:anywhere;color:var(--foreground);font-weight:600}
+        .ig-item strong{font-size:var(--fs-caption);display:block;overflow-wrap:anywhere;color:var(--foreground);font-weight:600}
         .ig-item small{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--foreground-muted);font-weight:400}
         .ig-item .ig-item-top{display:flex;gap:8px;align-items:center;justify-content:space-between;min-width:0}
         .ig-item .ig-item-top .left{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden}

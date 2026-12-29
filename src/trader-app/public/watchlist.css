@@ -2,7 +2,7 @@
   display: grid;
   gap: 0.25rem;
   margin-block-start: 0.4rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-caption);
   line-height: 1.6;
   color: var(--muted-foreground);
   white-space: normal;

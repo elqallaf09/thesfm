@@ -16,7 +16,7 @@
 
 .brand {
   font-weight: var(--type-page-title-weight);
-  letter-spacing: .08em;
+  letter-spacing: 0;
   text-decoration: none;
   color: var(--foreground);
 }

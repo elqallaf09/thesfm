@@ -54,7 +54,7 @@ export default function EducationPage() {
         .edu-cards button:hover{background:var(--surface-hover);border-color:var(--border-strong);transform:translateY(-1px)}
         .edu-cards svg{color:var(--primary);margin-bottom:12px}
         .edu-cards strong{display:block;font-size:17px;font-weight:600;line-height:1.5}
-        .edu-cards span{display:block;margin-top:8px;color:var(--foreground-secondary);line-height:1.7;font-size:13px;overflow-wrap:anywhere}
+        .edu-cards span{display:block;margin-top:8px;color:var(--foreground-secondary);line-height:1.7;font-size:var(--fs-caption);overflow-wrap:anywhere}
         @media(max-width:760px){.edu-cards{grid-template-columns:1fr}.edu-hero h1{font-size:var(--fs-page);font-weight:700;line-height:var(--lh-page);}}
         @media(prefers-reduced-motion:reduce){.edu-cards button{transition:none}.edu-cards button:hover{transform:none}}
       `}</style>

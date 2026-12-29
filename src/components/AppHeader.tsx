@@ -129,7 +129,7 @@ function GlobalHeaderDock({ dir, children }: GlobalHeaderDockProps) {
           color: var(--header-dock-text);
           font-size: var(--fs-small, 14px);
           font-weight: 600;
-          letter-spacing: 0.03em;
+          letter-spacing: 0;
           line-height: var(--lh-small, 22px);
           white-space: nowrap;
         }

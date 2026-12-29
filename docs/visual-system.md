@@ -14,8 +14,11 @@ palette.
 Application pages and components must consume semantic names such as `background`, `surface`,
 `foreground`, `border`, `primary`, `accent`, `success`, `warning`, `danger`, `info`, and their
 documented domain roles. New UI must not introduce page-local brand palettes, direct light/dark
-font systems, or raw Tailwind colour scales. IBM Plex Sans Arabic is the UI font; IBM Plex Mono is
-reserved for prices, percentages, tickers, and other financial data roles.
+font systems, or raw Tailwind colour scales. IBM Plex Sans Arabic is the only site
+family. Its digits share one width, so the `--font-heading`, `--font-data`, and `--font-mono` roles all
+resolve to it. Reading text is 16px and nothing on the site scale goes below 14px. Values made only of a
+signed number, percentage, or currency amount are marked `data-bare-figure` so they read left to right
+inside Arabic copy.
 
 ## Theme architecture
 

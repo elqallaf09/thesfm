@@ -42,7 +42,7 @@
 .heroGrid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: clamp(32px, 5vw, 80px); padding-block: 84px 88px; }
 .heroCopy { min-width: 0; }
 .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--primary); font-size: var(--fs-label, 13px); font-weight: 600;line-height:var(--lh-label, 20px); }
-.heroCopy h1 { margin-block: 24px; max-width: 660px; color: var(--foreground); font-size: var(--fs-page, 28px); font-weight: 700; line-height: var(--lh-page, 38px); letter-spacing: -.025em; text-wrap: balance;font-family:var(--font-heading); }
+.heroCopy h1 { margin-block: 24px; max-width: 660px; color: var(--foreground); font-size: var(--fs-page, 28px); font-weight: 700; line-height: var(--lh-page, 38px); letter-spacing: 0; text-wrap: balance;font-family:var(--font-heading); }
 .page[dir="rtl"] .heroCopy h1 { letter-spacing: 0; }
 .heroCopy > p { max-width: 550px; color: var(--foreground-secondary); font-size: var(--fs-body, 15px); line-height: var(--lh-body, 24px); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block-start: 32px; }

@@ -2894,7 +2894,7 @@ export function BankNewsPage() {
 
         .leadVisual span {
           font-weight: 600;
-          letter-spacing: 0.08em;
+          letter-spacing: 0;
         }
 
         .leadStoryBody {

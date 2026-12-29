@@ -140,7 +140,7 @@ describe('Phase 3.1 global-controls contract', () => {
 });
 
 describe('Phase 3.1 typography and direction contract', () => {
-  it('uses IBM Plex Sans Arabic for UI, Cairo for headings, and IBM Plex Mono for data', () => {
+  it('uses IBM Plex Sans Arabic for text, headings, and data', () => {
     const layout = read('src/app/layout.tsx');
     const tokens = read('src/styles/tokens.css');
     const globals = read('src/app/globals.css');
@@ -148,11 +148,9 @@ describe('Phase 3.1 typography and direction contract', () => {
 
     expect(layout).toContain('IBM_Plex_Sans_Arabic');
     expect(layout).toContain("subsets: ['arabic', 'latin']");
-    expect(layout).toContain('IBM_Plex_Mono');
-    expect(layout).toContain('Cairo');
-    expect(layout).toContain("variable: '--font-heading'");
+    expect(layout).not.toMatch(/\b(?:Cairo|IBM_Plex_Mono)\b/);
     expect(tokens).toContain('--font-ui: var(--font-body');
-    expect(tokens).toContain('--font-data: var(--font-mono');
+    for (const role of ['heading', 'data', 'mono']) expect(tokens).toContain(`--font-${role}: var(--font-ui);`);
     expect(globals).toContain('body :is(');
     expect(globals).toContain('[data-financial-value]');
     expect(globals).toContain('[data-market-value]');
@@ -165,12 +163,12 @@ describe('Phase 3.1 typography and direction contract', () => {
   it('enforces readable shared typography floors and the supported weight ceiling', () => {
     const tokens = read('src/styles/tokens.css');
 
-    expect(fontSizeToPixels(tokenValue(tokens, 'type-body-size'))).toBe(15);
-    expect(fontSizeToPixels(tokenValue(tokens, 'type-body-small-size'))).toBe(14);
-    expect(fontSizeToPixels(tokenValue(tokens, 'type-caption-size'))).toBe(12);
-    expect(fontSizeToPixels(tokenValue(tokens, 'type-label-size'))).toBe(13);
-    expect(fontSizeToPixels(tokenValue(tokens, 'type-button-size'))).toBe(13);
-    expect(fontSizeToPixels(tokenValue(tokens, 'type-navigation-size'))).toBe(14);
+    expect(fontSizeToPixels(tokenValue(tokens, 'type-body-size'))).toBe(16);
+    expect(fontSizeToPixels(tokenValue(tokens, 'type-body-small-size'))).toBe(15);
+    expect(fontSizeToPixels(tokenValue(tokens, 'type-caption-size'))).toBe(14);
+    expect(fontSizeToPixels(tokenValue(tokens, 'type-label-size'))).toBe(14);
+    expect(fontSizeToPixels(tokenValue(tokens, 'type-button-size'))).toBe(14);
+    expect(fontSizeToPixels(tokenValue(tokens, 'type-navigation-size'))).toBe(15);
     expect(tokenValue(tokens, 'type-navigation-weight')).toBe('500');
     expect(tokenValue(tokens, 'type-navigation-active-weight')).toBe('600');
     expect(tokenValue(tokens, 'control-h')).toBe('44px');

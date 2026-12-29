@@ -547,6 +547,6 @@
   }
 
   .sfm-global-brand strong {
-    font-size: 13px;
+    font-size: var(--fs-caption);
   }
 }

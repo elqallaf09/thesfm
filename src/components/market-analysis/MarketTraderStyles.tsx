@@ -123,7 +123,7 @@ export function MarketTraderStyles() {
         font-size: var(--fs-label, 13px);
         font-weight: 700;
         line-height: var(--lh-label, 20px);
-        letter-spacing: .02em;
+        letter-spacing: 0;
         overflow-wrap: anywhere}
 
       .technical-dashboard .technical-search {
@@ -656,7 +656,7 @@ export function MarketTraderStyles() {
 
       .technical-dashboard .technical-symbol-main {
         font-weight: 700 !important;
-        letter-spacing: .01em}
+        letter-spacing: 0}
 
       .technical-dashboard .technical-no-results {
         width: 100%;

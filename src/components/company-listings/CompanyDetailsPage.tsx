@@ -1336,7 +1336,7 @@ export function CompanyDetailsPage({ id }: { id: string }) {
             color: var(--accent);
             font-size: var(--fs-caption, 12px);
             font-weight: 600;
-            letter-spacing: 0.01em;line-height:var(--lh-caption, 18px);
+            letter-spacing: 0;line-height:var(--lh-caption, 18px);
           }
 
           :global(.section-head h2) {

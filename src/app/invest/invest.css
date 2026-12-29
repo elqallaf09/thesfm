@@ -1000,7 +1000,7 @@
   font-family: var(--font-data);
   font-size: var(--fs-caption);line-height:var(--lh-caption);
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
 }
 
 .invest-platform-logo:not([data-fallback="true"]) .invest-platform-monogram {

@@ -6,10 +6,10 @@
 .sa-identity p, .sa-thesis p { overflow-wrap: anywhere; line-height: 1.8; }
 .sa-price { display: grid; gap: 8px; justify-items: end; }
 .sa-price > strong { font-size: clamp(22px, 3vw, 34px); }
-.sa-source { padding: 12px 0; margin: 12px 0; border-block: 1px solid var(--border); font-size: 12px; }
+.sa-source { padding: 12px 0; margin: 12px 0; border-block: 1px solid var(--border); font-size: var(--fs-caption); }
 .sa-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; }
 .sa-metrics > div, .sa-lenses > article { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-card); min-width: 0; }
-.sa-metric dt { font-size: 12px; opacity: .8; }
+.sa-metric dt { font-size: var(--fs-caption); opacity: .8; }
 .sa-metric dd { margin: 6px 0 12px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .sa-lenses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .sa-lenses h3, .sa-thesis h3 { margin: 0 0 12px; font-size: 16px; }
@@ -18,7 +18,7 @@
 .sa-coverage > div { flex: 1 1 280px; }
 .sa-coverage p { line-height: 1.7; margin-block: 8px; }
 .sa-coverage dl { display: flex; gap: 24px; flex-wrap: wrap; margin: 0; }
-.sa-coverage dt { font-size: 12px; }
+.sa-coverage dt { font-size: var(--fs-caption); }
 .sa-coverage dd { margin: 5px 0; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .trader-command-deck .command-deck-layout { align-items: start; }
 .trader-command-deck .command-deck-card { min-height: 0; }

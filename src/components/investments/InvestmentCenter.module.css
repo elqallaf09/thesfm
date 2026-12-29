@@ -3,7 +3,7 @@
 .content { display: grid; gap: 1.25rem; min-width: 0; padding-block: .5rem 2rem; }
 .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; min-width: 0; }
 .header > div:first-child { min-width: 0; max-width: 48rem; }
-.eyebrow, .sectionHead p { margin: 0 0 .3rem; color: var(--primary); font-size: var(--fs-small, 14px); font-weight: 700; letter-spacing: .04em; text-transform: uppercase;line-height:var(--lh-small, 22px); }
+.eyebrow, .sectionHead p { margin: 0 0 .3rem; color: var(--primary); font-size: var(--fs-small, 14px); font-weight: 700; letter-spacing: 0; text-transform: uppercase;line-height:var(--lh-small, 22px); }
 .header h1 { margin: 0; color: var(--foreground); font-size: var(--fs-page, 28px); line-height: var(--lh-page, 38px);font-weight:700;font-family:var(--font-heading); }
 .header p:not(.eyebrow) { margin: .6rem 0 0; color: var(--foreground-secondary); line-height: var(--lh-body, 24px);font-size:var(--fs-body, 15px); }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .65rem; }
@@ -64,7 +64,7 @@
 .intelligenceLaunch { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .85rem; align-items: center; min-width: 0; border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border)); border-radius: var(--radius-card); background: color-mix(in srgb, var(--primary-soft) 38%, var(--surface)); padding: 1rem; box-shadow: var(--shadow-xs); }
 .intelligenceIcon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--primary); color: var(--primary-foreground); }
 .intelligenceLaunch > div { min-width: 0; }
-.intelligenceLaunch p { margin: 0 0 .25rem; color: var(--primary); font-size: var(--fs-small, 14px); font-weight: 700; letter-spacing: .03em;line-height:var(--lh-small, 22px); }
+.intelligenceLaunch p { margin: 0 0 .25rem; color: var(--primary); font-size: var(--fs-small, 14px); font-weight: 700; letter-spacing: 0;line-height:var(--lh-small, 22px); }
 .intelligenceLaunch h2 { margin: 0; color: var(--foreground); font-size: var(--fs-section, 20px);line-height:var(--lh-section, 30px);font-weight:700;font-family:var(--font-heading); }
 .intelligenceLaunch > div > span { display: block; margin-top: .35rem; color: var(--foreground-secondary); font-size: var(--fs-label, 13px); line-height: var(--lh-label, 20px); }
 @media (max-width: 720px) { .intelligenceLaunch { grid-template-columns: auto minmax(0, 1fr); } .intelligenceLaunch > a { grid-column: 1 / -1; width: 100%; } }

@@ -859,7 +859,7 @@ export default function SiteMapPage() {
 
         .site-map-routes strong {
           color: var(--foreground);
-          font-size: 0.94rem;
+          font-size: var(--fs-small);
           font-weight: 600;
         }
 

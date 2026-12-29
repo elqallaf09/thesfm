@@ -141,7 +141,7 @@
   border-top: 4px solid var(--accent);
 }
 .introIcon { width: 48px; height: 48px; display: grid; place-items: center; color: var(--primary-foreground); border-radius: var(--radius-control); background: var(--primary); }
-.eyebrow { display: block; color: var(--primary-hover); font-size: var(--fs-label, 13px); font-weight: 600; letter-spacing: .02em;line-height:var(--lh-label, 20px); }
+.eyebrow { display: block; color: var(--primary-hover); font-size: var(--fs-label, 13px); font-weight: 600; letter-spacing: 0;line-height:var(--lh-label, 20px); }
 .introCard h1 { margin: 4px 0 0; color: var(--foreground); font-size: var(--fs-page, 28px); line-height: var(--lh-page, 38px); font-weight: 700;font-family:var(--font-heading); }
 .introCard > div:nth-child(2) > p { max-width: 780px; margin: 8px 0 0; color: var(--foreground-secondary); font-size: var(--fs-small, 14px); font-weight: 400;line-height:var(--lh-small, 22px); }
 .introFeatures { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

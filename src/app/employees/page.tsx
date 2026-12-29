@@ -624,7 +624,7 @@ export default function EmployeesPage() {
 const employeeStyles = `
   .business-ops-page{min-height:100vh;background:var(--background);color:var(--foreground)}
   .business-records-content{display:grid;gap:18px}
-  .business-back-link{width:max-content;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:9px;border:1px solid var(--border);background:var(--primary-soft);color:var(--primary);border-radius:var(--radius-card);padding:0 16px;text-decoration:none;font-size:.92rem;font-weight:600;box-shadow:var(--shadow-xs);transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease,background .16s ease,color .16s ease}
+  .business-back-link{width:max-content;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:9px;border:1px solid var(--border);background:var(--primary-soft);color:var(--primary);border-radius:var(--radius-card);padding:0 16px;text-decoration:none;font-size:var(--fs-small);font-weight:600;box-shadow:var(--shadow-xs);transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease,background .16s ease,color .16s ease}
   .business-back-link svg{flex-shrink:0}
   [dir="rtl"] .business-back-link svg{transform:scaleX(-1)}
   .business-back-link:hover,.business-back-link:focus-visible{transform:translateY(-1px);border-color:var(--primary);background:var(--surface-hover);color:var(--primary-hover);box-shadow:var(--shadow-sm);outline:2px solid color-mix(in srgb,var(--focus-ring) 32%,transparent);outline-offset:2px}
@@ -642,7 +642,7 @@ const employeeStyles = `
   .business-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
   .business-stat-grid article,.business-form-card,.business-table-card,.employee-card{border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-panel);box-shadow:var(--shadow-card)}
   .business-stat-grid article{padding:16px;min-width:0}
-  .business-stat-grid span{display:block;color:var(--foreground-muted);font-size:.88rem;font-weight:500}
+  .business-stat-grid span{display:block;color:var(--foreground-muted);font-size:var(--fs-small);font-weight:500}
   .business-stat-grid strong{display:block;margin-top:8px;color:var(--foreground);font-family:var(--font-mono);font-size:var(--fs-kpi);font-weight:600;line-height:var(--lh-kpi);overflow-wrap:anywhere}
   .business-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,210px) minmax(160px,210px) auto;gap:12px;align-items:center}
   .business-search{min-height:48px;border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-card);display:flex;align-items:center;gap:10px;padding:0 12px;color:var(--foreground-muted)}

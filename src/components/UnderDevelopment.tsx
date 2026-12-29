@@ -49,7 +49,7 @@ export function UnderDevelopment({ titleKey, descriptionKey, helperKey, statusKe
         .sfm-under-main{min-height:60vh;display:grid;place-items:center;padding:clamp(16px,3vw,28px)}
         .sfm-under-card{width:min(100%,470px);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);box-shadow:var(--shadow-card);padding:34px;text-align:center;position:relative;overflow:hidden}
         .sfm-under-icon{width:72px;height:72px;margin:0 auto 18px;border-radius:var(--radius-panel);background:var(--surface-muted);color:var(--foreground-muted);display:grid;place-items:center;border:1px solid var(--border);position:relative;z-index:1}
-        .sfm-under-kicker{margin:0 0 8px;color:var(--foreground-muted);font-size:var(--fs-caption, 12px);font-weight:500;letter-spacing:.04em;text-transform:uppercase;position:relative;z-index:1;line-height:var(--lh-caption, 18px);}
+        .sfm-under-kicker{margin:0 0 8px;color:var(--foreground-muted);font-size:var(--fs-caption, 12px);font-weight:500;letter-spacing:0;text-transform:uppercase;position:relative;z-index:1;line-height:var(--lh-caption, 18px);}
         .sfm-under-card h1{margin:0;color:var(--foreground);font-size:var(--fs-page, 28px);font-weight:700;line-height:var(--lh-page, 38px);position:relative;z-index:1;font-family:var(--font-heading);}
         .sfm-under-message{margin:12px 0 0;color:var(--foreground-secondary);font-size:var(--fs-small, 14px);font-weight:400;line-height:var(--lh-small, 22px);position:relative;z-index:1}
         .sfm-under-description{margin:8px auto 0;color:var(--foreground-muted);font-size:var(--fs-small, 14px);line-height:var(--lh-small, 22px);max-width:360px;position:relative;z-index:1}

@@ -194,7 +194,7 @@ export function EbookReaderClient({ initialSlug }: { initialSlug: string }) {
           gap: 8px;
           color: var(--accent);
           font-weight: 600;
-          font-size: 13px;
+          font-size: var(--fs-caption);
         }
 
         .ebook-reader-title h1,
@@ -224,7 +224,7 @@ export function EbookReaderClient({ initialSlug }: { initialSlug: string }) {
           border-radius: var(--radius-control);
           padding: 0 15px;
           text-decoration: none;
-          font: 600 13px/1.5 var(--font-ui);
+          font: 600 var(--fs-caption)/1.5 var(--font-ui);
           white-space: nowrap;
         }
 
@@ -357,7 +357,7 @@ export function EbookReaderClient({ initialSlug }: { initialSlug: string }) {
 
         .ebook-reader-related-card span {
           font-weight: 600;
-          font-size: 13px;
+          font-size: var(--fs-caption);
         }
 
         @media (prefers-reduced-motion: reduce) {
