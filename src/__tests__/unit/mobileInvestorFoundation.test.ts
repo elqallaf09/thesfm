@@ -24,14 +24,15 @@ describe('THE SFM Investor iOS foundation', () => {
     const android = read('apps/native-shared/android/src/main/java/com/thesfm/mobile/MobileActivity.kt');
 
     expect(app).toContain('@main');
-    expect(app).toContain('.rightToLeft');
+    expect(app).toContain('SessionGate');
+    expect(read('ios-native/TheSFM/Core/Auth/SessionGate.swift')).toContain('language == "ar" ? .rightToLeft : .leftToRight');
     expect(directory).toContain('api/markets');
     expect(directory).not.toContain('service_role');
     expect(view).toContain('NavigationStack');
     expect(view).toContain('List');
     expect(view).toContain('.searchable');
     expect(directory).toContain('limit", value: "60"');
-    expect(view).toContain('Picker("فئة الأصل"');
+    expect(view).toContain('Picker(sfmText("فئة الأصل", "Asset class", "Classe d’actifs")');
     expect(expo).toContain('ابحث بالاسم أو الرمز');
     expect(expo).toContain('selected={category === id}');
     expect(android).toContain('OutlinedTextField');

@@ -44,14 +44,14 @@ struct InvestorDashboardView: View {
         NavigationStack {
             List {
                 Section {
-                    VStack(alignment: .trailing, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 10) {
                         Label("THE SFM Investor", systemImage: "chart.line.uptrend.xyaxis")
                             .font(.title2.weight(.bold))
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                        Text("دليل أسواق أصلي للمستثمر. الأسعار والتحليلات ليست توصية استثمارية.")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(sfmText("دليل أسواق أصلي للمستثمر. الأسعار والتحليلات ليست توصية استثمارية.", "Market directory. Prices and analysis are for information only.", "Annuaire des marchés. Les cours et analyses sont fournis à titre informatif."))
                             .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.trailing)
-                            .frame(maxWidth: .infinity, alignment: .trailing)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .padding(.vertical, 8)
                 }
@@ -68,24 +68,24 @@ struct InvestorDashboardView: View {
 
                 if selectedFeed == .markets {
                 if directory.isLoading {
-                    HStack { Spacer(); ProgressView("جارٍ تحديث الأسواق…"); Spacer() }
+                    HStack { Spacer(); ProgressView(sfmText("جارٍ تحديث الأسواق…", "Updating markets…", "Actualisation des marchés…")); Spacer() }
                 } else if let errorMessage = directory.errorMessage {
-                    ContentUnavailableView("تعذر تحميل الأسواق", systemImage: "wifi.exclamationmark", description: Text(errorMessage))
+                    ContentUnavailableView(sfmText("تعذر تحميل الأسواق", "Could not load markets", "Impossible de charger les marchés"), systemImage: "wifi.exclamationmark", description: Text(errorMessage))
                 } else if filteredInstruments.isEmpty {
                     ContentUnavailableView(
-                        searchText.isEmpty ? "لا توجد أدوات متاحة" : "لا توجد أداة تطابق بحثك",
+                        searchText.isEmpty ? sfmText("لا توجد أدوات متاحة", "No instruments available", "Aucun instrument disponible") : sfmText("لا توجد أداة تطابق بحثك", "No matching instruments", "Aucun instrument correspondant"),
                         systemImage: "chart.bar.xaxis"
                     )
                 } else {
-                    Section("تصفية الدليل") {
-                        Picker("فئة الأصل", selection: $assetType) {
-                            Text("الكل").tag("all")
+                    Section(sfmText("تصفية الدليل", "Filter directory", "Filtrer la liste")) {
+                        Picker(sfmText("فئة الأصل", "Asset class", "Classe d’actifs"), selection: $assetType) {
+                            Text(sfmText("الكل", "All", "Tout")).tag("all")
                             ForEach(assetTypes, id: \.self) { type in
                                 Text(type).tag(type)
                             }
                         }
                     }
-                    Section("أدوات الأسواق (\(filteredInstruments.count))") {
+                    Section(tr("أدوات الأسواق", "Market instruments", "Instruments") + " (\(filteredInstruments.count))") {
                         ForEach(filteredInstruments) { instrument in
                             NavigationLink {
                                 InvestorMarketAnalysisView(instrument: instrument, language: language)
@@ -94,9 +94,9 @@ struct InvestorDashboardView: View {
                                 Image(systemName: "chart.line.uptrend.xyaxis")
                                     .foregroundStyle(.tint)
                                     .accessibilityHidden(true)
-                                VStack(alignment: .trailing, spacing: 3) {
+                                VStack(alignment: .leading, spacing: 3) {
                                     Text(instrument.title).font(.headline)
-                                    Text([instrument.marketName ?? "سوق عالمي", instrument.sector, instrument.shariahStatus]
+                                    Text([instrument.marketName ?? sfmText("سوق عالمي", "Global market", "Marché mondial"), instrument.sector, instrument.shariahStatus]
                                         .compactMap { $0 }
                                         .joined(separator: " · "))
                                         .font(.subheadline)
@@ -130,8 +130,8 @@ struct InvestorDashboardView: View {
                     )
                 }
             }
-            .navigationTitle("الأسواق")
-            .searchable(text: $searchText, prompt: "ابحث بالاسم أو الرمز")
+            .navigationTitle(tr("الأسواق", "Markets", "Marchés"))
+            .searchable(text: $searchText, prompt: sfmText("ابحث بالاسم أو الرمز", "Search by name or symbol", "Rechercher par nom ou symbole"))
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(tr("تحديث", "Refresh", "Actualiser"), systemImage: "arrow.clockwise") { Task { await refresh() } }
@@ -187,7 +187,7 @@ private struct InvestorMarketAnalysisView: View {
                     }
                     .frame(height: 142)
                     if let low, let high {
-                        LabeledContent(tr("المدى المسجل", "Recorded range", "Plage enregistrée"), value: "\(low.formatted(.number)) — \(high.formatted(.number))")
+                        LabeledContent(tr("المدى المسجل", "Recorded range", "Plage enregistrée"), value: "\(MoneyFormatter.number(low, language: language, digits: 0...10)) — \(MoneyFormatter.number(high, language: language, digits: 0...10))")
                     }
                     LabeledContent(tr("المشاهدات", "Observations", "Observations"), value: "\(analysis.pointCount)")
                     metadata([analysis.historySource, analysis.historyGeneratedAt])

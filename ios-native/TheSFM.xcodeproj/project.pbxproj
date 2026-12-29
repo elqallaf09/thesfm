@@ -40,6 +40,14 @@
 		1E0001050000000000000005 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000040000000000000004 /* APIClient.swift */; };
 		1F0001010000000000000001 /* MobileTeamsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F0000010000000000000001 /* MobileTeamsView.swift */; };
 		1F0001020000000000000002 /* MobileDecisionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F0000020000000000000002 /* MobileDecisionsView.swift */; };
+		9A0001110000000000000011 /* SessionGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A0000010000000000000001 /* SessionGate.swift */; };
+		9A0001120000000000000012 /* SessionGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A0000010000000000000001 /* SessionGate.swift */; };
+		9A0001130000000000000013 /* SessionGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A0000010000000000000001 /* SessionGate.swift */; };
+		9A0001210000000000000021 /* ProtectionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A0000020000000000000002 /* ProtectionState.swift */; };
+		9A0001220000000000000022 /* ProtectionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A0000020000000000000002 /* ProtectionState.swift */; };
+		9A0001230000000000000023 /* ProtectionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A0000020000000000000002 /* ProtectionState.swift */; };
+		9A0001320000000000000032 /* MoneyFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000070000000000000007 /* MoneyFormatter.swift */; };
+		9A0001330000000000000033 /* MoneyFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000070000000000000007 /* MoneyFormatter.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -68,6 +76,8 @@
 		1E0000010000000000000001 /* MobileRecordsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileRecordsView.swift; sourceTree = "<group>"; };
 		1F0000010000000000000001 /* MobileTeamsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileTeamsView.swift; sourceTree = "<group>"; };
 		1F0000020000000000000002 /* MobileDecisionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileDecisionsView.swift; sourceTree = "<group>"; };
+		9A0000010000000000000001 /* SessionGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionGate.swift; sourceTree = "<group>"; };
+		9A0000020000000000000002 /* ProtectionState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtectionState.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -175,6 +185,8 @@
 			isa = PBXGroup;
 			children = (
 				1A0000030000000000000003 /* AuthSessionStore.swift */,
+				9A0000020000000000000002 /* ProtectionState.swift */,
+				9A0000010000000000000001 /* SessionGate.swift */,
 			);
 			path = Auth;
 			sourceTree = "<group>";
@@ -423,6 +435,8 @@
 				1A0001080000000000000008 /* LoginView.swift in Sources */,
 				1A0001090000000000000009 /* DashboardView.swift in Sources */,
 				1E0001010000000000000001 /* MobileRecordsView.swift in Sources */,
+				9A0001210000000000000021 /* ProtectionState.swift in Sources */,
+				9A0001110000000000000011 /* SessionGate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -438,6 +452,9 @@
 				1E0001050000000000000005 /* APIClient.swift in Sources */,
 				1E0001040000000000000004 /* AuthSessionStore.swift in Sources */,
 				1E0001020000000000000002 /* MobileRecordsView.swift in Sources */,
+				9A0001320000000000000032 /* MoneyFormatter.swift in Sources */,
+				9A0001220000000000000022 /* ProtectionState.swift in Sources */,
+				9A0001120000000000000012 /* SessionGate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -451,6 +468,9 @@
 				1C0001040000000000000004 /* APIClient.swift in Sources */,
 				1C0001050000000000000005 /* SupabaseConfig.swift in Sources */,
 				1E0001030000000000000003 /* MobileRecordsView.swift in Sources */,
+				9A0001330000000000000033 /* MoneyFormatter.swift in Sources */,
+				9A0001230000000000000023 /* ProtectionState.swift in Sources */,
+				9A0001130000000000000013 /* SessionGate.swift in Sources */,
 				1F0001010000000000000001 /* MobileTeamsView.swift in Sources */,
 				1F0001020000000000000002 /* MobileDecisionsView.swift in Sources */,
 			);
@@ -594,11 +614,12 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Finance";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Finance Face ID لحماية ملخصك المالي.";
-				INFOPLIST_KEY_SFM_API_BASE_URL = "https://www.the-sfm.com";
-				INFOPLIST_KEY_SFM_SUPABASE_ANON_KEY = "";
-				INFOPLIST_KEY_SFM_SUPABASE_URL = "";
+				SFM_API_BASE_URL = "https://www.the-sfm.com";
+				SFM_SUPABASE_ANON_KEY = "";
+				SFM_SUPABASE_URL = "";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -632,11 +653,12 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Finance";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Finance Face ID لحماية ملخصك المالي.";
-				INFOPLIST_KEY_SFM_API_BASE_URL = "https://www.the-sfm.com";
-				INFOPLIST_KEY_SFM_SUPABASE_ANON_KEY = "";
-				INFOPLIST_KEY_SFM_SUPABASE_URL = "";
+				SFM_API_BASE_URL = "https://www.the-sfm.com";
+				SFM_SUPABASE_ANON_KEY = "";
+				SFM_SUPABASE_URL = "";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -668,8 +690,10 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Investor";
-				INFOPLIST_KEY_SFM_API_BASE_URL = "https://www.the-sfm.com";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Investor بصمة الوجه لحماية بيانات حسابك.";
+				SFM_API_BASE_URL = "https://www.the-sfm.com";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -682,8 +706,8 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				INFOPLIST_KEY_SFM_SUPABASE_URL = "";
-				INFOPLIST_KEY_SFM_SUPABASE_ANON_KEY = "";
+				SFM_SUPABASE_URL = "";
+				SFM_SUPABASE_ANON_KEY = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.investor;
 				PRODUCT_NAME = "THE SFM Investor";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -703,8 +727,10 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Investor";
-				INFOPLIST_KEY_SFM_API_BASE_URL = "https://www.the-sfm.com";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Investor بصمة الوجه لحماية بيانات حسابك.";
+				SFM_API_BASE_URL = "https://www.the-sfm.com";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -717,8 +743,8 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				INFOPLIST_KEY_SFM_SUPABASE_URL = "";
-				INFOPLIST_KEY_SFM_SUPABASE_ANON_KEY = "";
+				SFM_SUPABASE_URL = "";
+				SFM_SUPABASE_ANON_KEY = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.investor;
 				PRODUCT_NAME = "THE SFM Investor";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -738,10 +764,12 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Business";
-				INFOPLIST_KEY_SFM_API_BASE_URL = "https://www.the-sfm.com";
-				INFOPLIST_KEY_SFM_SUPABASE_ANON_KEY = "";
-				INFOPLIST_KEY_SFM_SUPABASE_URL = "";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Business بصمة الوجه لحماية بيانات حسابك.";
+				SFM_API_BASE_URL = "https://www.the-sfm.com";
+				SFM_SUPABASE_ANON_KEY = "";
+				SFM_SUPABASE_URL = "";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -770,10 +798,12 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Business";
-				INFOPLIST_KEY_SFM_API_BASE_URL = "https://www.the-sfm.com";
-				INFOPLIST_KEY_SFM_SUPABASE_ANON_KEY = "";
-				INFOPLIST_KEY_SFM_SUPABASE_URL = "";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Business بصمة الوجه لحماية بيانات حسابك.";
+				SFM_API_BASE_URL = "https://www.the-sfm.com";
+				SFM_SUPABASE_ANON_KEY = "";
+				SFM_SUPABASE_URL = "";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

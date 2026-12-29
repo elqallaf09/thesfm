@@ -13,6 +13,16 @@ struct MobileDecisionsView: View {
     @EnvironmentObject private var auth: AuthSessionStore
     @AppStorage("sfm-language") private var language = "ar"
     @State private var page: MobileDecisionPage?
+    @State private var requestID = UUID()
+    private var estimatedCost: Double? { MoneyFormatter.parse(cost, language: language) }
+    private var impact: Double? {
+        monthlyImpact.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0 : MoneyFormatter.parse(monthlyImpact, language: language)
+    }
+    private var benefitText: String? {
+        guard !benefit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return "" }
+        guard let value = MoneyFormatter.parse(benefit, language: language) else { return nil }
+        return String(value)
+    }
     @State private var title = ""; @State private var type = "purchase"; @State private var cost = ""; @State private var monthlyImpact = ""; @State private var benefit = ""; @State private var risk = "medium"; @State private var targetDate = ""; @State private var notes = ""
     @State private var currency = "KWD"; @State private var analysis: MobileDecisionAnalysis?; @State private var selectedID = ""; @State private var deleteCandidate: MobileDecision?; @State private var loading = false; @State private var failed = false
 
@@ -37,8 +47,11 @@ struct MobileDecisionsView: View {
                 Picker(tr("مستوى المخاطر", "Risk level", "Niveau de risque"), selection: $risk) { Text(tr("منخفض", "Low", "Faible")).tag("low"); Text(tr("متوسط", "Medium", "Moyen")).tag("medium"); Text(tr("مرتفع", "High", "Élevé")).tag("high") }
                 TextField(tr("التاريخ المستهدف YYYY-MM-DD", "Target date YYYY-MM-DD", "Date cible AAAA-MM-JJ"), text: $targetDate).textInputAutocapitalization(.never)
                 TextField(tr("ملاحظات", "Notes", "Notes"), text: $notes, axis: .vertical)
+                if (!cost.isEmpty && estimatedCost == nil) || impact == nil || benefitText == nil {
+                    Text(tr("تحقق من الأرقام والفاصل العشري.", "Check the numbers and decimal separator.", "Vérifiez les nombres et le séparateur décimal.")).foregroundStyle(.red)
+                }
                 Text(tr("عملة الحساب: ", "Account currency: ", "Devise du compte : ") + currency).font(.footnote).foregroundStyle(.secondary)
-                Button(tr("حلل واحفظ", "Analyze and save", "Analyser et enregistrer")) { Task { await save() } }.disabled(disabled || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || Double(cost) == nil || (Double(cost) ?? 0) <= 0)
+                Button(tr("حلل واحفظ", "Analyze and save", "Analyser et enregistrer")) { Task { await save() } }.disabled(disabled || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (estimatedCost ?? 0) <= 0 || impact == nil || benefitText == nil)
             } } else if page != nil { Section { Text(tr("لا تملك صلاحية تحرير قرارات الأعمال.", "You do not have permission to edit business decisions.", "Vous n’avez pas le droit de modifier les décisions professionnelles.")) } }
             Section(tr("نتيجة التحليل", "Analysis result", "Résultat de l'analyse")) { if let analysis {
                 Text(tr("المخاطر: ", "Risk: ", "Risque : ") + riskScore); Text(tr("الحالة: ", "Status: ", "Statut : ") + statusLabel); metric(tr("الصافي بعد القرار", "Net after decision", "Solde après décision"), analysis.netAfterDecision); metric(tr("المدخرات بعد القرار", "Savings after decision", "Épargne après décision"), analysis.savingsAfterDecision)
@@ -64,10 +77,20 @@ struct MobileDecisionsView: View {
                 }
             }
             if loading { Section { ProgressView() } }
-        }.navigationTitle(tr("القرارات", "Decisions", "Décisions")).task(id: auth.accessToken) { page = nil; analysis = nil; selectedID = ""; await load() }.refreshable { await load() }
+        }.navigationTitle(tr("القرارات", "Decisions", "Décisions")).task(id: auth.isDeviceLocked) {
+            if auth.isDeviceLocked {
+                requestID = UUID()
+                deleteCandidate = nil
+                page = nil
+                analysis = nil
+                selectedID = ""
+                loading = false
+            } else {
+                await load()
+            }
+        }.refreshable { if !loading { await load() } }
         .onChange(of: auth.isDeviceLocked) { _, locked in
             if locked { deleteCandidate = nil }
-            else if page == nil { Task { await load() } }
         }
         .confirmationDialog(
             tr("حذف القرار؟", "Delete decision?", "Supprimer la décision ?"),
@@ -124,8 +147,81 @@ struct MobileDecisionsView: View {
         }
         .buttonStyle(.plain)
     }
-    private func money(_ value: Double?, currency: String) -> String { guard let value else { return "-" }; return value.formatted(.currency(code: currency)) }
-    @MainActor private func load() async { guard !auth.isDeviceLocked, let token = await auth.validAccessToken() else { return }; loading = true; failed = false; defer { loading = false }; do { async let decisions: MobileDecisionPage = APIClient.authorized(accessToken: token).get("/api/mobile/business/decisions"); async let account: MobileDecisionAccount = APIClient.authorized(accessToken: token).get("/api/mobile/account"); let (nextPage, nextAccount) = try await (decisions, account); page = nextPage; currency = nextAccount.profile?.preferred_currency ?? nextAccount.profile?.default_currency ?? "KWD"; if let first = nextPage.decisions.first { selectedID = first.id; analysis = first.analysis } } catch { failed = true } }
-    @MainActor private func save() async { guard !auth.isDeviceLocked, let token = await auth.validAccessToken(), let estimatedCost = Double(cost), estimatedCost > 0, page?.canWrite == true else { return }; loading = true; failed = false; defer { loading = false }; do { let body = MobileDecisionInput(title: title.trimmingCharacters(in: .whitespacesAndNewlines), decisionType: type, estimatedCost: estimatedCost, monthlyImpact: max(0, Double(monthlyImpact) ?? 0), expectedBenefit: benefit, riskLevel: risk, targetDate: targetDate.isEmpty ? nil : targetDate, notes: notes, currency: currency, locale: language); let result: MobileDecisionSaved = try await APIClient.authorized(accessToken: token).send("/api/mobile/business/decisions", method: "POST", body: JSONEncoder().encode(body), as: MobileDecisionSaved.self); page?.decisions.removeAll { $0.id == result.decision.id }; page?.decisions.insert(result.decision, at: 0); selectedID = result.decision.id; analysis = result.analysis; title = ""; cost = ""; monthlyImpact = ""; benefit = ""; targetDate = ""; notes = "" } catch { failed = true } }
-    @MainActor private func remove(_ decision: MobileDecision) async { guard !auth.isDeviceLocked, let token = await auth.validAccessToken(), page?.canDelete == true else { return }; loading = true; failed = false; defer { loading = false }; do { let body = try JSONSerialization.data(withJSONObject: ["id": decision.id]); try await APIClient.authorized(accessToken: token).send("/api/mobile/business/decisions", method: "DELETE", body: body); page?.decisions.removeAll { $0.id == decision.id }; if selectedID == decision.id { selectedID = ""; analysis = nil } } catch { failed = true } }
+    private func money(_ value: Double?, currency: String) -> String {
+        guard let value, value.isFinite else { return "—" }
+        return MoneyFormatter.format(Decimal(value), currencyCode: currency, language: language)
+    }
+
+    @MainActor private func load() async {
+        guard !auth.isDeviceLocked, auth.isAuthenticated else { return }
+        let id = UUID()
+        requestID = id
+        page = nil
+        analysis = nil
+        selectedID = ""
+        loading = true
+        failed = false
+        defer { if id == requestID { loading = false } }
+        guard let token = await auth.validAccessToken(), id == requestID else {
+            if id == requestID && !auth.isDeviceLocked { failed = true }
+            return
+        }
+        do {
+            let client = APIClient.authorized(accessToken: token)
+            async let decisions: MobileDecisionPage = client.get("/api/mobile/business/decisions")
+            async let account: MobileDecisionAccount = client.get("/api/mobile/account")
+            let (nextPage, nextAccount) = try await (decisions, account)
+            guard token.isCurrent, id == requestID else { return }
+            page = nextPage
+            currency = nextAccount.profile?.preferred_currency ?? nextAccount.profile?.default_currency ?? "KWD"
+            if let first = nextPage.decisions.first { selectedID = first.id; analysis = first.analysis }
+        } catch {
+            if token.isCurrent && id == requestID { failed = true }
+        }
+    }
+
+    @MainActor private func save() async {
+        guard !disabled, page?.canWrite == true, let estimatedCost, estimatedCost > 0,
+              let impact, let benefitText else { return }
+        let id = requestID
+        loading = true
+        failed = false
+        defer { if id == requestID { loading = false } }
+        guard let token = await auth.validAccessToken(), id == requestID else { return }
+        do {
+            let body = MobileDecisionInput(title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+                decisionType: type, estimatedCost: estimatedCost, monthlyImpact: impact,
+                expectedBenefit: benefitText, riskLevel: risk,
+                targetDate: targetDate.isEmpty ? nil : MoneyFormatter.latinDigits(targetDate),
+                notes: notes, currency: currency, locale: language)
+            let result = try await APIClient.authorized(accessToken: token).send("/api/mobile/business/decisions",
+                method: "POST", body: JSONEncoder().encode(body), as: MobileDecisionSaved.self)
+            guard token.isCurrent, id == requestID else { return }
+            page?.decisions.removeAll { $0.id == result.decision.id }
+            page?.decisions.insert(result.decision, at: 0)
+            selectedID = result.decision.id
+            analysis = result.analysis
+            title = ""; cost = ""; monthlyImpact = ""; benefit = ""; targetDate = ""; notes = ""
+        } catch {
+            if token.isCurrent && id == requestID { failed = true }
+        }
+    }
+
+    @MainActor private func remove(_ decision: MobileDecision) async {
+        guard !disabled, page?.canDelete == true else { return }
+        let id = requestID
+        loading = true
+        failed = false
+        defer { if id == requestID { loading = false } }
+        guard let token = await auth.validAccessToken(), id == requestID else { return }
+        do {
+            let body = try JSONSerialization.data(withJSONObject: ["id": decision.id])
+            try await APIClient.authorized(accessToken: token).send("/api/mobile/business/decisions", method: "DELETE", body: body)
+            guard token.isCurrent, id == requestID else { return }
+            page?.decisions.removeAll { $0.id == decision.id }
+            if selectedID == decision.id { selectedID = ""; analysis = nil }
+        } catch {
+            if token.isCurrent && id == requestID { failed = true }
+        }
+    }
 }

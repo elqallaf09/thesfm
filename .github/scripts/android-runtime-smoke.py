@@ -19,8 +19,12 @@ def adb(*args):
 
 
 def visible(stage):
-    for _ in range(20):
+    deadline = time.monotonic() + 120
+    last_observation = 'no window dump'
+    while time.monotonic() < deadline:
         try:
+            # Never accept a previous orientation's stale hierarchy.
+            adb('shell', 'rm', '-f', '/sdcard/sfm-runtime.xml')
             adb('shell', 'uiautomator', 'dump', '/sdcard/sfm-runtime.xml')
             xml = adb('shell', 'cat', '/sdcard/sfm-runtime.xml')
             root = ET.fromstring(xml)
@@ -29,22 +33,34 @@ def visible(stage):
             bounds = [b for b in bounds if len(b) == 4]
             width = max((b[2] for b in bounds), default=0)
             height = max((b[3] for b in bounds), default=0)
+            labelled = any(n.attrib.get('text') or n.attrib.get('content-desc') for n in nodes)
+            last_observation = f'{width}x{height}, nodes={len(nodes)}, labelled={labelled}'
             if (stage == 'portrait' and width >= height) or (stage == 'landscape' and width <= height):
                 time.sleep(1)
                 continue
-            if nodes and any(n.attrib.get('text') or n.attrib.get('content-desc') for n in nodes):
+            if nodes and labelled:
                 (output / f'{stage}.xml').write_text(xml)
                 return
-        except (subprocess.SubprocessError, ET.ParseError):
-            pass
+        except (subprocess.SubprocessError, ET.ParseError) as error:
+            last_observation = type(error).__name__
         time.sleep(1)
-    raise AssertionError(f'No accessible application content: {stage}')
+    report['failure'] = {'stage': stage, 'observation': last_observation}
+    raise AssertionError(f'No accessible application content: {stage} ({last_observation})')
 
 
 report = {'product': product, 'package': package, 'signer': 'DEBUG TEST CERTIFICATE ONLY',
           'physical_device': False, 'authenticated_flows': 'NOT_TESTED', 'checks': []}
 try:
     apk = 'apps/expo-go/android/app/build/outputs/apk/release/app-release.apk'
+    # CI creates a disposable, anonymous emulator. Wait for the launcher before testing.
+    adb('wait-for-device')
+    boot_deadline = time.monotonic() + 90
+    while adb('shell', 'getprop', 'sys.boot_completed').strip() != '1':
+        if time.monotonic() >= boot_deadline:
+            raise AssertionError('Android boot did not complete')
+        time.sleep(1)
+    adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')
+    adb('shell', 'wm', 'dismiss-keyguard')
     adb('install', '-r', apk)
     adb('logcat', '-c')
     adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0')

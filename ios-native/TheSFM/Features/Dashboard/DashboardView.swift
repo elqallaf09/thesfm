@@ -21,19 +21,19 @@ struct DashboardView: View {
                     signOut: authSession.signOut
                 )
             }
-            .tabItem { Label("الرئيسية", systemImage: "house.fill") }
+            .tabItem { Label(sfmText("الرئيسية", "Home", "Accueil"), systemImage: "house.fill") }
             .tag(MainTab.home)
 
             MobileRecordsView(product: "finance")
-                .tabItem { Label("أموالي", systemImage: "wallet.pass") }
+                .tabItem { Label(sfmText("أموالي", "My finances", "Mes finances"), systemImage: "wallet.pass") }
                 .tag(MainTab.expenses)
 
             MobileReportsView(product: "finance")
-                .tabItem { Label("Reports", systemImage: "chart.bar.doc.horizontal") }
+                .tabItem { Label(sfmText("التقارير", "Reports", "Rapports"), systemImage: "chart.bar.doc.horizontal") }
                 .tag(MainTab.reports)
 
             MobileFinancialCalculatorsView()
-                .tabItem { Label("Calculators", systemImage: "function") }
+                .tabItem { Label(sfmText("الحاسبات", "Calculators", "Calculatrices"), systemImage: "function") }
                 .tag(MainTab.investments)
         }
         .tint(AppTheme.Colors.accent)
@@ -44,8 +44,10 @@ struct DashboardView: View {
     }
 
     private func loadSummary() async {
-        guard let token = authSession.accessToken else {
+        guard let token = await authSession.validAccessToken() else {
+            guard !Task.isCancelled else { return }
             summary = nil
+            summaryError = sfmText("تعذر التحقق من الجلسة. أعد المحاولة.", "Session check failed. Try again.", "Échec de la vérification de session. Réessayez.")
             isSummaryLoading = false
             return
         }
@@ -57,14 +59,16 @@ struct DashboardView: View {
         do {
             let response: MobileFinanceSummaryResponse = try await APIClient.authorized(accessToken: token)
                 .get("/api/mobile/finance/summary")
+            guard token.isCurrent else { return }
             guard response.ok, let receivedSummary = response.summary else {
-                summaryError = "تعذر تحميل ملخصك المالي الآن."
+                summaryError = sfmText("تعذر تحميل ملخصك المالي الآن.", "Could not load your financial summary.", "Impossible de charger votre bilan financier.")
                 return
             }
             summary = receivedSummary
             lastSummaryUpdatedAt = .now
         } catch {
-            summaryError = "تعذر الاتصال ببياناتك المالية. تحقق من الشبكة ثم أعد المحاولة."
+            guard token.isCurrent else { return }
+            summaryError = sfmText("تعذر الاتصال ببياناتك المالية. تحقق من الشبكة ثم أعد المحاولة.", "Check your connection and try loading your finances again.", "Vérifiez votre connexion et réessayez de charger vos finances.")
         }
     }
 }
@@ -79,6 +83,7 @@ private enum MainTab: Hashable {
 }
 
 private struct HomeDashboardScreen: View {
+    @AppStorage("sfm-language") private var language = "ar"
     let summary: MobileFinanceSummary?
     let isLoading: Bool
     let errorMessage: String?
@@ -90,47 +95,47 @@ private struct HomeDashboardScreen: View {
         ScrollView {
             VStack(spacing: 18) {
                 SFMHeroSection(
-                    title: "الصفحة الرئيسية",
-                    subtitle: "نظرة تنفيذية على أموالك والتزاماتك من بيانات THE SFM.",
+                    title: sfmText("الصفحة الرئيسية", "Home", "Accueil"),
+                    subtitle: sfmText("نظرة تنفيذية على أموالك والتزاماتك من بيانات THE SFM.", "An overview of your finances and obligations in THE SFM.", "Vos finances et vos engagements dans THE SFM."),
                     systemImage: "sparkles"
                 )
 
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
-                    SFMMetricTile(title: "المركز المالي", value: money(summary?.trackedPosition), symbol: "banknote")
-                    SFMMetricTile(title: "الدخل الشهري", value: money(summary?.monthlyIncome), symbol: "arrow.down.left.circle")
-                    SFMMetricTile(title: "المصروفات الشهرية", value: money(summary?.monthlyExpenses), symbol: "arrow.up.right.circle")
-                    SFMMetricTile(title: "صافي الشهر", value: money(summary?.monthlyNet), symbol: "chart.line.uptrend.xyaxis")
-                    SFMMetricTile(title: "الديون النشطة", value: debtCount(summary?.activeDebtCount), symbol: "creditcard.trianglebadge.exclamationmark")
+                    SFMMetricTile(title: sfmText("المركز المالي", "Financial position", "Situation financière"), value: money(summary?.trackedPosition), symbol: "banknote")
+                    SFMMetricTile(title: sfmText("الدخل الشهري", "Monthly income", "Revenus mensuels"), value: money(summary?.monthlyIncome), symbol: "arrow.down.left.circle")
+                    SFMMetricTile(title: sfmText("المصروفات الشهرية", "Monthly expenses", "Dépenses mensuelles"), value: money(summary?.monthlyExpenses), symbol: "arrow.up.right.circle")
+                    SFMMetricTile(title: sfmText("صافي الشهر", "Monthly net", "Solde du mois"), value: money(summary?.monthlyNet), symbol: "chart.line.uptrend.xyaxis")
+                    SFMMetricTile(title: sfmText("الديون النشطة", "Active debts", "Dettes en cours"), value: debtCount(summary?.activeDebtCount), symbol: "creditcard.trianglebadge.exclamationmark")
                 }
 
                 if isLoading {
-                    ProgressView("جارٍ تحديث ملخصك المالي…")
+                    ProgressView(sfmText("جارٍ تحديث ملخصك المالي…", "Updating your financial summary…", "Mise à jour de votre bilan…"))
                         .tint(AppTheme.Colors.accent)
                 } else if let errorMessage {
-                    SFMActionCard(title: "تعذر تحميل البيانات", bodyText: errorMessage, symbol: "wifi.exclamationmark")
+                    SFMActionCard(title: sfmText("تعذر تحميل البيانات", "Could not load data", "Impossible de charger les données"), bodyText: errorMessage, symbol: "wifi.exclamationmark")
                 } else {
                     SFMActionCard(
-                        title: "بياناتك المالية",
-                        bodyText: "يعرض التطبيق ملخصًا من نفس القواعد المستخدمة في لوحة الموقع، من دون حفظ الأرقام على الجهاز.",
+                        title: sfmText("بياناتك المالية", "Your financial data", "Vos données financières"),
+                        bodyText: sfmText("يعرض التطبيق ملخصًا من نفس القواعد المستخدمة في لوحة الموقع، من دون حفظ الأرقام على الجهاز.", "This summary uses the website’s calculations. Figures are not stored on the device.", "Ce bilan utilise les calculs du site. Les chiffres ne sont pas enregistrés sur l’appareil."),
                         symbol: "lock.shield"
                     )
                 }
 
                 if let lastUpdatedAt {
-                    Text("آخر تحديث: \(lastUpdatedAt.formatted(date: .omitted, time: .shortened))")
+                    Text(sfmText("آخر تحديث", "Last updated", "Dernière mise à jour") + " · \(lastUpdatedAt.formatted(.dateTime.hour().minute().locale(MoneyFormatter.locale(language))))")
                         .font(.footnote)
                         .foregroundStyle(AppTheme.Colors.textSecondary)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
                 Button(action: onRefresh) {
-                    Label("تحديث البيانات", systemImage: "arrow.clockwise")
+                    Label(sfmText("تحديث البيانات", "Refresh data", "Actualiser les données"), systemImage: "arrow.clockwise")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(SFMSecondaryButtonStyle())
 
                 Button(role: .destructive, action: signOut) {
-                    Label("تسجيل الخروج", systemImage: "rectangle.portrait.and.arrow.right")
+                    Label(sfmText("تسجيل الخروج", "Sign out", "Déconnexion"), systemImage: "rectangle.portrait.and.arrow.right")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(SFMSecondaryButtonStyle())
@@ -144,12 +149,12 @@ private struct HomeDashboardScreen: View {
 
     private func money(_ amount: Double?) -> String {
         guard let amount, let currency = summary?.currency else { return "—" }
-        return MoneyFormatter.format(Decimal(amount), currencyCode: currency)
+        return MoneyFormatter.format(Decimal(amount), currencyCode: currency, language: language)
     }
 
     private func debtCount(_ count: Int?) -> String {
         guard let count else { return "—" }
-        return count.formatted()
+        return count.formatted(.number.locale(MoneyFormatter.locale(language)))
     }
 }
 
@@ -193,7 +198,7 @@ private struct FinancePreviewScreen: View {
 
                 ForEach(cards) { card in
                     SFMCard {
-                        VStack(alignment: .trailing, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 10) {
                             Text(card.title)
                                 .font(.system(.headline, design: .rounded).weight(.bold))
                                 .foregroundStyle(AppTheme.Colors.textSecondary)
@@ -205,9 +210,9 @@ private struct FinancePreviewScreen: View {
                             Text(card.note)
                                 .font(.system(.subheadline, design: .rounded).weight(.semibold))
                                 .foregroundStyle(AppTheme.Colors.textSecondary)
-                                .multilineTextAlignment(.trailing)
+                                .multilineTextAlignment(.leading)
                         }
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
@@ -223,27 +228,27 @@ private struct MoreScreen: View {
     let signOut: () -> Void
 
     private let links = [
-        ("الدعم", "questionmark.circle.fill"),
-        ("الإعدادات", "gearshape.fill"),
-        ("سياسة الخصوصية", "lock.fill"),
-        ("الشروط والأحكام", "doc.text.fill"),
+        (sfmText("الدعم", "Support", "Assistance"), "questionmark.circle.fill"),
+        (sfmText("الإعدادات", "Settings", "Réglages"), "gearshape.fill"),
+        (sfmText("سياسة الخصوصية", "Privacy policy", "Politique de confidentialité"), "lock.fill"),
+        (sfmText("الشروط والأحكام", "Terms and conditions", "Conditions générales"), "doc.text.fill"),
     ]
 
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
                 SFMHeroSection(
-                    title: "المزيد",
-                    subtitle: "إعدادات الحساب، الدعم، والسياسات في واجهة واحدة واضحة.",
+                    title: sfmText("المزيد", "More", "Plus"),
+                    subtitle: sfmText("إعدادات الحساب، الدعم، والسياسات في واجهة واحدة واضحة.", "Account settings, support and policies.", "Réglages du compte, assistance et politiques."),
                     systemImage: "square.grid.2x2.fill"
                 )
 
                 ForEach(links, id: \.0) { item in
-                    SFMActionCard(title: item.0, bodyText: "سيتم ربط هذا القسم مع شاشة الموقع المقابلة عند تفعيل التنقل الكامل.", symbol: item.1)
+                    SFMActionCard(title: item.0, bodyText: sfmText("سيتم ربط هذا القسم مع شاشة الموقع المقابلة عند تفعيل التنقل الكامل.", "This section will link to the website when navigation is available.", "Cette section renverra au site lorsque la navigation sera disponible."), symbol: item.1)
                 }
 
                 Button(role: .destructive, action: signOut) {
-                    Label("تسجيل الخروج", systemImage: "rectangle.portrait.and.arrow.right")
+                    Label(sfmText("تسجيل الخروج", "Sign out", "Déconnexion"), systemImage: "rectangle.portrait.and.arrow.right")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(SFMSecondaryButtonStyle())
@@ -251,7 +256,7 @@ private struct MoreScreen: View {
             .padding(20)
         }
         .background(AppTheme.Colors.background.ignoresSafeArea())
-        .navigationTitle("المزيد")
+        .navigationTitle(sfmText("المزيد", "More", "Plus"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -262,7 +267,7 @@ private struct SFMHeroSection: View {
     let systemImage: String
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 18) {
+        VStack(alignment: .leading, spacing: 18) {
             HStack {
                 Image(systemName: systemImage)
                     .font(.system(size: 22, weight: .bold))
@@ -278,7 +283,7 @@ private struct SFMHeroSection: View {
                     .foregroundStyle(AppTheme.Colors.accent)
             }
 
-            VStack(alignment: .trailing, spacing: 10) {
+            VStack(alignment: .leading, spacing: 10) {
                 Text(title)
                     .font(.system(size: 38, weight: .heavy, design: .rounded))
                     .foregroundStyle(AppTheme.Colors.textPrimary)
@@ -289,9 +294,9 @@ private struct SFMHeroSection: View {
                     .font(.system(.body, design: .rounded).weight(.semibold))
                     .foregroundStyle(AppTheme.Colors.textSecondary)
                     .lineSpacing(4)
-                    .multilineTextAlignment(.trailing)
+                    .multilineTextAlignment(.leading)
             }
-            .frame(maxWidth: .infinity, alignment: .trailing)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(22)
         .background(AppTheme.heroGradient)
@@ -310,7 +315,7 @@ private struct SFMMetricTile: View {
 
     var body: some View {
         SFMCard {
-            VStack(alignment: .trailing, spacing: 12) {
+            VStack(alignment: .leading, spacing: 12) {
                 Image(systemName: symbol)
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(AppTheme.Colors.accent)
@@ -322,10 +327,10 @@ private struct SFMMetricTile: View {
                 Text(value)
                     .font(.system(.headline, design: .rounded).weight(.heavy))
                     .foregroundStyle(AppTheme.Colors.textPrimary)
-                    .multilineTextAlignment(.trailing)
+                    .multilineTextAlignment(.leading)
                     .minimumScaleFactor(0.78)
             }
-            .frame(maxWidth: .infinity, alignment: .trailing)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -345,17 +350,17 @@ private struct SFMActionCard: View {
                     .background(AppTheme.Colors.elevatedSurface)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
 
-                VStack(alignment: .trailing, spacing: 7) {
+                VStack(alignment: .leading, spacing: 7) {
                     Text(title)
                         .font(.system(.headline, design: .rounded).weight(.heavy))
                         .foregroundStyle(AppTheme.Colors.textPrimary)
                     Text(bodyText)
                         .font(.system(.subheadline, design: .rounded).weight(.semibold))
                         .foregroundStyle(AppTheme.Colors.textSecondary)
-                        .multilineTextAlignment(.trailing)
+                        .multilineTextAlignment(.leading)
                         .lineSpacing(3)
                 }
-                .frame(maxWidth: .infinity, alignment: .trailing)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

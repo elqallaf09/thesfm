@@ -4,26 +4,49 @@ import { describe, expect, it } from 'vitest';
 
 const read = (file: string) => readFileSync(resolve(process.cwd(), 'ios-native/TheSFM', file), 'utf8');
 
-describe('native iOS Business lock contract', () => {
-  it('locks the whole app and covers tabs that have no lock screen of their own', () => {
+describe('native iOS session boundary', () => {
+  const gate = read('Core/Auth/SessionGate.swift');
+  const session = read('Core/Auth/AuthSessionStore.swift');
+
+  it('protects all three scene roots, including Investor analysis', () => {
+    for (const file of ['App/TheSFMApp.swift', 'Features/Investor/TheSFMInvestorApp.swift', 'Features/Business/TheSFMBusinessApp.swift']) {
+      expect(read(file)).toMatch(/WindowGroup\s*\{\s*SessionGate/);
+    }
+    expect(gate).toContain('auth.enterBackground()');
+    expect(gate).toContain('auth.lock()');
+    expect(gate).toContain('WindowPrivacyCover()');
+    expect(gate).toContain('.accessibilityHidden(blocked)');
+    expect(gate).toContain('.allowsHitTesting(!blocked)');
+    expect(gate).toContain('.disabled(blocked)');
+    expect(gate).toContain('.opacity(blocked ? 0 : 1)');
+  });
+
+  it('preserves local Business drafts only within the same identity', () => {
     const app = read('Features/Business/TheSFMBusinessApp.swift');
-    expect(app).toContain('authSession.lock()');
-    expect(app).toContain('BusinessLockGate { MobileTeamsView() }');
-    expect(app).toContain('BusinessLockGate { MobileDecisionsView() }');
+    expect(app).toContain('SessionGate(keepDrafts: true)');
+    expect(gate).toContain('.id(auth.isAuthenticated ? auth.identityRevision : nil)');
+    expect(gate).toContain('if auth.pendingMfaMethod != nil');
+    expect(read('Features/Business/BusinessHomeView.swift')).toContain('summaryStore.reset()');
+    for (const tab of ['Teams', 'Decisions']) {
+      const source = read('Core/Networking/Mobile' + tab + 'View.swift');
+      expect(source).toContain('.task(id: auth.isDeviceLocked)');
+      expect(source).toContain('guard token.isCurrent');
+    }
+    expect(read('Core/Networking/MobileRecordsView.swift')).toContain('businessDocumentUploading = false');
   });
 
-  it('hides loaded content while locked and discards it when identity changes', () => {
-    const home = read('Features/Business/BusinessHomeView.swift');
-    const gate = home.slice(home.indexOf('struct BusinessLockGate'), home.indexOf('private struct BusinessUnlockView'));
-    expect(gate).toContain('.id(authSession.identityRevision)');
-    expect(gate).toContain('.opacity(isLocked ? 0 : 1)');
-    expect(gate).toContain('.disabled(isLocked)');
-    expect(gate).toContain('.accessibilityHidden(isLocked)');
-    expect(home).toContain('.onChange(of: authSession.identityRevision) { _, _ in summaryStore.reset() }');
+  it('rechecks protected requests at dispatch and after each response', () => {
+    const client = read('Core/Networking/APIClient.swift');
+    expect(session).toContain('protection.permits(ticket)');
+    expect(session).toContain('protection.finishUnlock(attempt');
+    expect(client).toMatch(/guard credential\.isCurrent[\s\S]*URLSession\.shared\.data[\s\S]*!credential\.isCurrent/);
+    expect(client.match(/try await perform\(request\)/g)).toHaveLength(4);
+    expect(read('Features/Investor/InvestorAdvancedAnalysisView.swift').match(/guard token\.isCurrent/g)).toHaveLength(4);
   });
 
-  it('loads the covered tabs after unlock', () => {
-    expect(read('Core/Networking/MobileTeamsView.swift')).toContain('.task(id: auth.isDeviceLocked)');
-    expect(read('Core/Networking/MobileDecisionsView.swift')).toContain('.onChange(of: auth.isDeviceLocked)');
+  it('includes Face ID purpose strings and the shared formatter in every phone target', () => {
+    const project = read('../TheSFM.xcodeproj/project.pbxproj');
+    expect(project.match(/INFOPLIST_KEY_NSFaceIDUsageDescription/g)).toHaveLength(6);
+    expect(project.match(/MoneyFormatter\.swift in Sources \*\/,/g)).toHaveLength(3);
   });
 });

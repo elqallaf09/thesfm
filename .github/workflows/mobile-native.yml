@@ -49,6 +49,8 @@ jobs:
         scheme: [TheSFM, TheSFMInvestor, TheSFMBusiness]
     steps:
       - uses: actions/checkout@v7
+      - name: Test protection and currency rules and compile unsigned iOS Release
+        run: bash ios-native/scripts/check-release.sh '${{ matrix.scheme }}'
       - name: Build native iOS simulator application
         run: xcodebuild -project ios-native/TheSFM.xcodeproj -scheme '${{ matrix.scheme }}' -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath '/tmp/sfm-${{ matrix.scheme }}' CODE_SIGNING_ALLOWED=NO build
       - uses: actions/upload-artifact@v7

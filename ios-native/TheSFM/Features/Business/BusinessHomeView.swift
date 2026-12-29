@@ -12,13 +12,9 @@ struct BusinessHomeView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if authSession.pendingMfaMethod != nil {
-                    MfaVerificationView()
-                } else if !authSession.isAuthenticated {
+                if !authSession.isAuthenticated {
                     BusinessLoginView()
-                } else if authSession.isDeviceLocked {
-                    BusinessUnlockView()
-                } else {
+                } else if !authSession.isDeviceLocked {
                     BusinessDashboardView(summaryStore: summaryStore)
                 }
             }
@@ -29,13 +25,21 @@ struct BusinessHomeView: View {
         // Sign-out can happen on any tab, so clear the summary here.
         .onChange(of: authSession.identityRevision) { _, _ in summaryStore.reset() }
         .task(id: BusinessRefreshKey(accessToken: authSession.accessToken, isDeviceLocked: authSession.isDeviceLocked)) {
-            guard !authSession.isDeviceLocked, let token = authSession.accessToken else { return }
+            guard authSession.isAuthenticated, !authSession.isDeviceLocked else { return }
+            guard let token = await authSession.validAccessToken() else {
+                if !Task.isCancelled { summaryStore.markUnavailable() }
+                return
+            }
             await summaryStore.load(accessToken: token)
         }
     }
 }
 
 private struct BusinessLoginView: View {
+    @AppStorage("sfm-language") private var language = "ar"
+    private func tr(_ ar: String, _ en: String, _ fr: String) -> String {
+        language == "ar" ? ar : language == "fr" ? fr : en
+    }
     @EnvironmentObject private var authSession: AuthSessionStore
     @State private var email = ""
     @State private var password = ""
@@ -43,24 +47,25 @@ private struct BusinessLoginView: View {
     var body: some View {
         Form {
             Section {
-                VStack(alignment: .trailing, spacing: 10) {
-                    Label("مساحة عملك", systemImage: "building.2.fill")
+                VStack(alignment: .leading, spacing: 10) {
+                    Label(tr("مساحة عملك", "Your workspace", "Votre espace de travail"), systemImage: "building.2.fill")
                         .font(.title2.weight(.bold))
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                    Text("اعرض ملخص المشاريع والعملاء والفواتير والمبيعات من سجلات حسابك المحمية.")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(tr("اعرض ملخص المشاريع والعملاء والفواتير والمبيعات من سجلات حسابك المحمية.", "View projects, customers, invoices and sales from your private records.", "Consultez les projets, clients, factures et ventes de votre compte."))
                         .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.trailing)
+                        .multilineTextAlignment(.leading)
                 }
                 .padding(.vertical, 8)
             }
-            Section("تسجيل الدخول") {
-                TextField("البريد الإلكتروني", text: $email)
+            Section { LoginLanguagePicker() }
+            Section(tr("تسجيل الدخول", "Sign in", "Connexion")) {
+                TextField(tr("البريد الإلكتروني", "Email", "E-mail"), text: $email)
                     .textInputAutocapitalization(.never)
                     .keyboardType(.emailAddress)
-                    .multilineTextAlignment(.trailing)
-                SecureField("كلمة المرور", text: $password)
-                    .multilineTextAlignment(.trailing)
-                Button(authSession.isAuthenticating ? "جارٍ تسجيل الدخول…" : "تسجيل الدخول") {
+                    .multilineTextAlignment(.leading)
+                SecureField(tr("كلمة المرور", "Password", "Mot de passe"), text: $password)
+                    .multilineTextAlignment(.leading)
+                Button(authSession.isAuthenticating ? tr("جارٍ تسجيل الدخول…", "Signing in…", "Connexion en cours…") : tr("تسجيل الدخول", "Sign in", "Connexion")) {
                     Task { await authSession.signIn(email: email, password: password) }
                 }
                 .disabled(authSession.isAuthenticating || email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || password.isEmpty)
@@ -69,7 +74,7 @@ private struct BusinessLoginView: View {
                 Section { Text(errorMessage).foregroundStyle(.red) }
             }
             Section {
-                Text("تُحفظ الجلسة في Keychain الخاص بالتطبيق؛ لا تُحفظ كلمة المرور.")
+                Text(tr("تُحفظ الجلسة في Keychain الخاص بالتطبيق؛ لا تُحفظ كلمة المرور.", "The app stores your session in Keychain and never saves your password.", "L’app conserve votre session dans le trousseau et n’enregistre jamais votre mot de passe."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -77,110 +82,68 @@ private struct BusinessLoginView: View {
     }
 }
 
-/// Covers a tab that has no lock screen of its own. The content stays mounted
-/// so an unfinished draft survives a lock, but it is hidden and inert until the
-/// owner unlocks. Changing identity discards everything the tab had loaded.
-struct BusinessLockGate<Content: View>: View {
-    @EnvironmentObject private var authSession: AuthSessionStore
-    @ViewBuilder let content: () -> Content
-
-    private var isLocked: Bool { authSession.isAuthenticated && authSession.isDeviceLocked }
-
-    var body: some View {
-        ZStack {
-            content()
-                .id(authSession.identityRevision)
-                .opacity(isLocked ? 0 : 1)
-                .disabled(isLocked)
-                .accessibilityHidden(isLocked)
-            if isLocked {
-                BusinessUnlockView()
-            }
-        }
-    }
-}
-
-private struct BusinessUnlockView: View {
-    @EnvironmentObject private var authSession: AuthSessionStore
-    @AppStorage("sfm-language") private var language = "ar"
-
-    private func tr(_ ar: String, _ en: String, _ fr: String) -> String {
-        language == "ar" ? ar : language == "fr" ? fr : en
-    }
-
-    var body: some View {
-        ContentUnavailableView {
-            Label(tr("بيانات أعمالك محمية", "Your business data is protected", "Vos données professionnelles sont protégées"), systemImage: "lock.shield.fill")
-        } description: {
-            Text(tr("أكّد هويتك لعرض بيانات أعمالك.", "Confirm your identity to view your business data.", "Confirmez votre identité pour afficher vos données professionnelles."))
-        } actions: {
-            Button(tr("فتح التطبيق", "Unlock", "Déverrouiller")) { Task { await authSession.unlock() } }
-            Button(tr("تسجيل الخروج", "Sign out", "Déconnexion"), role: .destructive) { authSession.signOut() }
-        }
-    }
-}
-
 private struct BusinessDashboardView: View {
+    @AppStorage("sfm-language") private var language = "ar"
     @EnvironmentObject private var authSession: AuthSessionStore
     @ObservedObject var summaryStore: BusinessSummaryStore
 
     var body: some View {
         List {
             Section {
-                VStack(alignment: .trailing, spacing: 8) {
-                    Text("ملخص أعمالك")
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(sfmText("ملخص أعمالك", "Business overview", "Aperçu de votre activité"))
                         .font(.title2.weight(.bold))
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                    Text("يُعرض فقط ما يملكه حسابك، دون حفظ الأرقام على الجهاز.")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(sfmText("يُعرض فقط ما يملكه حسابك، دون حفظ الأرقام على الجهاز.", "Only your account data appears here. Figures are not stored on the device.", "Seules les données de votre compte sont affichées. Les chiffres ne sont pas enregistrés sur l’appareil."))
                         .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.vertical, 8)
             }
 
             if let summary = summaryStore.summary {
-                Section("سجل الأعمال") {
-                    BusinessMetricRow(title: "المشاريع", value: summary.projectCount.formatted(), symbol: "folder.fill")
-                    BusinessMetricRow(title: "العملاء", value: summary.customerCount.formatted(), symbol: "person.2.fill")
-                    BusinessMetricRow(title: "الموردون", value: summary.supplierCount.formatted(), symbol: "truck.box.fill")
-                    BusinessMetricRow(title: "الموظفون النشطون", value: summary.activeEmployeeCount.formatted(), symbol: "person.crop.circle.badge.checkmark")
+                Section(sfmText("سجل الأعمال", "Business records", "Registre des activités")) {
+                    BusinessMetricRow(title: sfmText("المشاريع", "Projects", "Projets"), value: summary.projectCount.formatted(.number.locale(MoneyFormatter.locale(language))), symbol: "folder.fill")
+                    BusinessMetricRow(title: sfmText("العملاء", "Customers", "Clients"), value: summary.customerCount.formatted(.number.locale(MoneyFormatter.locale(language))), symbol: "person.2.fill")
+                    BusinessMetricRow(title: sfmText("الموردون", "Suppliers", "Fournisseurs"), value: summary.supplierCount.formatted(.number.locale(MoneyFormatter.locale(language))), symbol: "truck.box.fill")
+                    BusinessMetricRow(title: sfmText("الموظفون النشطون", "Active employees", "Employés actifs"), value: summary.activeEmployeeCount.formatted(.number.locale(MoneyFormatter.locale(language))), symbol: "person.crop.circle.badge.checkmark")
                 }
-                Section("الأداء الشهري") {
-                    BusinessMetricRow(title: "المبيعات", value: money(summary.monthlySales, currency: summary.currency), symbol: "chart.line.uptrend.xyaxis")
-                    BusinessMetricRow(title: "المصروفات التشغيلية", value: money(summary.monthlyOperatingExpenses, currency: summary.currency), symbol: "arrow.up.right.circle")
-                    BusinessMetricRow(title: "الصافي التشغيلي", value: money(summary.monthlyOperatingNet, currency: summary.currency), symbol: "equal.circle.fill")
+                Section(sfmText("الأداء الشهري", "Monthly performance", "Résultats mensuels")) {
+                    BusinessMetricRow(title: sfmText("المبيعات", "Sales", "Ventes"), value: money(summary.monthlySales, currency: summary.currency, language: language), symbol: "chart.line.uptrend.xyaxis")
+                    BusinessMetricRow(title: sfmText("المصروفات التشغيلية", "Operating expenses", "Charges d’exploitation"), value: money(summary.monthlyOperatingExpenses, currency: summary.currency, language: language), symbol: "arrow.up.right.circle")
+                    BusinessMetricRow(title: sfmText("الصافي التشغيلي", "Operating net", "Résultat d’exploitation"), value: money(summary.monthlyOperatingNet, currency: summary.currency, language: language), symbol: "equal.circle.fill")
                 }
-                Section("الفواتير والتحصيل") {
-                    BusinessMetricRow(title: "كل الفواتير", value: summary.invoiceCount.formatted(), symbol: "doc.text.fill")
-                    BusinessMetricRow(title: "الفواتير المفتوحة", value: summary.openInvoiceCount.formatted(), symbol: "clock.badge.exclamationmark")
-                    BusinessMetricRow(title: "المتأخر", value: summary.overdueInvoiceCount.formatted(), symbol: "exclamationmark.triangle.fill")
-                    BusinessMetricRow(title: "المستحق", value: money(summary.outstandingInvoiceAmount, currency: summary.currency), symbol: "banknote.fill")
+                Section(sfmText("الفواتير والتحصيل", "Invoices and collections", "Facturation et recouvrement")) {
+                    BusinessMetricRow(title: sfmText("كل الفواتير", "All invoices", "Toutes les factures"), value: summary.invoiceCount.formatted(.number.locale(MoneyFormatter.locale(language))), symbol: "doc.text.fill")
+                    BusinessMetricRow(title: sfmText("الفواتير المفتوحة", "Open invoices", "Factures ouvertes"), value: summary.openInvoiceCount.formatted(.number.locale(MoneyFormatter.locale(language))), symbol: "clock.badge.exclamationmark")
+                    BusinessMetricRow(title: sfmText("المتأخر", "Overdue", "En retard"), value: summary.overdueInvoiceCount.formatted(.number.locale(MoneyFormatter.locale(language))), symbol: "exclamationmark.triangle.fill")
+                    BusinessMetricRow(title: sfmText("المستحق", "Outstanding", "Montant dû"), value: money(summary.outstandingInvoiceAmount, currency: summary.currency, language: language), symbol: "banknote.fill")
                 }
-                Text("آخر تحديث: \(summary.refreshedAt.formatted(date: .omitted, time: .shortened))")
+                Text(sfmText("آخر تحديث", "Last updated", "Dernière mise à jour") + " · \(summary.refreshedAt.formatted(.dateTime.hour().minute().locale(MoneyFormatter.locale(language))))")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             } else if summaryStore.isLoading {
-                HStack { Spacer(); ProgressView("جارٍ تحميل ملخص الأعمال…"); Spacer() }
+                HStack { Spacer(); ProgressView(sfmText("جارٍ تحميل ملخص الأعمال…", "Loading business overview…", "Chargement de l’aperçu…")); Spacer() }
             } else if let errorMessage = summaryStore.errorMessage {
-                ContentUnavailableView("تعذر تحميل ملخص الأعمال", systemImage: "wifi.exclamationmark", description: Text(errorMessage))
+                ContentUnavailableView(sfmText("تعذر تحميل ملخص الأعمال", "Could not load the business overview", "Impossible de charger l’aperçu"), systemImage: "wifi.exclamationmark", description: Text(errorMessage))
             } else {
-                ContentUnavailableView("لا توجد بيانات للعرض", systemImage: "building.2")
+                ContentUnavailableView(sfmText("لا توجد بيانات للعرض", "No data to display", "Aucune donnée à afficher"), systemImage: "building.2")
             }
 
             Section {
-                NavigationLink("Reports Center") {
+                NavigationLink(sfmText("مركز التقارير", "Reports Center", "Centre des rapports")) {
                     MobileReportsView(product: "business")
                 }
-                Button("تحديث البيانات", systemImage: "arrow.clockwise") {
+                Button(sfmText("تحديث البيانات", "Refresh data", "Actualiser les données"), systemImage: "arrow.clockwise") {
                     Task {
-                        guard let token = authSession.accessToken else { return }
+                        guard let token = await authSession.validAccessToken() else { return }
                         await summaryStore.load(accessToken: token)
                     }
                 }
                 .disabled(summaryStore.isLoading)
-                Button("تسجيل الخروج", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                Button(sfmText("تسجيل الخروج", "Sign out", "Déconnexion"), systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                     summaryStore.reset()
                     authSession.signOut()
                 }
@@ -214,7 +177,7 @@ private final class BusinessSummaryStore: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
 
-    func load(accessToken: String) async {
+    func load(accessToken: SessionCredential) async {
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
@@ -222,13 +185,21 @@ private final class BusinessSummaryStore: ObservableObject {
         do {
             let response: BusinessSummaryResponse = try await APIClient.authorized(accessToken: accessToken)
                 .get("/api/mobile/business/summary")
+            guard accessToken.isCurrent else { return }
             guard response.ok, let summary = response.summary else {
                 throw BusinessSummaryError.unavailable
             }
             self.summary = summary
         } catch {
-            errorMessage = "تعذر الاتصال ببيانات أعمالك. تحقق من الشبكة ثم أعد المحاولة."
+            guard accessToken.isCurrent else { return }
+            errorMessage = sfmText("تعذر الاتصال ببيانات أعمالك. تحقق من الشبكة ثم أعد المحاولة.", "Could not load your business data. Check your connection and retry.", "Vérifiez votre connexion et réessayez de charger les données.")
         }
+    }
+
+    func markUnavailable() {
+        summary = nil
+        isLoading = false
+        errorMessage = sfmText("تعذر التحقق من الجلسة. أعد المحاولة.", "Session check failed. Try again.", "Échec de la vérification de session. Réessayez.")
     }
 
     func reset() {
@@ -263,11 +234,7 @@ private enum BusinessSummaryError: Error {
     case unavailable
 }
 
-private func money(_ amount: Double?, currency: String?) -> String {
-    guard let amount, let currency else { return "—" }
-    let formatter = NumberFormatter()
-    formatter.numberStyle = .currency
-    formatter.currencyCode = currency
-    formatter.locale = Locale(identifier: "ar_KW@numbers=latn")
-    return formatter.string(from: NSNumber(value: amount)) ?? "—"
+private func money(_ amount: Double?, currency: String?, language: String) -> String {
+    guard let amount, amount.isFinite, let currency else { return "—" }
+    return MoneyFormatter.format(Decimal(amount), currencyCode: currency, language: language)
 }
