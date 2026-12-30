@@ -62,6 +62,10 @@ export type PageField = {
 
 export type PageBlock =
   | { kind: 'text'; title?: string; body: string; muted?: boolean }
+  /** `logo` is a path on this site that answers with a PNG, or 404 when no verified logo exists. */
+  | { kind: 'asset'; symbol: string; name: string; logo: string; price: string; change?: string; detail?: string; tone?: PageTone }
+  /** Closing prices, oldest first. `ranges` are the windows the reader can pick, in days. */
+  | { kind: 'chart'; title?: string; points: Array<{ date: string; label: string; value: number; text: string }>; ranges: Array<{ days: number; label: string }> }
   | { kind: 'headline'; label: string; value: string; detail?: string; tone?: PageTone; share?: number }
   | { kind: 'figures'; title?: string; note?: string; items: PageFigure[] }
   | { kind: 'rows'; title?: string; note?: string; empty?: string; items: PageRow[] }

@@ -35,6 +35,7 @@ vi.mock('@/lib/server/adminAccess', () => ({ createServerSupabaseAdmin: createCl
 
 import { handleMobilePage, MOBILE_PAGES } from '@/lib/server/mobilePages';
 import type { MobileScreen, PageBlock } from '@/lib/mobile/pageContract';
+import { assetPrice, relativeStrength, tradingDays } from '@/lib/server/mobilePages/asset';
 import { reasonText, signalCard } from '@/lib/server/mobilePages/trader';
 
 const id = '969e672f-e56c-456a-8e42-cf13e8f9d8a7', user = state.user;
@@ -66,7 +67,7 @@ beforeEach(() => {
 });
 
 /** Pages that read live prices or a separate engine are covered by those engines' own tests. */
-const LIVE = new Set(['gold', 'oil', 'performance']);
+const LIVE = new Set(['gold', 'oil', 'performance', 'asset']);
 const QUERY: Record<string, string> = { theory: 'personal-budgeting' };
 
 describe('phone pages', () => {
@@ -161,5 +162,33 @@ describe('records written from phone pages', () => {
     expect(state.rpc).toHaveLength(0);
     await call('sfmer', { body: { action: 'block', id } });
     expect(state.rpc).toEqual([{ p_action: 'block', p_target: id, p_body: null, p_name: null }]);
+  });
+});
+
+describe('stock page', () => {
+  const history = vi.hoisted(() => ({ body: {} as unknown, status: 200 }));
+  vi.mock('@/app/api/market/history/route', () => ({ GET: async () => Response.json(history.body, { status: history.status }) }));
+  vi.mock('@/lib/market/fetchAssetProfile', () => ({ fetchAssetProfile: async () => ({ profile: null }) }));
+  const candle = (index: number, close: number, volume = 1000) => ({ time: new Date(Date.UTC(2026, 0, 1 + index)).toISOString(), high: close, low: close, close, volume });
+
+  it('shows Boursa Kuwait in fils with the change from the last real session', async () => {
+    history.body = { currency: 'KWD', points: [...Array.from({ length: 250 }, (_, index) => candle(index, 0.7)), candle(250, 0.77), candle(251, 0.77, 0)] };
+    const { status, json } = await call('asset', { query: '?symbol=KFH.KW&name=KFH&lang=en' });
+    expect(status).toBe(200);
+    expect(block(json.screen, 'asset')[0]).toMatchObject({ name: 'KFH', price: '770 fils', change: '+10.00%', tone: 'rise', logo: '/api/mobile/logo/KFH.KW' });
+    expect(block(json.screen, 'chart')[0].points).toHaveLength(251);
+    expect(JSON.stringify(json.screen)).not.toMatch(/undefined|NaN/);
+  });
+  it('says so when a symbol has no prices instead of drawing an empty page', async () => {
+    history.body = { points: [] };
+    expect((await call('asset', { query: '?symbol=NONE' })).status).toBe(400);
+    expect((await call('asset', { query: '?symbol=../x' })).status).toBe(400);
+  });
+  it('keeps rows without volume for indices and measures strength at its limits', () => {
+    expect(tradingDays([candle(0, 1, 0), candle(1, 2, 0)])).toHaveLength(2);
+    expect(relativeStrength(Array.from({ length: 20 }, (_, index) => index + 1))).toBe(100);
+    expect(relativeStrength([1, 2])).toBeNull();
+    expect(assetPrice(0.772, 'KFH.KW', 'KWD', 'ar')).toBe('772 فلس');
+    expect(assetPrice(6900.5, '^GSPC', 'USD', 'en')).toBe('6,900.5');
   });
 });

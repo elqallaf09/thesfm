@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { MOBILE_PAGE_VERSION } from '@/lib/mobile/pageContract';
 import { mobileAccess, mobileResponse } from '@/lib/server/mobileAccess';
 import { rateLimitRequest } from '@/lib/server/rateLimiter';
+import { assetPage } from './asset';
 import { clientPage, clientsPage, companiesPage, offerPage, offersPage } from './business';
 import { sfmerPage } from './community';
 import { PageProblem, say, type PageBuilder, type PageLang, type PageOwner } from './context';
@@ -16,6 +17,7 @@ export const MOBILE_PAGES: Record<string, PageBuilder> = {
   advisors: advisorsPage, advisor: advisorPage, theories: theoriesPage, theory: theoryPage, ebooks: ebooksPage,
   command: commandPage, recommendations: recommendationsPage, scanner: scannerPage, 'scan-result': scanResultPage, performance: performancePage,
   gold: goldPage, oil: oilPage, 'real-estate': realEstatePage, simulator: simulatorPage, sfmer: sfmerPage,
+  asset: assetPage,
   offers: offersPage, offer: offerPage, clients: clientsPage, client: clientPage, companies: companiesPage,
 };
 
