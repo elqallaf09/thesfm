@@ -103,6 +103,17 @@ struct InvestorRootView: View {
     @AppStorage("sfm-theme") private var theme = "dark"
 
     var body: some View {
+        #if DEBUG
+        // Lets the build script photograph this screen. Not compiled into a release.
+        if UserDefaults.standard.string(forKey: "sfm-screen") == "analyst" {
+            stack { InvestorOverviewView() }.sfmProductStyle(.investor, theme: theme)
+        } else { tabs }
+        #else
+        tabs
+        #endif
+    }
+
+    private var tabs: some View {
         TabView {
             stack { InvestorHomeScreen() }
                 .tabItem { Label(sfmText("الأسواق", "Markets", "Marchés"), systemImage: "chart.line.uptrend.xyaxis") }
@@ -132,6 +143,7 @@ private struct InvestorDestinationView: View {
         switch destination {
         case .resource(let id): privateArea { MobileResourceView(product: "investor", resourceID: id) }
         case .addResource(let id): privateArea { MobileResourceView(product: "investor", resourceID: id, startsAdding: true) }
+        case .analystOverview: InvestorOverviewView()
         case .analysis: privateArea { InvestorAdvancedAnalysisView().sfmListGround() }
         case .marketDirectory: InvestorDashboardView(feed: .markets)
         case .calendar: InvestorDashboardView(feed: .calendar)
@@ -163,7 +175,7 @@ private struct InvestorHomeScreen: View {
     private var selected: StripRegion { StripRegion(rawValue: region) ?? .gulf }
     private var shortcuts: [(SFMDestination, String, String)] {
         [
-            (.analysis, sfmText("المحلل الذكي", "Smart analyst", "Analyste intelligent"), "sparkles"),
+            (.analystOverview, sfmText("المحلل الذكي", "Smart analyst", "Analyste intelligent"), "sparkles"),
             (.marketDirectory, sfmText("دليل الأسواق", "Market directory", "Répertoire des marchés"), "magnifyingglass"),
             (.calendar, sfmText("التقويم الاقتصادي", "Economic calendar", "Calendrier économique"), "calendar"),
             (.screening, sfmText("الأسهم الشرعية", "Shariah stocks", "Actions charia"), "checkmark.shield"),

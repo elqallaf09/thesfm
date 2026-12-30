@@ -11,6 +11,7 @@ enum SFMDestination: Hashable {
     case marketDirectory
     case calendar
     case screening
+    case analystOverview
     case analysis
     case symbol(String, String)
     case teams
@@ -103,7 +104,7 @@ enum SectionDirectory {
 
     private static let investor: [SFMSectionGroup] = [
         SFMSectionGroup(id: "market", ar: "الاستثمار والسوق", en: "Investing and markets", fr: "Investissement et marchés", items: [
-            SFMSectionItem("analyst", "sparkles", "المحلل الذكي", "Smart analyst", "Analyste intelligent", .analysis),
+            SFMSectionItem("analyst", "sparkles", "المحلل الذكي", "Smart analyst", "Analyste intelligent", .analystOverview),
             SFMSectionItem("directory", "globe", "مركز الأسواق العالمية", "Global markets", "Marchés mondiaux", .marketDirectory),
             SFMSectionItem("holdings", "chart.pie", "الاستثمارات", "Investments", "Investissements", .resource("holdings")),
             SFMSectionItem("advisors", "person.3", "المستشارون العشرة", "Ten advisors", "Dix conseillers"),

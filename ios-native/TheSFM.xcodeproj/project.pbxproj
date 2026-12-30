@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1D0001040000000000000004 /* TVDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D0000030000000000000003 /* TVDesign.swift */; };
+		1D0001050000000000000005 /* TVData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D0000040000000000000004 /* TVData.swift */; };
+		1D0001060000000000000006 /* TVScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D0000050000000000000005 /* TVScreens.swift */; };
+		9BB180000000000000000000 /* InvestorOverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000080000000000000080 /* InvestorOverviewView.swift */; };
 		1A0001010000000000000001 /* TheSFMApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000010000000000000001 /* TheSFMApp.swift */; };
 		1A0001020000000000000002 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000020000000000000002 /* AppRouter.swift */; };
 		1A0001030000000000000003 /* AuthSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000030000000000000003 /* AuthSessionStore.swift */; };
@@ -68,6 +72,10 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		1D0000030000000000000003 /* TVDesign.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVDesign.swift; sourceTree = "<group>"; };
+		1D0000040000000000000004 /* TVData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVData.swift; sourceTree = "<group>"; };
+		1D0000050000000000000005 /* TVScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVScreens.swift; sourceTree = "<group>"; };
+		9B0000080000000000000080 /* InvestorOverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestorOverviewView.swift; sourceTree = "<group>"; };
 		1A0000010000000000000001 /* TheSFMApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TheSFMApp.swift; sourceTree = "<group>"; };
 		1A0000020000000000000002 /* AppRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRouter.swift; sourceTree = "<group>"; };
 		1A0000030000000000000003 /* AuthSessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSessionStore.swift; sourceTree = "<group>"; };
@@ -275,6 +283,7 @@
 			children = (
 				9B0000070000000000000070 /* InvestorNewsView.swift */,
 				9B0000060000000000000060 /* InvestorHomeView.swift */,
+				9B0000080000000000000080 /* InvestorOverviewView.swift */,
 				1B0000010000000000000001 /* TheSFMInvestorApp.swift */,
 				1B0000020000000000000002 /* InvestorMarketDirectory.swift */,
 				1B0000030000000000000003 /* InvestorDashboardView.swift */,
@@ -297,6 +306,9 @@
 			children = (
 				1D0000010000000000000001 /* TheSFMtvApp.swift */,
 				1D0000020000000000000002 /* MarketsTVHomeView.swift */,
+				1D0000030000000000000003 /* TVDesign.swift */,
+				1D0000040000000000000004 /* TVData.swift */,
+				1D0000050000000000000005 /* TVScreens.swift */,
 			);
 			path = TV;
 			sourceTree = "<group>";
@@ -498,6 +510,7 @@
 			files = (
 				9BB170000000000000000000 /* InvestorNewsView.swift in Sources */,
 				9BB160000000000000000000 /* InvestorHomeView.swift in Sources */,
+				9BB180000000000000000000 /* InvestorOverviewView.swift in Sources */,
 				9BB150000000000000000000 /* CompanyDirectoryView.swift in Sources */,
 				9BB140000000000000000000 /* AdvisorChatView.swift in Sources */,
 				9BB130000000000000000000 /* AccountView.swift in Sources */,
@@ -546,6 +559,9 @@
 			files = (
 				1D0001010000000000000001 /* TheSFMtvApp.swift in Sources */,
 				1D0001020000000000000002 /* MarketsTVHomeView.swift in Sources */,
+				1D0001040000000000000004 /* TVDesign.swift in Sources */,
+				1D0001050000000000000005 /* TVData.swift in Sources */,
+				1D0001060000000000000006 /* TVScreens.swift in Sources */,
 				1D0001030000000000000003 /* SupabaseConfig.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -671,6 +687,7 @@
 		1A0008030000000000000003 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconFinance;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -710,6 +727,7 @@
 		1A0008040000000000000004 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconFinance;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -749,6 +767,7 @@
 		1B0008030000000000000003 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconInvestor;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -786,6 +805,7 @@
 		1B0008040000000000000004 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconInvestor;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -823,6 +843,7 @@
 		1C0008030000000000000003 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconBusiness;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -857,6 +878,7 @@
 		1C0008040000000000000004 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconBusiness;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -891,6 +913,7 @@
 		1D0008030000000000000003 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconTV;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -916,6 +939,7 @@
 		1D0008040000000000000004 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconTV;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
