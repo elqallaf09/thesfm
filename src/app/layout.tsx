@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { IBM_Plex_Sans_Arabic } from 'next/font/google';
+import { Readex_Pro } from 'next/font/google';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { DensityProvider } from '@/hooks/useDensity';
 import { AuthProvider } from '@/hooks/useAuth';
@@ -17,10 +17,11 @@ import '../styles/market-news-layout.css';
 import './workspace-chrome-critical.css';
 import './temporary-product-flags.css';
 
-const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
+const readexPro = Readex_Pro({
   variable: '--font-body',
   subsets: ['arabic', 'latin'],
-  weight: ['400', '500', '600', '700'],
+  // 600 is the heaviest face on purpose: heavier requests settle on it, which keeps titles calm.
+  weight: ['400', '500', '600'],
   display: 'swap',
 });
 
@@ -50,7 +51,7 @@ export default function RootLayout({
       lang="ar"
       dir="rtl"
       data-scroll-behavior="smooth"
-      className={ibmPlexSansArabic.variable}
+      className={readexPro.variable}
       suppressHydrationWarning
     >
       <head>

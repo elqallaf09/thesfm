@@ -68,8 +68,8 @@ describe('phase 2.10 production UI hardening', () => {
   });
 
   it('uses the approved fonts and exposes every mobile Trader route through an accessible More menu', () => {
-    expect(traderHtml).toContain('family=IBM+Plex+Sans+Arabic');
-    expect(traderDetailHtml).toContain('family=IBM+Plex+Sans+Arabic');
+    expect(traderHtml).toContain('family=Readex+Pro');
+    expect(traderDetailHtml).toContain('family=Readex+Pro');
     expect(visualTokens).toContain('--font-data: var(--font-ui)');
     expect(traderHtml).toContain('href="/semantic-tokens.css');
     expect(traderDetailHtml).toContain('href="/semantic-tokens.css');

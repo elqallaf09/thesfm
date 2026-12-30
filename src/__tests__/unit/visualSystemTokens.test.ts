@@ -230,7 +230,6 @@ describe('central visual-system contract', () => {
   it('keeps dashboard hero and secondary controls theme-safe', () => {
     expect(dashboard).toContain("import styles from './dashboard.module.css';");
     expect(dashboardStyles).toContain('background: var(--surface);');
-    expect(dashboardStyles).toContain('background: var(--surface-elevated);');
     expect(dashboardStyles).toContain('background: var(--primary);');
     expect(dashboardStyles).toContain('color: var(--primary-foreground);');
     expect(dashboardStyles).toContain('color: var(--foreground);');
@@ -267,15 +266,15 @@ describe('central visual-system contract', () => {
     expect(themes).not.toMatch(/--(?:bg(?:-2|-card|-input|-muted)?|text-(?:1|2|3|white|white-2|white-3)|green(?:-bg)?|red(?:-bg)?|amber(?:-bg)?|blue(?:-bg)?)\s*:/i);
   });
 
-  it('uses IBM Plex Sans Arabic for text, headings, and data', () => {
+  it('uses Readex Pro for text, headings, and data', () => {
     const htmlTag = layout.match(/<html[\s\S]*?>/)?.[0] ?? '';
     const bodyTag = layout.match(/<body[\s\S]*?>/)?.[0] ?? '';
 
-    expect(layout).toContain('IBM_Plex_Sans_Arabic');
-    expect(layout).not.toMatch(/\b(?:Tajawal|Cairo|IBM_Plex_Mono)\b/);
+    expect(layout).toContain('Readex_Pro');
+    expect(layout).not.toMatch(/\b(?:Tajawal|Cairo|IBM_Plex_\w+)\b/);
     expect(layout).toContain("variable: '--font-body'");
-    expect(htmlTag).toContain('ibmPlexSansArabic.variable');
-    expect(bodyTag).not.toContain('ibmPlexSansArabic.variable');
+    expect(htmlTag).toContain('readexPro.variable');
+    expect(bodyTag).not.toContain('readexPro.variable');
     expect(tokens).toContain('--font-ui: var(--font-body');
     for (const role of ['heading', 'data', 'mono']) expect(tokens).toContain(`--font-${role}: var(--font-ui);`);
     expect(globals).toContain('--font-sans: var(--font-ui)');

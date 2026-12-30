@@ -288,8 +288,8 @@ function GlobalHeaderDock({ dir, children }: GlobalHeaderDockProps) {
 
         @media (max-width: 1179px) {
           :root {
-            /* 48px brand/actions row + 44px workspace-switcher row. */
-            --global-header-height: 92px;
+            /* 48px brand/actions row + 44px workspace row + 6px below it + 2px rule. */
+            --global-header-height: 100px;
           }
 
           .sfm-global-header {
@@ -299,7 +299,7 @@ function GlobalHeaderDock({ dir, children }: GlobalHeaderDockProps) {
               'workspaces workspaces';
             grid-template-rows: 48px 44px;
             row-gap: 0;
-            padding-block: 0;
+            padding-block: 0 6px;
           }
 
           .sfm-workspace-navigation.sfm-global-workspaces {
@@ -327,14 +327,13 @@ function GlobalHeaderDock({ dir, children }: GlobalHeaderDockProps) {
           }
 
           .sfm-global-actions {
-            max-width: 44px;
+            max-width: 92px;
           }
 
           .sfm-global-actions > .sfm-command-trigger,
           .sfm-global-actions > .sfm-density-toggle,
           .sfm-global-actions > .sfm-theme-toggle,
           .sfm-global-actions > .sfm-language-dropdown,
-          .sfm-global-actions > .sfm-global-notifications,
           .sfm-global-actions > .sfm-user-chip-wrap {
             display: none;
           }

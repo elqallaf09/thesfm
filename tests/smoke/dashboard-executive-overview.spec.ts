@@ -186,7 +186,8 @@ test('populated executive overview renders verified data across locales, themes,
   await expect(page.locator('[role="progressbar"][aria-valuenow="0"]')).toBeVisible();
   await expect(page.locator('a[href="/goals"]').first()).toBeVisible();
   await expect(page.locator('main a[href="/reports-center"]')).toBeVisible();
-  await expect(page.locator('svg[role="img"]')).toBeVisible();
+  // The 12-month simulation and the cash-flow history.
+  await expect(page.locator('main svg[role="img"]')).toHaveCount(2);
   await expectNoHorizontalOverflow(page);
 
   // Profile data is also consumed by the authenticated shell. The six tables below
@@ -258,6 +259,6 @@ test('a failed goals source leaves the rest of the dashboard usable', async ({ p
   await expect(page.locator('[data-dashboard-executive="true"]')).toBeVisible();
   await expect(page.getByText('The data source is currently unavailable.')).toBeVisible();
   await expect(page.getByText('A financial source needs review')).toBeVisible();
-  await expect(page.locator('svg[role="img"]')).toBeVisible();
+  await expect(page.locator('main svg[role="img"]')).toHaveCount(2);
   await expectNoHorizontalOverflow(page);
 });

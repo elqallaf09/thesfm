@@ -39,7 +39,7 @@ describe('profile visual-system contract', () => {
     expect(profileStyles).toMatch(/\.feature-card\s*\{[\s\S]*?background:\s*var\(--surface-muted\);/);
   });
 
-  it('uses IBM Plex UI typography and caps explicit weights at 700', () => {
+  it('uses shared UI typography and caps explicit weights at 700', () => {
     expect(profilePage).not.toMatch(/\b(?:Tajawal|Cairo|Arial|Helvetica|Inter|Poppins|Roboto|Noto Sans Arabic)\b/i);
     expect(profileStyles).toContain('font-family: var(--font-ui);');
     expect(profilePage).not.toMatch(

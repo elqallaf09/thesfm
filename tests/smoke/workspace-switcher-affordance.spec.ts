@@ -4,9 +4,9 @@ type Locale = 'ar' | 'en' | 'fr';
 type Theme = 'light' | 'dark';
 
 const WORKSPACES = [
-  { id: 'personal-finance', labels: { ar: 'الإدارة المالية', en: 'Personal Finance', fr: 'Finances personnelles' } },
-  { id: 'markets-trading', labels: { ar: 'الأسواق والتداول', en: 'Markets & Trading', fr: 'Marchés et trading' } },
-  { id: 'business-projects', labels: { ar: 'الأعمال والمشاريع', en: 'Business & Projects', fr: 'Affaires et projets' } },
+  { id: 'personal-finance', labels: { ar: 'المالية', en: 'Finance', fr: 'Finances' } },
+  { id: 'markets-trading', labels: { ar: 'الأسواق', en: 'Markets', fr: 'Marchés' } },
+  { id: 'business-projects', labels: { ar: 'الأعمال', en: 'Business', fr: 'Affaires' } },
 ] as const;
 
 const MOBILE_WIDTHS = [320, 375, 390, 430, 768, 1024] as const;
@@ -216,15 +216,20 @@ test.describe('mobile workspace switcher affordance', () => {
             const labelRect = label?.getBoundingClientRect();
             return {
               height: itemRect.height,
-              iconCenter: iconRect ? iconRect.top + iconRect.height / 2 : 0,
+              clipped: element.scrollWidth - element.clientWidth,
+              // Phones hide the icon so the names have room.
+              iconCenter: iconRect?.height ? iconRect.top + iconRect.height / 2 : null,
               labelCenter: labelRect ? labelRect.top + labelRect.height / 2 : 999,
               text: element.textContent,
             };
           });
           expect(geometry.height).toBeGreaterThanOrEqual(44);
-          expect(Math.abs(geometry.iconCenter - geometry.labelCenter)).toBeLessThanOrEqual(2);
-          expect(geometry.text).not.toMatch(/^[a-z0-9_.-]+$/i);
+          expect(geometry.clipped).toBeLessThanOrEqual(1);
+          if (geometry.iconCenter !== null) expect(Math.abs(geometry.iconCenter - geometry.labelCenter)).toBeLessThanOrEqual(2);
+          expect(geometry.text).toBe(workspace.labels[locale]);
         }
+        // Every tab fits at once: nothing is cut off at the rail's edge.
+        expect(await navigation.locator('.sfm-workspace-tabs').evaluate(rail => rail.scrollWidth - rail.clientWidth)).toBeLessThanOrEqual(1);
         await expectNoPageOverflow(page);
       }
     }

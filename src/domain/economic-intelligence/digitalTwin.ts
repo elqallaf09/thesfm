@@ -6,6 +6,7 @@ import {
   rowCurrency,
   sumRows,
 } from '@/lib/dashboard/executiveOverview';
+import { buildMonthlyHealthSnapshot, financialRowDate } from '@/lib/dashboard/financialMetrics';
 import { personalExpenseRows, personalIncomeRows } from '@/lib/data/financeData';
 import type {
   FinancialTwinForecast,
@@ -56,8 +57,12 @@ function totalDebt(rows: FinancialRow[], currency: string) {
   }, 0);
 }
 
-function monthlyRows(rows: FinancialRow[], currency: string, keys = ['amount']) {
-  return sumRows(sameCurrency(rows, currency), keys);
+// Rows with no date and no schedule are standing monthly amounts typed in by
+// the user. Everything else counts only in the month it belongs to, so a year
+// of logged expenses is never read as one month of spending.
+function undatedRows(rows: FinancialRow[], currency: string, kind: 'income' | 'expense') {
+  return sameCurrency(rows, currency).filter(row => !financialRowDate(row, kind)
+    && !row.is_recurring && !row.recurring && !row.frequency && !row.start_date);
 }
 
 function quality(source: FinancialTwinSource) {
@@ -82,8 +87,17 @@ export function buildFinancialTwinSnapshot(
   const normalizedCurrency = currency.trim().toUpperCase();
   const incomeRows = personalIncomeRows(source.income ?? []);
   const expenseRows = personalExpenseRows(source.expenses ?? []);
-  const monthlyIncome = monthlyRows(incomeRows, normalizedCurrency, ['amount', 'monthly_amount', 'net_amount']);
-  const monthlyExpenses = monthlyRows(expenseRows, normalizedCurrency, ['amount', 'monthly_amount', 'cost']);
+  const undatedIncome = undatedRows(incomeRows, normalizedCurrency, 'income');
+  const undatedExpenses = undatedRows(expenseRows, normalizedCurrency, 'expense');
+  const undated = new Set([...undatedIncome, ...undatedExpenses]);
+  const month = buildMonthlyHealthSnapshot(
+    incomeRows.filter(row => !undated.has(row)),
+    expenseRows.filter(row => !undated.has(row)),
+    asOf,
+    row => rowCurrency(row) === normalizedCurrency,
+  );
+  const monthlyIncome = month.monthlyIncome + sumRows(undatedIncome, ['amount', 'monthly_amount', 'net_amount']);
+  const monthlyExpenses = month.monthlyExpenses + sumRows(undatedExpenses, ['amount', 'monthly_amount', 'cost']);
   const debtPayments = monthlyDebtPayments(source.debts ?? [], normalizedCurrency);
   const debt = totalDebt(source.debts ?? [], normalizedCurrency);
   const savings = sumSavings(source.savings ?? [], normalizedCurrency);

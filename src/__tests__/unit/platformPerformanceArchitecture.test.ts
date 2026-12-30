@@ -55,7 +55,7 @@ describe('platform performance architecture', () => {
     const workflow = read('.github/workflows/ci.yml');
     const lighthouse = JSON.parse(read('.lighthouserc.json')) as { ci: { collect: { numberOfRuns: number } } };
 
-    expect(layout).toContain("weight: ['400', '500', '600', '700']");
+    expect(layout).toContain("weight: ['400', '500', '600']");
     expect(layout).not.toContain("weight: ['300'");
     expect(packageJson.scripts['check:performance-budget']).toBe('node scripts/check-performance-budget.mjs');
     expect(workflow).toContain('pnpm check:performance-budget');
