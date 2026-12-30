@@ -3,6 +3,7 @@ export type OfficialFundEvidenceProfile = {
   provider: string;
   officialUrl: string;
   host: string;
+  format?: 'pdf';
   identityPatterns: RegExp[];
   evidenceType: 'equity_index_fund' | 'physical_metal_trust';
   structuralPatterns?: RegExp[];
@@ -20,17 +21,19 @@ const OFFICIAL_FUND_PROFILES: Record<string, OfficialFundEvidenceProfile> = {
   VOO: {
     symbol: 'VOO',
     provider: 'Vanguard',
-    officialUrl: 'https://advisors.vanguard.com/investments/products/voo/vanguard-sp-500-etf',
-    host: 'advisors.vanguard.com',
-    identityPatterns: [/Vanguard\s+S&P\s+500\s+ETF/i, /\bVOO\b/i],
+    officialUrl: 'https://fund-docs.vanguard.com/F0968.pdf',
+    host: 'fund-docs.vanguard.com',
+    format: 'pdf',
+    identityPatterns: [/Vanguard\s+S&P\s+500\s+ETF/i, /\bVOO\b/i, /\b922908363\b/],
     evidenceType: 'equity_index_fund',
   },
   VTI: {
     symbol: 'VTI',
     provider: 'Vanguard',
-    officialUrl: 'https://advisors.vanguard.com/investments/products/vti/vanguard-total-stock-market-etf',
-    host: 'advisors.vanguard.com',
-    identityPatterns: [/Vanguard\s+(?:Morningstar\s+)?Total\s+Stock\s+Market\s+ETF/i, /\bVTI\b/i],
+    officialUrl: 'https://fund-docs.vanguard.com/F0970.pdf',
+    host: 'fund-docs.vanguard.com',
+    format: 'pdf',
+    identityPatterns: [/Vanguard\s+(?:Morningstar\s+)?Total\s+Stock\s+Market\s+ETF/i, /\bVTI\b/i, /\b922908769\b/],
     evidenceType: 'equity_index_fund',
   },
   GLD: {
@@ -61,6 +64,7 @@ export function officialFundEvidenceProfile(symbol: string | null | undefined) {
 export function validateOfficialFundPage(profile: OfficialFundEvidenceProfile, finalUrl: string, text: string) {
   const parsed = new URL(finalUrl);
   if (parsed.protocol !== 'https:' || parsed.hostname !== profile.host) throw new Error('fund_official_profile_redirected');
+  if (profile.format === 'pdf' && finalUrl !== profile.officialUrl) throw new Error('fund_official_profile_redirected');
   if (text.length < 500 || !profile.identityPatterns.every(pattern => pattern.test(text))) throw new Error('fund_official_profile_identity_mismatch');
   const structuralVerified = profile.structuralPatterns?.every(pattern => pattern.test(text)) ?? false;
   return {

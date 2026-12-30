@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createHash } from 'node:crypto';
 import { secureFetch } from '@/lib/sharia-research/secureFetch';
+import { extractPdfText } from '@/lib/sharia-research/contentExtraction';
 import { EVIDENCE_VERSION } from '@/lib/sharia-research/evidenceValidation';
 import { publicCatalogItem } from '@/lib/sharia-research/publicCatalog';
 import { getPublishedShariahFundProfile } from './shariahPublishedFunds';
@@ -160,10 +161,19 @@ export async function reviewFundEvidence(row: { symbol: string; name: string; ex
   const officialProfile = officialFundEvidenceProfile(row.symbol);
   if (officialProfile) {
     try {
+      const isPdf = officialProfile.format === 'pdf';
       const response = await secureFetch(officialProfile.officialUrl, {
-        maxBytes: 4_000_000, signal, acceptedContentTypes: ['text/html'], cacheTtlMs: 3600_000, respectRobots: true,
+        maxBytes: 4_000_000, signal, cacheTtlMs: 3600_000, respectRobots: true,
+        ...(isPdf ? { acceptedContentTypes: ['application/pdf'], maxRedirects: 0 } : { acceptedContentTypes: ['text/html'] }),
       });
-      const text = new TextDecoder().decode(response.body);
+      if (isPdf && new TextDecoder().decode(response.body.subarray(0, 5)) !== '%PDF-') {
+        throw new Error('fund_official_profile_invalid_pdf');
+      }
+      // PDF.js can transfer its input buffer. Preserve the cached bytes and the source hash.
+      const text = isPdf
+        ? (await extractPdfText(new Uint8Array(response.body), 4)).text
+        : new TextDecoder().decode(response.body);
+      signal.throwIfAborted();
       const verified = validateOfficialFundPage(officialProfile, response.finalUrl, text);
       sources.push({
         title: `${officialProfile.provider} ${row.symbol} official fund disclosure`,
