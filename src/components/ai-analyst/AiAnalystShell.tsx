@@ -60,14 +60,17 @@ function NavigationLinks({ group, activeTab, onNavigate }: { group: NavigationGr
   return <ul className={styles.navigationLinks}>{group.items.map(item => <li key={item.key}><Link href={item.href} prefetch={false} className={styles.navigationLink} aria-current={isActive(item, activeTab) ? 'page' : undefined} onClick={onNavigate}>{copy.navigation.items[item.key]}</Link></li>)}</ul>;
 }
 
-export function AiAnalystShell({ activeTab, children }: { activeTab: AiAnalystTab; children: ReactNode }) {
+export function AiAnalystShell({ activeTab, children, previewOverview = false }: { activeTab: AiAnalystTab; children: ReactNode; previewOverview?: boolean }) {
   const { dir, lang } = useLanguage();
   const locale = aiAnalystLocale(lang);
   const copy = AI_ANALYST_COPY[locale];
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const navigationGroups = visibleNavigationGroups();
-  // These two views lead with their content, so navigation collapses to one row.
-  const analysisView = activeTab === 'analysis' || activeTab === 'overview';
+  const compactOverview = activeTab === 'overview' && previewOverview;
+  const analysisView = activeTab === 'analysis' || compactOverview;
+  const quickLinks = compactOverview
+    ? ['overview', 'analysis', 'assistant', 'compare', 'watchlist', 'news']
+    : ['overview', 'analysis', 'assistant', 'watchlist', 'news'];
   useEffect(() => {
     if (!mobileNavigationOpen) return;
     const closeMobileNavigationOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setMobileNavigationOpen(false); };
@@ -79,7 +82,7 @@ export function AiAnalystShell({ activeTab, children }: { activeTab: AiAnalystTa
   return <WorkspacePageContainer as="main" variant="full" className={`${styles.shell} ${analysisView ? analysisStyles.shell : ''}`} dir={dir} data-testid="ai-analyst-workspace">
     <header className={styles.header} aria-labelledby="ai-analyst-title"><span className={styles.brandIcon} aria-hidden="true"><BrainCircuit size={22} /></span><div><p className={styles.eyebrow}>{copy.eyebrow}</p><h1 id="ai-analyst-title">{copy.title}</h1><p>{copy.subtitle}</p></div></header>
     {analysisView ? <div className={analysisStyles.toolbar}>
-      <nav className={analysisStyles.quickLinks} aria-label={copy.navigation.label}>{navigationGroups.flatMap(group => group.items).filter(item => ['overview', 'analysis', 'assistant', 'compare', 'watchlist', 'news'].includes(item.key)).map(item => <Link href={item.href} key={item.key} prefetch={false} aria-current={isActive(item, activeTab) ? 'page' : undefined}>{copy.navigation.items[item.key]}</Link>)}</nav>
+      <nav className={analysisStyles.quickLinks} aria-label={copy.navigation.label}>{navigationGroups.flatMap(group => group.items).filter(item => quickLinks.includes(item.key)).map(item => <Link href={item.href} key={item.key} prefetch={false} aria-current={isActive(item, activeTab) ? 'page' : undefined}>{copy.navigation.items[item.key]}</Link>)}</nav>
       <details className={analysisStyles.allTools}><summary><Menu size={17} aria-hidden="true" />{copy.navigation.open}<ChevronDown size={16} aria-hidden="true" /></summary>{navigation}</details>
     </div> : navigation}
     <button className={styles.mobileNavigationToggle} type="button" aria-expanded={mobileNavigationOpen} aria-controls="ai-analyst-mobile-navigation" onClick={() => setMobileNavigationOpen(open => !open)}><Menu size={18} aria-hidden="true" />{copy.navigation.open}</button>

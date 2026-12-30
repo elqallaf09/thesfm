@@ -35,6 +35,8 @@ export default defineConfig({
     ? undefined
     : {
         command: webServerCommand,
+        // Exercise the preview with fixture feeds on the local Playwright server.
+        env: { SFM_ANALYST_LOCAL_PREVIEW: '1' },
         url: baseURL,
         ignoreHTTPSErrors: httpsLoopback,
         reuseExistingServer: !process.env.CI,
