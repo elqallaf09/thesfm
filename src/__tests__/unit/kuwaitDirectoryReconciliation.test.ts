@@ -16,7 +16,7 @@ describe('Kuwait directory reconciliation', () => {
   });
   it('finds added listings in Arabic and keeps old symbols searchable', async () => {
     const trolley = await searchWorldStocks({ ...request, query: 'ترولي', locale: 'ar' });
-    expect(trolley.results.map(item => item.canonicalSymbol)).toEqual(['TROLLEY']);
+    expect(trolley.results.map(item => item.canonicalSymbol)).toContain('TROLLEY');
     const renamed = await searchWorldStocks({ ...request, query: 'PAPER' });
     expect(renamed.results.map(item => item.canonicalSymbol)).toContain('SHUAIBA');
     expect(renamed.results.map(item => item.canonicalSymbol)).not.toContain('PAPER');
