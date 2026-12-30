@@ -1,6 +1,6 @@
 .tv-screen .tv-news-board { display:flex; flex-direction:column; min-height:0; min-width:0; gap:.5em; }
 .tv-news-heading { display:flex; align-items:center; justify-content:space-between; gap:.5em; flex-shrink:0; }
-.tv-news-heading bdi { color:var(--tv-accent); font:500 .85em var(--font-data); }
+.tv-news-heading bdi { color:var(--tv-accent); font:500 .85em/1.3 var(--font-data); }
 .tv-screen .tv-news-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); gap:.65em; flex:1; min-height:0; min-width:0; }
 .tv-screen .tv-news-board .tv-news-card { display:grid; grid-template-columns:clamp(48px,26%,180px) minmax(0,1fr); grid-template-rows:minmax(24px,1fr) auto; align-items:center; gap:.35em .8em; padding:.75em; min-width:0; min-height:0; text-align:start; white-space:normal; border:1px solid var(--tv-line); border-radius:var(--radius-panel); background:var(--tv-panel2); color:var(--tv-text); overflow:hidden; }
 .tv-screen .tv-news-card:focus-visible { outline-offset:-3px; }

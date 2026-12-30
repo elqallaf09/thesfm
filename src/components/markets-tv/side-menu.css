@@ -39,7 +39,7 @@
   border-bottom: 1px solid var(--tv-line);
 }
 .tv-screen .tv-side-menu-heading > div { display: flex; align-items: baseline; gap: .65em; min-width: 0; }
-.tv-screen .tv-side-menu-heading strong { font: 600 .9em var(--font-data); color: var(--tv-accent); white-space: nowrap; }
+.tv-screen .tv-side-menu-heading strong { font: 600 .9em/1.3 var(--font-data); color: var(--tv-accent); white-space: nowrap; }
 .tv-screen .tv-side-menu-heading h2 { margin: 0; font-size: 1em; line-height: 1.5; }
 .tv-screen .tv-side-menu button {
   display: flex;

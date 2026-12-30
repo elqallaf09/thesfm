@@ -48,7 +48,7 @@ for (const lang of ['ar', 'en', 'fr'] as const) {
             undersizedText: [...root.querySelectorAll('*')].filter(element => {
               const box = element.getBoundingClientRect();
               const hasOwnText = [...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
-              return hasOwnText && box.width > 0 && box.height > 0 && parseFloat(getComputedStyle(element).fontSize) < 12;
+              return hasOwnText && box.width > 0 && box.height > 0 && parseFloat(getComputedStyle(element).fontSize) < 14;
             }).length,
             overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
             clippedControls: links.filter(el => { const box = el.getBoundingClientRect(); return box.left < -1 || box.right > innerWidth + 1; }).length,
@@ -57,21 +57,16 @@ for (const lang of ['ar', 'en', 'fr'] as const) {
         expect(Math.abs(geometry.left - geometry.right)).toBeLessThan(2);
         expect(geometry.left).toBeGreaterThanOrEqual(17);
         expect(geometry.padding).toBeGreaterThanOrEqual(40);
-        expect(geometry.titleSize).toBe(28);
-        expect(geometry.titleLeading).toBe(38);
-        expect(geometry.titleFamily.toLowerCase()).toContain('cairo');
-        for (const family of geometry.sectionFamilies) expect(family.toLowerCase()).toContain('cairo');
-        for (const family of [geometry.bodyFamily, geometry.cardTitleFamily]) {
+        expect(geometry.titleSize).toBe(width <= 640 ? 27 : 32);
+        expect(geometry.titleLeading).toBe(width <= 640 ? 38 : 44);
+        for (const family of [geometry.titleFamily, ...geometry.sectionFamilies, geometry.bodyFamily, geometry.cardTitleFamily, geometry.numberFamily]) {
           expect(family.replace(/[^a-z]/gi, '').toLowerCase()).toContain('ibmplexsansarabic');
         }
-        expect(geometry.numberFamily.replace(/[^a-z]/gi, '').toLowerCase()).toContain('ibmplexmono');
-        expect(geometry.bodySize).toBe(15);
-        expect(geometry.bodyLeading).toBe(24);
+        expect(geometry.bodySize).toBe(16);
+        expect(geometry.bodyLeading).toBe(28);
         expect(geometry.bodyLeading / geometry.bodySize).toBeGreaterThanOrEqual(1.6);
         expect(geometry.undersizedText).toBe(0);
-        for (const family of ['ibmplexsansarabic', 'cairo', 'ibmplexmono']) {
-          expect(geometry.loadedFontFamilies.some(loaded => loaded.includes(family))).toBe(true);
-        }
+        expect([...new Set(geometry.loadedFontFamilies)]).toEqual(['ibmplexsansarabic']);
         expect(geometry.overflow).toBeLessThanOrEqual(1);
         expect(geometry.clippedControls).toBe(0);
         await expect(page.locator('h1')).toBeVisible();
