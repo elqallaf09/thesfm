@@ -146,9 +146,11 @@ export function WorkspaceSwitcher({ adminAccess, className = '' }: WorkspaceSwit
               data-workspace-id={workspace.id}
               data-active={current ? 'true' : 'false'}
               aria-current={current ? 'page' : undefined}
+              aria-label={workspace.labels[locale]}
+              title={workspace.labels[locale]}
             >
               <Icon size={16} aria-hidden="true" />
-              <span className="sfm-workspace-label-full">{workspace.labels[locale]}</span>
+              <span className="sfm-workspace-label-full">{workspace.shortLabels[locale]}</span>
             </Link>
           );
         })}
@@ -182,29 +184,20 @@ export function WorkspaceSwitcher({ adminAccess, className = '' }: WorkspaceSwit
           min-height: 44px;
           display: flex;
           align-items: stretch;
-          gap: 4px;
-          /* Safe padding so the first/last destination never sits flush
-             against the rail edge — this is what was read as "clipped"
-             labels on narrow viewports. */
-          padding-inline: 16px;
+          gap: 0;
+          padding-inline: 4px;
+          border-radius: var(--radius-control);
           overflow-x: auto;
           overflow-y: hidden;
           overscroll-behavior-inline: contain;
-          /* No track surface in the institutional-dock treatment — items sit
-             directly on the header's own navy background. */
           background: var(--workspace-switcher-bg);
           scrollbar-width: none;
-          scroll-padding-inline: 16px;
+          scroll-padding-inline: 4px;
           /* Snapping may choose a neighbouring tab after scrollIntoView and
              leave the requested destination clipped in RTL. Keep the rail
              freely scrollable; active-tab positioning is handled above. */
           scroll-snap-type: none;
           -webkit-overflow-scrolling: touch;
-          /* Edge-fade scroll affordance: symmetric on both ends regardless
-             of RTL/LTR, since both rail edges should read as scrollable
-             whichever direction the content flows. */
-          -webkit-mask-image: var(--workspace-switcher-rail-fade);
-          mask-image: var(--workspace-switcher-rail-fade);
         }
 
         .sfm-workspace-tabs::-webkit-scrollbar {
@@ -212,13 +205,12 @@ export function WorkspaceSwitcher({ adminAccess, className = '' }: WorkspaceSwit
         }
 
         .sfm-workspace-indicator {
-          /* A slim sliding underline, not a filled surface behind the tab —
-             the institutional-dock treatment marks the active destination
-             with a compact accent rule, not an elevated chip. */
+          /* The light pill behind the active tab. It is inset inside the 44px
+             row, so the tap area stays full height. */
           position: absolute;
-          inset-block-end: 0;
+          inset-block: 4px;
           left: 0;
-          height: 2px;
+          border-radius: var(--radius-sm);
           width: var(--indicator-w, 0px);
           transform: translateX(var(--indicator-x, 0px));
           background: var(--workspace-switcher-active-surface);
@@ -285,6 +277,18 @@ export function WorkspaceSwitcher({ adminAccess, className = '' }: WorkspaceSwit
           font-weight: var(--type-navigation-active-weight);
         }
 
+        /* The same pill without JavaScript: the navy text needs it from the
+           first paint, before the sliding indicator has been measured. */
+        .sfm-workspace-tab[data-active='true']::before {
+          content: '';
+          position: absolute;
+          inset-block: 4px;
+          inset-inline: 0;
+          z-index: -1;
+          border-radius: var(--radius-sm);
+          background: var(--workspace-switcher-active-surface);
+        }
+
         .sfm-workspace-tab[data-active='true'] svg {
           color: var(--workspace-switcher-icon-active);
         }
@@ -305,11 +309,16 @@ export function WorkspaceSwitcher({ adminAccess, className = '' }: WorkspaceSwit
           color: currentColor;
         }
 
-        @media (max-width: 900px) {
+        /* Phones share the row equally, so every name fits without clipping. */
+        @media (max-width: 767px) {
           .sfm-workspace-tab {
+            flex: 1 0 auto;
             min-height: 44px;
-            padding-inline: 13px;
-            font-size: var(--fs-label, 13px);line-height:var(--lh-label, 20px);
+            padding-inline: 8px;
+          }
+
+          .sfm-workspace-tab svg {
+            display: none;
           }
         }
 

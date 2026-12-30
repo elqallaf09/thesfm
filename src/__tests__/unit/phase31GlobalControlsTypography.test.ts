@@ -141,15 +141,15 @@ describe('Phase 3.1 global-controls contract', () => {
 });
 
 describe('Phase 3.1 typography and direction contract', () => {
-  it('uses IBM Plex Sans Arabic for text, headings, and data', () => {
+  it('uses Readex Pro for text, headings, and data', () => {
     const layout = read('src/app/layout.tsx');
     const tokens = read('src/styles/tokens.css');
     const globals = read('src/app/globals.css');
     const activeUi = activeUiFiles.map(read).join('\n');
 
-    expect(layout).toContain('IBM_Plex_Sans_Arabic');
+    expect(layout).toContain('Readex_Pro');
     expect(layout).toContain("subsets: ['arabic', 'latin']");
-    expect(layout).not.toMatch(/\b(?:Cairo|IBM_Plex_Mono)\b/);
+    expect(layout).not.toMatch(/\b(?:Cairo|IBM_Plex_\w+)\b/);
     expect(tokens).toContain('--font-ui: var(--font-body');
     for (const role of ['heading', 'data', 'mono']) expect(tokens).toContain(`--font-${role}: var(--font-ui);`);
     expect(globals).toContain('body :is(');
@@ -164,12 +164,12 @@ describe('Phase 3.1 typography and direction contract', () => {
   it('enforces readable shared typography floors and the supported weight ceiling', () => {
     const tokens = read('src/styles/tokens.css');
 
-    expect(fontSizeToPixels(tokenValue(tokens, 'type-body-size'))).toBe(16);
-    expect(fontSizeToPixels(tokenValue(tokens, 'type-body-small-size'))).toBe(15);
-    expect(fontSizeToPixels(tokenValue(tokens, 'type-caption-size'))).toBe(14);
+    expect(fontSizeToPixels(tokenValue(tokens, 'type-body-size'))).toBe(15);
+    expect(fontSizeToPixels(tokenValue(tokens, 'type-body-small-size'))).toBe(14);
+    expect(fontSizeToPixels(tokenValue(tokens, 'type-caption-size'))).toBe(13);
     expect(fontSizeToPixels(tokenValue(tokens, 'type-label-size'))).toBe(14);
     expect(fontSizeToPixels(tokenValue(tokens, 'type-button-size'))).toBe(14);
-    expect(fontSizeToPixels(tokenValue(tokens, 'type-navigation-size'))).toBe(15);
+    expect(fontSizeToPixels(tokenValue(tokens, 'type-navigation-size'))).toBe(14);
     expect(tokenValue(tokens, 'type-navigation-weight')).toBe('500');
     expect(tokenValue(tokens, 'type-navigation-active-weight')).toBe('600');
     expect(tokenValue(tokens, 'control-h')).toBe('44px');
@@ -184,7 +184,7 @@ describe('Phase 3.1 typography and direction contract', () => {
         overweight.push(file);
       }
     }
-    expect(overweight, 'active UI must not request synthetic weights above the loaded 700 face').toEqual([]);
+    expect(overweight, 'active UI must not request synthetic weights above 700').toEqual([]);
   });
 
   it('keeps directly served trader typography readable and semantically scoped', () => {

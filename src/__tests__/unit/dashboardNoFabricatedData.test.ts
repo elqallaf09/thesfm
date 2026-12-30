@@ -37,11 +37,11 @@ describe('dashboard no-fabricated-data contract', () => {
     expect(dashboard).not.toMatch(/primaryCurrency[\s\S]{0,120}\?\?\s*['"]KWD['"]/);
   });
 
-  it('shows the health result only from the audited calculation and loaded source facts', () => {
-    expect(dashboard).toContain('const health = calculateFinancialHealth(financialInput)');
-    expect(dashboard).toContain('calculateFinancialHealthIndicators(financialInput)');
-    expect(dashboard).toContain('debtsLoaded: loaded(sources.debts.status)');
-    expect(dashboard).toContain("hasSavingsData: loaded(sources.savings.status) && valuedSavingsRows.length > 0 && savingsAmountsComplete");
+  it('shows each headline figure only when its own sources are complete', () => {
+    expect(dashboard).toContain('buildFinancialTwinSnapshot({');
+    expect(dashboard).toContain('const surplusReady = Boolean(snapshot) && incomeReady && expensesReady && debtsReady');
+    expect(dashboard).toContain('const savingsReady = loaded(sources.savings.status) && valuedSavingsRows.length > 0 && savingsAmountsComplete');
+    expect(dashboard).toContain('surplusReady && savingsReady && positionReady ? forecastFinancialTwin(');
     expect(dashboard).not.toMatch(/healthScore\s*=\s*\d+/);
   });
 });

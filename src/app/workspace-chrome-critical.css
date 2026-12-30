@@ -36,7 +36,7 @@
   margin: 0;
   padding-inline: 20px;
   /* Reserve the same 2px accent rule before streamed AppHeader styles arrive.
-     Fixed mobile rows total 92px; a late border otherwise changes 92px to 94px. */
+     The two-row header is exactly 100px with it: 48 + 44 + 6 + 2. */
   border: 0;
   border-block-end: 2px solid var(--hero-accent);
   box-sizing: border-box;
@@ -117,7 +117,10 @@
   min-height: 44px;
   display: flex;
   align-items: stretch;
-  gap: 5px;
+  gap: 0;
+  padding-inline: 4px;
+  border-radius: var(--radius-control);
+  background: var(--workspace-switcher-bg);
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -130,7 +133,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 0 12px;
+  padding: 0 16px;
   box-sizing: border-box;
   white-space: nowrap;
   text-decoration: none;
@@ -437,7 +440,7 @@
 
 @media (max-width: 1179px) {
   :root {
-    --global-header-height: 92px;
+    --global-header-height: 100px;
   }
 
   .sfm-global-header {
@@ -447,7 +450,7 @@
       'workspaces workspaces';
     grid-template-rows: 48px 44px;
     row-gap: 0;
-    padding-block: 0;
+    padding-block: 0 6px;
   }
 
   .sfm-global-workspaces {
@@ -485,15 +488,23 @@
   }
 
   .sfm-global-actions {
-    max-width: 44px;
+    max-width: 92px;
   }
 
   .sfm-global-actions > .sfm-command-trigger,
   .sfm-global-actions > .sfm-density-toggle,
   .sfm-global-actions > .sfm-theme-toggle,
   .sfm-global-actions > .sfm-language-dropdown,
-  .sfm-global-actions > .sfm-global-notifications,
   .sfm-global-actions > .sfm-user-chip-wrap {
+    display: none;
+  }
+
+  .sfm-workspace-tab {
+    flex: 1 0 auto;
+    padding-inline: 8px;
+  }
+
+  .sfm-workspace-tab svg {
     display: none;
   }
 

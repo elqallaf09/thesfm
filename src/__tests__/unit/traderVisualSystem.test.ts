@@ -138,8 +138,8 @@ describe('standalone Trader visual-system contract', () => {
 
   it('loads one family and scopes the data role to market values', () => {
     for (const html of [indexHtml, detailHtml]) {
-      expect(html).toContain('family=IBM+Plex+Sans+Arabic');
-      expect(html).not.toMatch(/family=(?:Cairo|Tajawal|Inter|IBM\+Plex\+Mono)/);
+      expect(html).toContain('family=Readex+Pro');
+      expect(html).not.toMatch(/family=(?:Cairo|Tajawal|Inter|IBM\+Plex\+[A-Z]\w+)/);
     }
     expect(tokens).toContain('--font-ui: var(--font-body');
     expect(tokens).toContain('--font-data: var(--font-ui)');

@@ -22,6 +22,7 @@ export const WORKSPACES: readonly WorkspaceDefinition[] = [
   {
     id: 'personal-finance',
     labels: { ar: 'الإدارة المالية', en: 'Personal Finance', fr: 'Finances personnelles' },
+    shortLabels: { ar: 'المالية', en: 'Finance', fr: 'Finances' },
     description: {
       ar: 'دخلك ومصروفاتك وأهدافك وتقاريرك المالية الشخصية.',
       en: 'Your income, expenses, goals, and personal financial reports.',
@@ -38,6 +39,7 @@ export const WORKSPACES: readonly WorkspaceDefinition[] = [
   {
     id: 'markets-trading',
     labels: { ar: 'الأسواق والتداول', en: 'Markets & Trading', fr: 'Marchés et trading' },
+    shortLabels: { ar: 'الأسواق', en: 'Markets', fr: 'Marchés' },
     description: {
       ar: 'تحليل الأسواق، الأخبار، المتابعة، التنبيهات، ومنصة التداول.',
       en: 'Market analysis, news, watchlists, alerts, and the trading terminal.',
@@ -57,6 +59,7 @@ export const WORKSPACES: readonly WorkspaceDefinition[] = [
   {
     id: 'business-projects',
     labels: { ar: 'الأعمال والمشاريع', en: 'Business & Projects', fr: 'Affaires et projets' },
+    shortLabels: { ar: 'الأعمال', en: 'Business', fr: 'Affaires' },
     description: {
       ar: 'إدارة المشاريع والأعمال والعروض الاستثمارية والشركات والخدمات.',
       en: 'Projects, business operations, investment offers, companies, and services.',
@@ -73,6 +76,7 @@ export const WORKSPACES: readonly WorkspaceDefinition[] = [
   {
     id: 'administration',
     labels: { ar: 'الإدارة', en: 'Administration', fr: 'Administration' },
+    shortLabels: { ar: 'الإدارة', en: 'Admin', fr: 'Admin' },
     description: {
       ar: 'مراجعة الشركات، تشخيصات المزودين، وإدارة صلاحيات المنصة.',
       en: 'Company reviews, provider diagnostics, and platform permissions.',

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { WORKSPACES } from '@/config/workspaces/workspace-registry';
 
 const read = (file: string) => readFileSync(join(process.cwd(), file), 'utf8');
 const header = read('src/components/AppHeader.tsx');
@@ -38,17 +39,26 @@ describe('global header workspace navigation contract', () => {
     expect(switcher).not.toContain("resolveActiveWorkspace('/dashboard')");
   });
 
-  it('keeps full registry labels at every width and scrolls the active tab into view', () => {
-    expect(switcher).toContain('{workspace.labels[locale]}');
+  it('shows short registry names, keeps full accessible names, and scrolls the active tab into view', () => {
+    expect(switcher).toContain('{workspace.shortLabels[locale]}');
+    expect(switcher).toContain('aria-label={workspace.labels[locale]}');
     expect(switcher).toContain('className="sfm-workspace-label-full"');
     expect(switcher).not.toMatch(/MOBILE_WORKSPACE_LABELS|sfm-workspace-label-mobile/);
-    expect(switcher).toContain("@media (max-width: 900px)");
+    expect(switcher).toContain("@media (max-width: 767px)");
     expect(switcher).toContain('min-height: 44px');
     // 'center' (not 'nearest') guarantees the active destination clears both
     // rail edges with margin instead of landing flush against one.
     expect(switcher).toContain("activeLink.scrollIntoView({ block: 'nearest', inline: 'center' })");
     expect(switcher).toContain('overflow-x: auto');
     expect(header).not.toMatch(/\.sfm-global-menu-button\s*\{[^}]*(?:width|min-width|height):\s*40px/);
+  });
+
+  it('uses short names that are part of the full accessible name', () => {
+    for (const workspace of WORKSPACES) {
+      for (const locale of ['ar', 'en', 'fr'] as const) {
+        expect(workspace.labels[locale].toLowerCase()).toContain(workspace.shortLabels[locale].toLowerCase());
+      }
+    }
   });
 
   it('keeps the required global controls in a predictable header order', () => {

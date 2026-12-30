@@ -54,16 +54,16 @@ for (const lang of ['ar', 'en', 'fr'] as const) {
         expect(Math.abs(geometry.left - geometry.right)).toBeLessThan(2);
         expect(geometry.left).toBeGreaterThanOrEqual(17);
         expect(geometry.padding).toBeGreaterThanOrEqual(40);
-        expect(geometry.titleSize).toBe(width <= 640 ? 34 : 48);
-        expect(geometry.titleLeading).toBe(width <= 640 ? 48 : 66);
+        expect(geometry.titleSize).toBe(width <= 640 ? 34 : 44);
+        expect(geometry.titleLeading).toBe(width <= 640 ? 48 : 62);
         for (const family of [geometry.titleFamily, ...geometry.sectionFamilies, geometry.bodyFamily, geometry.cardTitleFamily]) {
-          expect(family.replace(/[^a-z]/gi, '').toLowerCase()).toContain('ibmplexsansarabic');
+          expect(family.replace(/[^a-z]/gi, '').toLowerCase()).toContain('readexpro');
         }
-        expect(geometry.bodySize).toBe(16);
-        expect(geometry.bodyLeading).toBe(28);
+        expect(geometry.bodySize).toBe(15);
+        expect(geometry.bodyLeading).toBe(26);
         expect(geometry.bodyLeading / geometry.bodySize).toBeGreaterThanOrEqual(1.6);
         expect(geometry.undersizedText).toBe(0);
-        expect([...new Set(geometry.loadedFontFamilies)]).toEqual(['ibmplexsansarabic']);
+        expect([...new Set(geometry.loadedFontFamilies)]).toEqual(['readexpro']);
         expect(geometry.overflow).toBeLessThanOrEqual(1);
         expect(geometry.clippedControls).toBe(0);
         await expect(page.locator('h1')).toBeVisible();

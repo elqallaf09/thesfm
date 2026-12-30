@@ -225,7 +225,7 @@ describe('workspace navigation direction and presentation contract', () => {
     expect(commandCluster).toContain('<ThemeToggle />');
     expect(accountMenuTrigger).toContain('<UserChip />');
     expect(header).toContain('.sfm-global-actions > .sfm-language-dropdown');
-    expect(header).toContain('max-width: 44px');
+    expect(header).toContain('max-width: 92px');
     expect(mobile).toContain('<DensityToggle />');
   });
 

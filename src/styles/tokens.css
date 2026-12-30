@@ -7,34 +7,34 @@
 
 :root {
   /* Typography */
-  --font-ui: var(--font-body, "IBM Plex Sans Arabic"),
-    "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
-  /* One family across the site. Every IBM Plex Sans Arabic digit has the same
-     advance, so columns of figures align without a separate monospace face.
+  --font-ui: var(--font-body, "Readex Pro"),
+    "Readex Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* One family across the site. Readex Pro has proportional digits and no
+     tabular set, so columns of figures rely on end alignment.
      The role names stay so components keep saying what a value is. */
   --font-heading: var(--font-ui);
   --font-data: var(--font-ui);
   --font-mono: var(--font-ui);
 
-  --fs-caption: 14px;
-  --lh-caption: 22px;
-  --lh-caption-prose: 23px;
+  --fs-caption: 13px;
+  --lh-caption: 21px;
+  --lh-caption-prose: 21px;
   --fs-label: 14px;
   --lh-label: 22px;
-  --fs-small: 15px;
-  --lh-small: 25px;
-  --fs-body: 16px;
-  --lh-body: 28px;
-  --fs-card-title: 18px;
-  --lh-card-title: 28px;
-  --fs-section: 22px;
-  --lh-section: 34px;
-  --fs-hero: 48px;
-  --lh-hero: 66px;
-  --fs-page: 32px;
-  --lh-page: 44px;
+  --fs-small: 14px;
+  --lh-small: 23px;
+  --fs-body: 15px;
+  --lh-body: 26px;
+  --fs-card-title: 16px;
+  --lh-card-title: 26px;
+  --fs-section: 18px;
+  --lh-section: 28px;
+  --fs-hero: 44px;
+  --lh-hero: 62px;
+  --fs-page: 28px;
+  --lh-page: 42px;
   --fs-kpi: 28px;
-  --lh-kpi: 36px;
+  --lh-kpi: 38px;
 
   --type-display-size: var(--fs-page);
   --type-display-leading: var(--lh-page);
@@ -226,10 +226,8 @@
   :root {
     --fs-hero: 34px;
     --lh-hero: 48px;
-    --fs-page: 27px;
-    --lh-page: 38px;
-    --fs-section: 20px;
-    --lh-section: 32px;
+    --fs-page: 24px;
+    --lh-page: 36px;
     --fs-kpi: 25px;
     --lh-kpi: 34px;
   }
@@ -252,3 +250,4 @@
 :where(sub, sup) {
   font-size: max(var(--fs-caption), 0.75em);
 }
+
