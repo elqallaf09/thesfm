@@ -135,6 +135,28 @@ describe('trading pages', () => {
     expect(signalCard({ ...scan, signal: 'hold' } as never, 'ar')).toBeNull();
     expect(reasonText('Something new.', 'ar')).toBe('Something new.');
   });
+  it('names companies, ranks by strength and shows no confidence for a wait', async () => {
+    state.rows.trader_scan_results = [{ ...scan, signal: 'hold', confidence: '94', reasons: ['The model selected hold because confidence or signal agreement is not strong enough.'] }];
+    const { json } = await call('scanner');
+    expect(block(json.screen, 'chips')[0]).toMatchObject({ param: 'signal', value: 'all' });
+    expect(block(json.screen, 'rows')[0].items[0]).toMatchObject({ symbol: 'AAPL', logo: '/api/mobile/logo/AAPL', valueDetail: 'قوة 7 من 10' });
+    expect(JSON.stringify(json.screen)).not.toContain('94');
+    const detail = await call('scan-result', { query: `?id=${id}` });
+    expect(JSON.stringify(detail.json.screen)).toContain('المحرك اختار الانتظار');
+  });
+  it('warns when a scanned price is days old', async () => {
+    state.rows.trader_scan_results = [{ ...scan, data_timestamp: '2026-06-08T20:00:00Z' }];
+    expect(block((await call('scan-result', { query: `?id=${id}` })).json.screen, 'text')[0].title).toBe('السعر قديم');
+  });
+  it('loads only the reader’s own trades', async () => {
+    state.rows.trader_followed_trades = [{ id, user_id: user, symbol: 'AAPL', action: 'buy', entry_price: 100, current_price: 100, target_price: 110, stop_loss: 90, status: 'open', source_type: 'manual', opened_at: '2026-12-01T10:00:00Z', payload: {} }];
+    const { status, json } = await call('performance');
+    expect(status).toBe(200);
+    expect(block(json.screen, 'rows')[0].items).toHaveLength(1);
+    const read = state.calls.filter(item => item.op === 'select').map(item => item.table);
+    for (const table of ['market_signals', 'signal_history', 'investment_items', 'trader_recommendation_history']) expect(read).not.toContain(table);
+    expect(state.calls.find(item => item.table === 'trader_followed_trades')?.filters).toContainEqual(['user_id', user]);
+  });
   it('refuses a trade whose target is on the wrong side', async () => {
     const { status } = await call('performance', { body: { action: 'add-trade', values: { symbol: 'AAPL', action: 'buy', entryPrice: '100', targetPrice: '90' } } });
     expect(status).toBe(400);
