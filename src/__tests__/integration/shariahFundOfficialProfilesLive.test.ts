@@ -15,7 +15,12 @@ describe.skipIf(!enabled)('live official fund profile evidence without productio
   ] as const)('%s verifies its official sponsor profile but does not invent a holdings verdict', async (symbol, name, exchange) => {
     const result = await reviewFundEvidence({ symbol, name, exchange, country: 'US' }, emptyCatalog, AbortSignal.timeout(45000));
     expect(result.shariah_status).toBe('needs_review');
-    expect(result.shariah_screening_data.sources).toHaveLength(1);
+    const { sources, fundReview } = result.shariah_screening_data;
+    expect(sources, `${symbol} profile verification: ${fundReview.profileError ?? fundReview.reason}`).toHaveLength(1);
+    if (symbol !== 'QQQ') {
+      const document = symbol === 'VOO' ? '000003640526000183/f44783d1.htm' : '000003640526000197/f44849d1.htm';
+      expect(sources[0].url).toBe(`https://www.sec.gov/Archives/edgar/data/36405/${document}`);
+    }
     expect(result.shariah_screening_data.fundReview).toMatchObject({
       coverage: 'official_profile',
       reason: 'official_profile_verified_holdings_pending',

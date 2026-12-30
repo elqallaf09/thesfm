@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createHash } from 'node:crypto';
 import { secureFetch } from '@/lib/sharia-research/secureFetch';
+import { htmlToPlainText } from '@/lib/sharia-research/contentExtraction';
 import { EVIDENCE_VERSION } from '@/lib/sharia-research/evidenceValidation';
 import { publicCatalogItem } from '@/lib/sharia-research/publicCatalog';
 import { getPublishedShariahFundProfile } from './shariahPublishedFunds';
@@ -160,13 +161,18 @@ export async function reviewFundEvidence(row: { symbol: string; name: string; ex
   const officialProfile = officialFundEvidenceProfile(row.symbol);
   if (officialProfile) {
     try {
+      const filedOn = officialProfile.secProspectusFiledOn;
       const response = await secureFetch(officialProfile.officialUrl, {
         maxBytes: 4_000_000, signal, acceptedContentTypes: ['text/html'], cacheTtlMs: 3600_000, respectRobots: true,
+        ...(filedOn && officialProfile.host === 'www.sec.gov' ? {
+          maxRedirects: 0, headers: { 'user-agent': process.env.SEC_USER_AGENT || 'THE-SFM admin@the-sfm.com' },
+        } : {}),
       });
-      const text = new TextDecoder().decode(response.body);
-      const verified = validateOfficialFundPage(officialProfile, response.finalUrl, text);
+      const html = new TextDecoder().decode(response.body);
+      const verified = validateOfficialFundPage(officialProfile, response.finalUrl, filedOn ? htmlToPlainText(html) : html);
       sources.push({
-        title: `${officialProfile.provider} ${row.symbol} official fund disclosure`,
+        title: filedOn ? `${officialProfile.provider} ${row.symbol} summary prospectus filed with the SEC on ${filedOn}`
+          : `${officialProfile.provider} ${row.symbol} official fund disclosure`,
         url: response.finalUrl,
         retrievedAt: response.retrievedAt,
         reportingPeriod: null,
