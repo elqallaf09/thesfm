@@ -11,6 +11,9 @@ struct SFMPageBlockView: View {
 
     var body: some View {
         switch block {
+        case .hero(let item): hero(item)
+        case .chips(let item): chips(item)
+        case .buttons(let item): buttons(item)
         case .text(let item): text(item)
         case .headline(let item): headline(item)
         case .asset(let item): asset(item)
@@ -22,6 +25,76 @@ struct SFMPageBlockView: View {
         case .form(let item): SFMPageFormView(form: item, isBusy: isBusy, filter: filter, send: send)
         case .unknown: EmptyView()
         }
+    }
+
+    private func hero(_ item: SFMPageHero) -> some View {
+        SFMHero {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(item.label).font(.subheadline).foregroundStyle(SFMPalette.heroText)
+                Text(item.value).font(.system(.largeTitle, weight: .bold)).lineLimit(1).minimumScaleFactor(0.5)
+                if let change = item.change {
+                    HStack(spacing: 8) {
+                        SFMMoveLabel(text: change, tone: item.changeTone)
+                        if let label = item.changeLabel { Text(label).font(.footnote).foregroundStyle(SFMPalette.heroText) }
+                    }
+                }
+                if let detail = item.detail { Text(detail).font(.footnote).foregroundStyle(SFMPalette.heroText) }
+                if let segments = item.segments, segments.count > 1 { share(segments).padding(.top, 8) }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private static let shades = [Color(red: 0.65, green: 0.71, blue: 0.99), .white, Color(red: 0.99, green: 0.83, blue: 0.30), Color(red: 0.49, green: 0.83, blue: 0.99), Color(red: 0.99, green: 0.73, blue: 0.45)]
+
+    private func share(_ segments: [SFMPageSegment]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            GeometryReader { area in
+                let room = area.size.width - CGFloat(segments.count - 1) * 3 - CGFloat(segments.count) * 6
+                HStack(spacing: 3) {
+                    ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
+                        Capsule().fill(Self.shades[index % Self.shades.count]).frame(width: 6 + max(0, room) * min(1, max(0, segment.share)))
+                    }
+                }
+            }
+            .frame(height: 10)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8, alignment: .leading)], alignment: .leading, spacing: 6) {
+                ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
+                    HStack(spacing: 5) {
+                        Circle().fill(Self.shades[index % Self.shades.count]).frame(width: 9, height: 9)
+                        Text(segment.label).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(segment.value).fontWeight(.bold)
+                    }
+                    .font(.footnote)
+                }
+            }
+        }
+    }
+
+    private func chips(_ item: SFMPageChips) -> some View {
+        SFMChips(options: item.options.map { ($0.value, $0.label) }, selection: Binding(get: { item.value }, set: { if $0 != item.value { filter([item.param: $0]) } }))
+    }
+
+    private func buttons(_ item: SFMPageButtons) -> some View {
+        VStack(spacing: 10) {
+            ForEach(Array(item.items.enumerated()), id: \.offset) { _, button in
+                if let link = button.link {
+                    NavigationLink(value: SFMDestination.page(link.page, link.params ?? [:])) { face(button) }.buttonStyle(.plain)
+                } else if let action = button.action {
+                    Button { perform(action) } label: { face(button) }.buttonStyle(.plain).disabled(isBusy)
+                }
+            }
+        }
+    }
+
+    private func face(_ button: SFMPageButton) -> some View {
+        let primary = button.primary == true
+        return Text(button.label)
+            .font(.body.weight(.bold))
+            .foregroundStyle(primary ? SFMPalette.onAccent : button.action?.destructive == true ? SFMPalette.fall : SFMPalette.text)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background(primary ? SFMPalette.accent : SFMPalette.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .contentShape(Rectangle())
     }
 
     @ViewBuilder private func text(_ item: SFMPageText) -> some View {
@@ -91,7 +164,13 @@ struct SFMPageBlockView: View {
 
     private func rows(_ item: SFMPageRows) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let title = item.title { SFMHeading(text: title) }
+            if let title = item.title {
+                HStack {
+                    SFMHeading(text: title)
+                    Spacer(minLength: 8)
+                    if let total = item.total { Text(total).font(.subheadline.weight(.semibold)).foregroundStyle(SFMPalette.muted) }
+                }
+            }
             if item.items.isEmpty {
                 if let empty = item.empty { Text(empty).font(.subheadline).foregroundStyle(SFMPalette.muted) }
             } else {
@@ -165,6 +244,23 @@ private struct SFMBrowser: UIViewControllerRepresentable {
     func updateUIViewController(_ browser: SFSafariViewController, context: Context) {}
 }
 
+/// An arrow and an amount, for the brand-coloured panels.
+struct SFMMoveLabel: View {
+    let text: String
+    let tone: SFMPageTone?
+
+    var body: some View {
+        let colour = tone == .rise ? Color(red: 0.73, green: 0.90, blue: 0.99) : tone == .fall ? Color(red: 1, green: 0.84, blue: 0.67) : .white
+        HStack(spacing: 5) {
+            if let tone, tone != .muted { Image(systemName: tone == .rise ? "arrow.up" : "arrow.down").font(.caption.weight(.bold)) }
+            Text(text).font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .foregroundStyle(colour)
+        .padding(.horizontal, 11).padding(.vertical, 5)
+        .background(colour.opacity(0.18), in: Capsule())
+    }
+}
+
 struct SFMIndexed<Value>: Identifiable {
     let id: Int
     let value: Value
@@ -197,17 +293,30 @@ private struct SFMPageRowView: View {
         }
     }
 
+    private var kindIcon: String? {
+        switch row.icon {
+        case "property": return "house"
+        case "crypto": return "bitcoinsign.circle"
+        case "metal": return "diamond"
+        case "stock": return "chart.bar"
+        case .some: return "square.stack"
+        case nil: return nil
+        }
+    }
+
     private func label(icon: String?) -> some View {
         HStack(spacing: 12) {
+            if let logo = row.logo { SFMAssetLogo(symbol: row.symbol ?? row.title, name: row.symbol ?? row.title, path: logo, size: 44) }
+            else if let kindIcon { SFMIconTile(icon: kindIcon) }
             VStack(alignment: .leading, spacing: 2) {
-                Text(row.title).font(.body.weight(.medium)).multilineTextAlignment(.leading)
+                Text(row.title).font(.body.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
                 if let detail = row.detail { Text(detail).font(.footnote).foregroundStyle(SFMPalette.muted).multilineTextAlignment(.leading) }
             }
             Spacer(minLength: 8)
             if row.value != nil || row.valueDetail != nil {
                 VStack(alignment: .trailing, spacing: 2) {
-                    if let value = row.value { Text(value).font(.body.weight(.semibold).monospacedDigit()).foregroundStyle(row.tone?.color ?? SFMPalette.text) }
-                    if let detail = row.valueDetail { Text(detail).font(.footnote.monospacedDigit()).foregroundStyle(row.value == nil ? row.tone?.color ?? SFMPalette.muted : SFMPalette.muted) }
+                    if let value = row.value { Text(value).font(.body.weight(.semibold).monospacedDigit()).foregroundStyle(row.valueDetail == nil ? row.tone?.color ?? SFMPalette.text : SFMPalette.text).lineLimit(1).minimumScaleFactor(0.7) }
+                    if let detail = row.valueDetail { Text(detail).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(row.tone?.color ?? SFMPalette.muted) }
                 }
                 .multilineTextAlignment(.trailing)
             }
@@ -286,13 +395,20 @@ struct SFMAssetLogo: View {
         return (path ?? fallback).flatMap { URL(string: $0, relativeTo: SupabaseConfig.apiBaseURL)?.absoluteURL }
     }
 
+    /// A ticker reads better than one letter; a name keeps its first letter.
+    private var letters: String {
+        let code = name.trimmingCharacters(in: CharacterSet(charactersIn: "^ "))
+        let isTicker = !code.isEmpty && code.allSatisfy { $0.isASCII && ($0.isUppercase || $0.isNumber) }
+        return String(code.prefix(isTicker ? 3 : 1))
+    }
+
     var body: some View {
         AsyncImage(url: address) { phase in
             if let image = phase.image {
                 image.resizable().scaledToFit().padding(size * 0.12).background(Color.white)
             } else {
-                Text(verbatim: String(name.trimmingCharacters(in: CharacterSet(charactersIn: "^ ")).prefix(1)))
-                    .font(.system(size: size * 0.42, weight: .bold))
+                Text(verbatim: letters)
+                    .font(.system(size: size * (letters.count > 1 ? 0.3 : 0.42), weight: .bold))
                     .foregroundStyle(SFMPalette.muted)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(SFMPalette.raised)

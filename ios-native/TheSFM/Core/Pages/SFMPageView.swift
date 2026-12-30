@@ -1,12 +1,33 @@
 import SwiftUI
 import UIKit
 
+/// Pages this run of the app has already drawn. They show at once and refresh in
+/// place. Nothing is written to the device, and a new sign-in starts empty.
+@MainActor final class SFMPageMemory: ObservableObject {
+    static let shared = SFMPageMemory()
+    /// Rises after a saved change, so every open page loads again.
+    @Published private(set) var changes = 0
+    private var pages: [String: SFMPage] = [:]
+    private var owner: UUID?
+
+    func page(_ key: String, owner identity: UUID) -> SFMPage? { owner == identity ? pages[key] : nil }
+
+    func keep(_ page: SFMPage, _ key: String, owner identity: UUID) {
+        if owner != identity || pages.count > 60 { owner = identity; pages = [:] }
+        pages[key] = page
+    }
+
+    func changed() { changes += 1 }
+}
+
 /// Opens one website section inside the app and keeps it current.
 struct SFMPageView: View {
     let page: String
     @State private var params: [String: String]
     @EnvironmentObject private var auth: AuthSessionStore
     @AppStorage("sfm-language") private var language = "ar"
+    @ObservedObject private var memory = SFMPageMemory.shared
+    @Environment(\.dismiss) private var dismiss
     @State private var screen: SFMPage?
     @State private var revision = 0
     @State private var message: String?
@@ -38,6 +59,7 @@ struct SFMPageView: View {
         let identity: UUID
         let signedIn: Bool
         let locked: Bool
+        let changes: Int
     }
 
     var body: some View {
@@ -71,9 +93,15 @@ struct SFMPageView: View {
         .overlay(alignment: .top) {
             if screen != nil, isLoading || isSending { ProgressView().padding(12).background(.regularMaterial, in: Circle()).padding(.top, 8) }
         }
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let add = screen?.add {
+                ToolbarItem(placement: .primaryAction) {
+                    NavigationLink(value: SFMDestination.page(add.link.page, add.link.params ?? [:])) { Label(add.label, systemImage: "plus") }
+                }
+            }
+        }
         .refreshable { await load() }
-        .task(id: LoadKey(params: params, language: language, identity: auth.identityRevision, signedIn: auth.isAuthenticated, locked: auth.isDeviceLocked)) { await load() }
+        .task(id: LoadKey(params: params, language: language, identity: auth.identityRevision, signedIn: auth.isAuthenticated, locked: auth.isDeviceLocked, changes: memory.changes)) { await load() }
         .confirmationDialog(confirming?.confirm ?? "", isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }), titleVisibility: .visible, presenting: confirming) { pending in
             Button(pending.label, role: pending.destructive ? .destructive : nil) { submit(pending) }
         }
@@ -120,6 +148,7 @@ struct SFMPageView: View {
 
     @MainActor private func load() async {
         guard !auth.isDeviceLocked else { screen = nil; message = nil; return }
+        if let known = memory.page(SFMPage.path(page, params: params, language: language), owner: auth.identityRevision) { screen = known }
         isLoading = true
         defer { isLoading = false }
         await run(body: nil)
@@ -149,8 +178,15 @@ struct SFMPageView: View {
             }
             let answer = try await client.page(SFMPage.path(page, params: params, language: language), body: body)
             guard !Task.isCancelled, identity == auth.identityRevision else { return }
+            if answer.done == true {
+                memory.changed()
+                SFMWidgetLink.refresh()
+                dismiss()
+                return
+            }
             screen = answer
             message = answer.message
+            if body == nil { memory.keep(answer, SFMPage.path(page, params: params, language: language), owner: identity) }
             revision += 1
             if let text = answer.message { UIAccessibility.post(notification: .announcement, argument: text) }
         } catch let failure as SFMPageProblem {

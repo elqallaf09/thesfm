@@ -92,7 +92,7 @@ private struct FinanceDestinationView: View {
         case .resource(let id): MobileResourceView(product: "finance", resourceID: id)
         case .addResource(let id): MobileResourceView(product: "finance", resourceID: id, startsAdding: true)
         case .reports: MobileReportsView(product: "finance").sfmListGround()
-        case .calculator(let kind): MobileFinancialCalculatorsView(kind: kind).sfmListGround()
+        case .calculator(let kind): MobileFinancialCalculatorsView(kind: kind)
         case .companies(let category): CompanyDirectoryView(category: category)
         case .assistant:
             AdvisorChatView(advisor: "finance", suggestions: [
@@ -120,20 +120,20 @@ private struct FinanceHomeScreen: View {
             if let errorMessage {
                 SFMNotice(title: sfmText("تعذر تحميل البيانات", "Could not load data", "Impossible de charger les données"), message: errorMessage, retry: { Task { await refresh() } })
             }
-            SFMPanel {
+            SFMHero {
                 VStack(alignment: .leading, spacing: 16) {
-                    SFMFigure(title: sfmText("صافي الشهر", "Monthly net", "Solde du mois"), value: money(summary?.monthlyNet), large: true)
+                    SFMFigure(title: sfmText("صافي الشهر", "Monthly net", "Solde du mois"), value: money(summary?.monthlyNet), large: true, onHero: true)
                     if let share = spentShare {
-                        ProgressView(value: share)
+                        ProgressView(value: share).tint(.white)
                             .accessibilityLabel(sfmText("نسبة المصروف من الدخل", "Share of income spent", "Part du revenu dépensée"))
                     }
                     HStack(alignment: .top, spacing: 12) {
-                        SFMFigure(title: sfmText("الدخل", "Income", "Revenus"), value: money(summary?.monthlyIncome))
-                        SFMFigure(title: sfmText("المصاريف", "Expenses", "Dépenses"), value: money(summary?.monthlyExpenses))
+                        SFMFigure(title: sfmText("الدخل", "Income", "Revenus"), value: money(summary?.monthlyIncome), onHero: true)
+                        SFMFigure(title: sfmText("المصاريف", "Expenses", "Dépenses"), value: money(summary?.monthlyExpenses), onHero: true)
                     }
                 }
             }
-            .overlay(alignment: .topTrailing) { if isLoading { ProgressView().padding(16) } }
+            .overlay(alignment: .topTrailing) { if isLoading { ProgressView().tint(.white).padding(16) } }
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
                 tile(sfmText("مصروف", "Expense", "Dépense"), "plus", "expenses", prominent: true)
@@ -145,11 +145,11 @@ private struct FinanceHomeScreen: View {
             SFMHeading(text: sfmText("نظرة على حسابك", "Your account at a glance", "Votre compte en bref"))
             SFMPanel(padding: 0) {
                 VStack(spacing: 0) {
-                    link(.resource("debts"), sfmText("الديون النشطة", "Active debts", "Dettes en cours"), count(summary?.activeDebtCount))
+                    link(.resource("debts"), sfmText("الديون النشطة", "Active debts", "Dettes en cours"), count(summary?.activeDebtCount), "creditcard")
                     SFMPalette.divider.frame(height: 1)
-                    link(.reports, sfmText("المركز المالي", "Financial position", "Situation financière"), money(summary?.trackedPosition))
+                    link(.reports, sfmText("المركز المالي", "Financial position", "Situation financière"), money(summary?.trackedPosition), "chart.bar")
                     SFMPalette.divider.frame(height: 1)
-                    link(.resource("goals"), sfmText("الأهداف المالية", "Financial goals", "Objectifs financiers"), nil)
+                    link(.resource("goals"), sfmText("الأهداف المالية", "Financial goals", "Objectifs financiers"), nil, "target")
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 4)
@@ -179,8 +179,8 @@ private struct FinanceHomeScreen: View {
             .accessibilityLabel(sfmText("إضافة", "Add", "Ajouter") + " " + title)
     }
 
-    private func link(_ destination: SFMDestination, _ title: String, _ value: String?) -> some View {
-        NavigationLink(value: destination) { SFMRow(title: title, value: value, showsChevron: true) }.buttonStyle(.plain)
+    private func link(_ destination: SFMDestination, _ title: String, _ value: String?, _ icon: String) -> some View {
+        NavigationLink(value: destination) { SFMRow(title: title, value: value, icon: icon, showsChevron: true) }.buttonStyle(.plain)
     }
 
     private func money(_ amount: Double?) -> String {

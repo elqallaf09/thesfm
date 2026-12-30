@@ -109,7 +109,7 @@ enum SectionDirectory {
             SFMSectionItem(page: "simulator", "slider.horizontal.3", "مختبر المحاكاة", "Simulation lab", "Laboratoire de simulation"),
         ]),
         SFMSectionGroup(id: "follow", ar: "المتابعة", en: "Follow", fr: "Suivi", items: [
-            SFMSectionItem("holdings", "chart.pie", "الاستثمارات", "Investments", "Investissements", .resource("holdings")),
+            SFMSectionItem(page: "portfolio", "chart.pie", "محفظتي", "My portfolio", "Mon portefeuille"),
             SFMSectionItem("watchlist", "eye", "قائمة المتابعة", "Watchlist", "Liste de suivi", .resource("watchlist")),
             SFMSectionItem("alerts", "bell", "التنبيهات", "Alerts", "Alertes", .resource("alerts")),
             SFMSectionItem(page: "calendar", "calendar", "التقويم الاقتصادي", "Economic calendar", "Calendrier économique"),

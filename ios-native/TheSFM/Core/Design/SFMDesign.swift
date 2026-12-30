@@ -15,6 +15,10 @@ enum SFMPalette {
     static let text = adaptive(light: 0x101828, dark: 0xEAF1FB)
     static let muted = adaptive(light: 0x475569, dark: 0xA8B4CA)
     static let accent = adaptive(light: 0x4F46E5, dark: 0x8B93FA)
+    /// The one panel a screen is about, and quiet accent-tinted icon tiles.
+    static let hero = adaptive(light: 0x312E81, dark: 0x2B2A6B)
+    static let heroText = adaptive(light: 0xC7D2FE, dark: 0xC7D2FE)
+    static let soft = adaptive(light: 0xEEF0FF, dark: 0x2A2F55)
     static let onAccent = adaptive(light: 0xFFFFFF, dark: 0x0B1130)
     static let rise = adaptive(light: 0x0369A1, dark: 0x7DD3FC)
     static let fall = adaptive(light: 0xB45309, dark: 0xFDBA74)
@@ -65,8 +69,7 @@ struct SFMPanel<Content: View>: View {
         content()
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(SFMPalette.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(SFMPalette.line, lineWidth: 1))
+            .sfmCard()
     }
 }
 
@@ -74,7 +77,7 @@ struct SFMHeading: View {
     let text: String
 
     var body: some View {
-        Text(text).font(.headline).accessibilityAddTraits(.isHeader)
+        Text(text).font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -82,10 +85,11 @@ struct SFMFigure: View {
     let title: String
     let value: String
     var large = false
+    var onHero = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.subheadline).foregroundStyle(SFMPalette.muted)
+            Text(title).font(.subheadline).foregroundStyle(onHero ? SFMPalette.heroText : SFMPalette.muted)
             Text(value)
                 .font(large ? .largeTitle.weight(.bold) : .headline)
                 .lineLimit(1)
@@ -108,7 +112,7 @@ struct SFMRow: View {
     var body: some View {
         HStack(spacing: 12) {
             if let icon {
-                Image(systemName: icon).foregroundStyle(.tint).frame(width: 26).accessibilityHidden(true)
+                SFMIconTile(icon: icon, size: 38)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.body.weight(.medium)).multilineTextAlignment(.leading)
@@ -145,8 +149,7 @@ struct SFMRowGroup<Item: Identifiable, Row: View>: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 4)
-        .background(SFMPalette.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(SFMPalette.line, lineWidth: 1))
+        .sfmCard()
     }
 }
 
@@ -162,13 +165,10 @@ struct SFMChips: View {
                     Button { selection = option.id } label: {
                         Text(option.title)
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(selected ? SFMPalette.onAccent : SFMPalette.text)
-                            .padding(.horizontal, 14)
+                            .foregroundStyle(selected ? SFMPalette.ground : SFMPalette.text)
+                            .padding(.horizontal, 16)
                             .frame(minHeight: 44)
-                            .background {
-                                let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                if selected { shape.fill(.tint) } else { shape.fill(SFMPalette.raised) }
-                            }
+                            .background(selected ? SFMPalette.text : SFMPalette.surface, in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(selected ? .isSelected : [])
@@ -190,11 +190,66 @@ struct SFMTile: View {
         }
         .foregroundStyle(prominent ? SFMPalette.onAccent : SFMPalette.text)
         .padding(8)
-        .frame(maxWidth: .infinity, minHeight: 82)
-        .background {
-            let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-            if prominent { shape.fill(.tint) } else { shape.fill(SFMPalette.raised) }
+        .frame(maxWidth: .infinity, minHeight: 86)
+        .background(prominent ? SFMPalette.accent : SFMPalette.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .shadow(color: .black.opacity(0.05), radius: 10, y: 4)
+    }
+}
+
+/// A tool with one line saying what it gives you.
+struct SFMToolCard: View {
+    let title: String
+    let detail: String
+    let icon: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SFMIconTile(icon: icon, size: 42)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.body.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(detail).font(.footnote).foregroundStyle(SFMPalette.muted).lineLimit(2)
+            }
+            .multilineTextAlignment(.leading)
         }
+        .foregroundStyle(SFMPalette.text)
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .sfmCard()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct SFMIconTile: View {
+    let icon: String
+    var size: CGFloat = 44
+
+    var body: some View {
+        Image(systemName: icon)
+            .font(.system(size: size * 0.42, weight: .semibold))
+            .foregroundStyle(SFMPalette.accent)
+            .frame(width: size, height: size)
+            .background(SFMPalette.soft, in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Gives a value without its own identity a place in a row group.
+struct SFMIndexed<Value>: Identifiable {
+    let id: Int
+    let value: Value
+}
+
+/// The brand-coloured panel at the top of a screen. Everything inside is light.
+struct SFMHero<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        content()
+            .foregroundStyle(.white)
+            .padding(22)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(SFMPalette.hero, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .shadow(color: SFMPalette.hero.opacity(0.25), radius: 16, y: 8)
     }
 }
 
@@ -218,6 +273,11 @@ struct SFMNotice: View {
 }
 
 extension View {
+    func sfmCard() -> some View {
+        background(SFMPalette.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .shadow(color: .black.opacity(0.05), radius: 12, y: 4)
+    }
+
     /// Existing List and Form screens keep native behaviour on the shared ground.
     /// Their rows take `SFMPalette.surface` where they are declared.
     func sfmListGround() -> some View {

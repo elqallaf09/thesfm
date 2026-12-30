@@ -8,5 +8,7 @@
     <string>$(SFM_SUPABASE_URL)</string>
     <key>SFM_SUPABASE_ANON_KEY</key>
     <string>$(SFM_SUPABASE_ANON_KEY)</string>
+    <key>SFM_WIDGET_GROUP</key>
+    <string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER).shared</string>
 </dict>
 </plist>

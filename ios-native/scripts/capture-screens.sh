@@ -47,7 +47,7 @@ case "$scheme" in
     shot login-ar "" -sfm-language ar -sfm-screen login
     shot login-en-light "Google" -sfm-language en -sfm-theme light -sfm-screen login
     shot page-ar "" -sfm-language ar -sfm-page asset -sfm-page-sample "$PWD/Tests/page-sample.json"
-    for skip in 2 5 8; do shot "page-$skip-ar" "" -sfm-language ar -sfm-theme light -sfm-page asset -sfm-page-skip "$skip" -sfm-page-sample "$PWD/Tests/page-sample.json"; done
+    for skip in 3 5 8 11; do shot "page-$skip-ar" "" -sfm-language ar -sfm-theme light -sfm-page asset -sfm-page-skip "$skip" -sfm-page-sample "$PWD/Tests/page-sample.json"; done
     shot page-live-en "" -sfm-language en -sfm-page asset
     shot analyst-ar "" -sfm-language ar -sfm-screen analyst
     shot analyst-fr-light "Lectures" -sfm-language fr -sfm-theme light -sfm-screen analyst ;;

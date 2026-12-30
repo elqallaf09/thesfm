@@ -32,9 +32,9 @@ struct SFMPageFormView: View {
                     input(field)
                 }
                 Button(action: submit) {
-                    Text(form.submit).font(.body.weight(.semibold)).foregroundStyle(SFMPalette.onAccent)
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(.tint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    Text(form.submit).font(.body.weight(.bold)).foregroundStyle(SFMPalette.onAccent)
+                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .background(.tint, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .disabled(isBusy || !isComplete)
@@ -64,7 +64,7 @@ struct SFMPageFormView: View {
             Toggle(field.label, isOn: Binding(get: { values[field.key] == "true" }, set: { values[field.key] = $0 ? "true" : "false" })).frame(minHeight: 44)
         case "choice":
             HStack {
-                Text(field.label).font(.subheadline)
+                Text(field.label).font(.subheadline.weight(.semibold))
                 Spacer(minLength: 8)
                 Picker(field.label, selection: binding(field.key)) {
                     ForEach(field.options ?? [], id: \.value) { Text($0.label).tag($0.value) }
@@ -75,7 +75,7 @@ struct SFMPageFormView: View {
             .frame(minHeight: 44)
         case "month":
             HStack {
-                Text(field.label).font(.subheadline)
+                Text(field.label).font(.subheadline.weight(.semibold))
                 Spacer(minLength: 8)
                 Picker(field.label, selection: binding(field.key)) {
                     ForEach(months(including: values[field.key] ?? ""), id: \.self) { Text(monthName($0)).tag($0) }
@@ -101,16 +101,16 @@ struct SFMPageFormView: View {
             }
         default:
             VStack(alignment: .leading, spacing: 6) {
-                Text(field.label).font(.subheadline).accessibilityHidden(true)
+                Text(field.label).font(.subheadline.weight(.semibold)).accessibilityHidden(true)
                 TextField(field.placeholder ?? "", text: binding(field.key), axis: field.type == "multiline" ? .vertical : .horizontal)
                     .lineLimit(field.type == "multiline" ? 3...8 : 1...1)
                     .keyboardType(field.type == "number" ? .decimalPad : .default)
                     .focused($focused, equals: field.key)
                     .accessibilityLabel(field.label)
                     .padding(12)
-                    .frame(minHeight: 48)
-                    .background(SFMPalette.ground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(SFMPalette.line, lineWidth: 1))
+                    .frame(minHeight: 54)
+                    .background(SFMPalette.ground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(SFMPalette.line, lineWidth: 1))
             }
         }
     }

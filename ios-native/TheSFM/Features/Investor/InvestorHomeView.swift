@@ -122,12 +122,16 @@ struct InvestorRootView: View {
                 .tabItem { Label(sfmText("الأسواق", "Markets", "Marchés"), systemImage: "chart.line.uptrend.xyaxis") }
             stack { InvestorNewsView(section: "regions") }
                 .tabItem { Label(sfmText("الأخبار", "News", "Actualités"), systemImage: "newspaper") }
-            stack { InvestorDestinationView(destination: .resource("holdings")) }
+            stack { SFMPageView(page: "portfolio") }
                 .tabItem { Label(sfmText("محفظتي", "Portfolio", "Portefeuille"), systemImage: "chart.pie") }
             stack { InvestorFollowScreen() }
                 .tabItem { Label(sfmText("متابعة", "Follow", "Suivi"), systemImage: "eye") }
             stack { SFMAccountView(product: .investor) }
                 .tabItem { Label(sfmText("حسابي", "Account", "Compte"), systemImage: "person") }
+        }
+        .task(id: [auth.identityRevision.uuidString, language, String(auth.isAuthenticated && !auth.isDeviceLocked)]) {
+            guard auth.isAuthenticated, !auth.isDeviceLocked, let token = await auth.validAccessToken() else { return }
+            await SFMWidgetLink.connect(token, language: language)
         }
     }
 
@@ -164,6 +168,7 @@ private struct InvestorDestinationView: View {
 }
 
 private struct InvestorHomeScreen: View {
+    @EnvironmentObject private var auth: AuthSessionStore
     @AppStorage("sfm-language") private var language = "ar"
     @State private var region = StripRegion.gulf.rawValue
     @State private var quotes: [String: StripQuote] = [:]
@@ -171,17 +176,26 @@ private struct InvestorHomeScreen: View {
     @State private var failed = false
 
     private var selected: StripRegion { StripRegion(rawValue: region) ?? .gulf }
-    private var shortcuts: [(SFMDestination, String, String)] {
+    private struct Tool: Identifiable {
+        let destination: SFMDestination
+        let title: String
+        let detail: String
+        let icon: String
+        var id: SFMDestination { destination }
+    }
+
+    private var tools: [Tool] {
         [
-            (.analystOverview, sfmText("المحلل الذكي", "Smart analyst", "Analyste intelligent"), "sparkles"),
-            (.page("markets", [:]), sfmText("دليل الأسواق", "Market directory", "Répertoire des marchés"), "magnifyingglass"),
-            (.page("calendar", [:]), sfmText("التقويم الاقتصادي", "Economic calendar", "Calendrier économique"), "calendar"),
-            (.page("shariah", [:]), sfmText("الأسهم الشرعية", "Shariah stocks", "Actions charia"), "checkmark.shield"),
+            Tool(destination: .analystOverview, title: sfmText("المحلل الذكي", "Smart analyst", "Analyste intelligent"), detail: sfmText("قراءة أي سهم", "Read any stock", "Lire toute action"), icon: "sparkles"),
+            Tool(destination: .page("shariah", [:]), title: sfmText("الأسهم الشرعية", "Shariah stocks", "Actions charia"), detail: sfmText("متوافق أو لا", "Compliant or not", "Conforme ou non"), icon: "checkmark.shield"),
+            Tool(destination: .page("calendar", [:]), title: sfmText("التقويم", "Calendar", "Calendrier"), detail: sfmText("أحداث الأسبوع", "This week’s events", "Événements de la semaine"), icon: "calendar"),
+            Tool(destination: .page("recommendations", [:]), title: sfmText("التوصيات", "Recommendations", "Recommandations"), detail: sfmText("إشارات آخر مسح", "Latest scan signals", "Signaux du dernier scan"), icon: "scope"),
         ]
     }
 
     var body: some View {
         SFMScreen(title: sfmText("الأسواق", "Markets", "Marchés")) {
+            if auth.isAuthenticated { InvestorPortfolioStrip() }
             SFMChips(options: StripRegion.allCases.map { ($0.rawValue, $0.title) }, selection: $region)
             if failed {
                 SFMNotice(
@@ -197,16 +211,22 @@ private struct InvestorHomeScreen: View {
             Text(sfmText("قد تكون الأسعار متأخرة، وهي للمعلومات وليست توصية.", "Prices may be delayed. For information only, not advice.", "Les cours peuvent être différés. À titre d’information uniquement."))
                 .font(.footnote).foregroundStyle(SFMPalette.muted)
 
-            SFMHeading(text: sfmText("التحليل والمتابعة", "Analysis and follow-up", "Analyse et suivi"))
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                ForEach(shortcuts, id: \.0) { destination, title, icon in
-                    NavigationLink(value: destination) { SFMTile(title: title, icon: icon) }.buttonStyle(.plain)
+            HStack {
+                SFMHeading(text: sfmText("أدواتك", "Your tools", "Vos outils"))
+                Spacer(minLength: 8)
+                NavigationLink(sfmText("كل الأقسام", "All sections", "Toutes les rubriques"), value: SFMDestination.sections)
+                    .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+            }
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                ForEach(tools) { tool in
+                    NavigationLink(value: tool.destination) { SFMToolCard(title: tool.title, detail: tool.detail, icon: tool.icon) }.buttonStyle(.plain)
                 }
             }
-            NavigationLink(value: SFMDestination.sections) {
-                SFMPanel(padding: 14) { SFMRow(title: sfmText("كل الأقسام", "All sections", "Toutes les rubriques"), icon: "square.grid.2x2", showsChevron: true) }
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                NavigationLink(value: SFMDestination.page("markets", [:])) { Label(sfmText("ابحث عن سهم", "Find a stock", "Trouver une action"), systemImage: "magnifyingglass") }
             }
-            .buttonStyle(.plain)
         }
         .task(id: region) { await load() }
         .refreshable { await load() }
@@ -224,14 +244,24 @@ private struct InvestorHomeScreen: View {
         let change = usable ? quote?.changePercent : nil
         let price = usable ? quote?.price : nil
         return HStack(spacing: 12) {
-            SFMAssetLogo(symbol: instrument.id, name: instrument.title)
-            SFMRow(
-                title: instrument.title,
-                detail: price.map { priceText($0, symbol: instrument.id) },
-                value: change.map { ($0 > 0 ? "+" : "") + MoneyFormatter.number($0, language: "en", digits: 2...2) + "%" } ?? "—",
-                valueColor: change.map { $0 > 0 ? SFMPalette.rise : $0 < 0 ? SFMPalette.fall : SFMPalette.text } ?? SFMPalette.muted
-            )
+            SFMAssetLogo(symbol: instrument.id, name: instrument.title, size: 44)
+            Text(instrument.title).font(.body.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(price.map { priceText($0, symbol: instrument.id) } ?? "—").font(.body.weight(.bold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+                if let change {
+                    HStack(spacing: 4) {
+                        if change != 0 { Image(systemName: change > 0 ? "arrow.up" : "arrow.down").font(.caption2.weight(.bold)) }
+                        Text((change > 0 ? "+" : "") + MoneyFormatter.number(change, language: "en", digits: 2...2) + "%")
+                    }
+                    .font(.footnote.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(change > 0 ? SFMPalette.rise : change < 0 ? SFMPalette.fall : SFMPalette.muted)
+                }
+            }
         }
+        .frame(minHeight: 66)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
     @MainActor private func load() async {
@@ -248,6 +278,49 @@ private struct InvestorHomeScreen: View {
             failed = true
         }
         isLoading = false
+    }
+}
+
+/// The portfolio's value above the markets. It stays out of the way until it loads.
+private struct InvestorPortfolioStrip: View {
+    @EnvironmentObject private var auth: AuthSessionStore
+    @ObservedObject private var memory = SFMPageMemory.shared
+    @AppStorage("sfm-language") private var language = "ar"
+    @State private var hero: SFMPageHero?
+
+    var body: some View {
+        Group {
+            if let hero {
+                NavigationLink(value: SFMDestination.page("portfolio", [:])) {
+                    SFMHero {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(sfmText("محفظتك", "Your portfolio", "Votre portefeuille")).font(.subheadline).foregroundStyle(SFMPalette.heroText)
+                                Text(hero.value).font(.title2.weight(.bold)).lineLimit(1).minimumScaleFactor(0.6)
+                                if let change = hero.change { SFMMoveLabel(text: change, tone: hero.changeTone) }
+                            }
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.forward").font(.body.weight(.semibold)).accessibilityHidden(true)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .task(id: "\(language)-\(memory.changes)-\(auth.identityRevision)") { await load() }
+    }
+
+    @MainActor private func load() async {
+        let path = SFMPage.path("portfolio", params: [:], language: language), identity = auth.identityRevision
+        if let known = memory.page(path, owner: identity) { show(known) }
+        guard let token = await auth.validAccessToken(), let page = try? await APIClient.authorized(accessToken: token).page(path, body: nil),
+              !Task.isCancelled, identity == auth.identityRevision else { return }
+        memory.keep(page, path, owner: identity)
+        show(page)
+    }
+
+    private func show(_ page: SFMPage) {
+        hero = page.blocks.compactMap { if case .hero(let item) = $0 { return item } else { return nil } }.first
     }
 }
 

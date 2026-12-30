@@ -130,34 +130,34 @@ private struct BusinessDashboardView: View {
             if let message = summaryStore.errorMessage {
                 SFMNotice(title: sfmText("تعذر تحميل ملخص الأعمال", "Could not load the business overview", "Impossible de charger l’aperçu"), message: message, retry: { Task { await refresh() } })
             }
-            SFMPanel {
+            SFMHero {
                 VStack(alignment: .leading, spacing: 16) {
-                    SFMFigure(title: sfmText("صافي التشغيل هذا الشهر", "Operating net this month", "Résultat d’exploitation du mois"), value: amount(summary?.monthlyOperatingNet), large: true)
+                    SFMFigure(title: sfmText("صافي التشغيل هذا الشهر", "Operating net this month", "Résultat d’exploitation du mois"), value: amount(summary?.monthlyOperatingNet), large: true, onHero: true)
                     HStack(alignment: .top, spacing: 12) {
-                        SFMFigure(title: sfmText("المبيعات", "Sales", "Ventes"), value: amount(summary?.monthlySales))
-                        SFMFigure(title: sfmText("المصروفات", "Expenses", "Charges"), value: amount(summary?.monthlyOperatingExpenses))
+                        SFMFigure(title: sfmText("المبيعات", "Sales", "Ventes"), value: amount(summary?.monthlySales), onHero: true)
+                        SFMFigure(title: sfmText("المصروفات", "Expenses", "Charges"), value: amount(summary?.monthlyOperatingExpenses), onHero: true)
                     }
                 }
             }
-            .overlay(alignment: .topTrailing) { if summaryStore.isLoading { ProgressView().padding(16) } }
+            .overlay(alignment: .topTrailing) { if summaryStore.isLoading { ProgressView().tint(.white).padding(16) } }
 
             SFMHeading(text: sfmText("يحتاج متابعة", "Needs follow-up", "À suivre"))
             card([
-                BusinessLink(.resource("invoices"), sfmText("الفواتير المتأخرة", "Overdue invoices", "Factures en retard"), count(summary?.overdueInvoiceCount), alert: (summary?.overdueInvoiceCount ?? 0) > 0),
-                BusinessLink(.resource("invoices"), sfmText("المبالغ المستحقة", "Outstanding amount", "Montant dû"), amount(summary?.outstandingInvoiceAmount)),
-                BusinessLink(.resource("tasks"), sfmText("مركز المهام", "Tasks center", "Centre des tâches"), nil),
+                BusinessLink("clock.badge.exclamationmark", .resource("invoices"), sfmText("الفواتير المتأخرة", "Overdue invoices", "Factures en retard"), count(summary?.overdueInvoiceCount), alert: (summary?.overdueInvoiceCount ?? 0) > 0),
+                BusinessLink("doc.text", .resource("invoices"), sfmText("المبالغ المستحقة", "Outstanding amount", "Montant dû"), amount(summary?.outstandingInvoiceAmount)),
+                BusinessLink("checklist", .resource("tasks"), sfmText("مركز المهام", "Tasks center", "Centre des tâches"), nil),
             ])
 
             SFMHeading(text: sfmText("أدوات العمل", "Work tools", "Outils de travail"))
             card([
-                BusinessLink(.resource("projects"), sfmText("مشاريعي", "My projects", "Mes projets"), count(summary?.projectCount)),
-                BusinessLink(.resource("customers"), sfmText("العملاء", "Customers", "Clients"), count(summary?.customerCount)),
-                BusinessLink(.resource("suppliers"), sfmText("الموردون", "Suppliers", "Fournisseurs"), count(summary?.supplierCount)),
-                BusinessLink(.resource("employees"), sfmText("الموظفون النشطون", "Active employees", "Employés actifs"), count(summary?.activeEmployeeCount)),
-                BusinessLink(.teams, sfmText("فرق العمل", "Teams", "Équipes"), nil),
-                BusinessLink(.decisions, sfmText("محلل القرارات", "Decision analyzer", "Analyseur de décisions"), nil),
-                BusinessLink(.reports, sfmText("مركز التقارير", "Reports center", "Centre des rapports"), nil),
-                BusinessLink(.sections, sfmText("كل الأقسام", "All sections", "Toutes les rubriques"), nil),
+                BusinessLink("folder", .resource("projects"), sfmText("مشاريعي", "My projects", "Mes projets"), count(summary?.projectCount)),
+                BusinessLink("person.2", .resource("customers"), sfmText("العملاء", "Customers", "Clients"), count(summary?.customerCount)),
+                BusinessLink("shippingbox", .resource("suppliers"), sfmText("الموردون", "Suppliers", "Fournisseurs"), count(summary?.supplierCount)),
+                BusinessLink("person.badge.key", .resource("employees"), sfmText("الموظفون النشطون", "Active employees", "Employés actifs"), count(summary?.activeEmployeeCount)),
+                BusinessLink("person.3", .teams, sfmText("فرق العمل", "Teams", "Équipes"), nil),
+                BusinessLink("arrow.triangle.branch", .decisions, sfmText("محلل القرارات", "Decision analyzer", "Analyseur de décisions"), nil),
+                BusinessLink("chart.bar.doc.horizontal", .reports, sfmText("مركز التقارير", "Reports center", "Centre des rapports"), nil),
+                BusinessLink("square.grid.2x2", .sections, sfmText("كل الأقسام", "All sections", "Toutes les rubriques"), nil),
             ])
 
             VStack(alignment: .leading, spacing: 4) {
@@ -175,7 +175,7 @@ private struct BusinessDashboardView: View {
     private func card(_ links: [BusinessLink]) -> some View {
         SFMRowGroup(items: links) { item in
             Button { open(item.destination) } label: {
-                SFMRow(title: item.title, value: item.value, valueColor: item.alert ? SFMPalette.fall : SFMPalette.text, showsChevron: true)
+                SFMRow(title: item.title, value: item.value, valueColor: item.alert ? SFMPalette.fall : SFMPalette.text, icon: item.icon, showsChevron: true)
             }
             .buttonStyle(.plain)
         }
@@ -192,6 +192,7 @@ private struct BusinessDashboardView: View {
 }
 
 private struct BusinessLink: Identifiable {
+    let icon: String
     let destination: SFMDestination
     let title: String
     let value: String?
@@ -199,7 +200,8 @@ private struct BusinessLink: Identifiable {
 
     var id: String { title }
 
-    init(_ destination: SFMDestination, _ title: String, _ value: String?, alert: Bool = false) {
+    init(_ icon: String, _ destination: SFMDestination, _ title: String, _ value: String?, alert: Bool = false) {
+        self.icon = icon
         self.destination = destination
         self.title = title
         self.value = value

@@ -50,6 +50,7 @@ struct AdvisorChatView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(sfmText("يجاوب من بيانات حسابك. راجع الأرقام قبل أي قرار مالي.", "Answers use your account data. Check the figures before any financial decision.", "Les réponses utilisent les données de votre compte. Vérifiez les chiffres avant toute décision."))
                         .font(.subheadline).foregroundStyle(SFMPalette.muted)
+                    if messages.isEmpty { welcome }
                     ForEach(messages) { bubble($0).id($0.id) }
                     if isSending {
                         HStack(spacing: 10) {
@@ -87,22 +88,25 @@ struct AdvisorChatView: View {
         .onDisappear { cancel() }
     }
 
-    private var composer: some View {
-        VStack(spacing: 10) {
-            if messages.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(suggestions, id: \.self) { text in
-                            Button { question = text; send() } label: {
-                                Text(text).font(.subheadline.weight(.medium)).padding(.horizontal, 14).frame(minHeight: 44)
-                                    .background(SFMPalette.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(isSending)
-                        }
-                    }
+    private var welcome: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            SFMHero {
+                VStack(alignment: .leading, spacing: 8) {
+                    Image(systemName: "sparkles").font(.title.weight(.semibold)).accessibilityHidden(true)
+                    Text(sfmText("اسألني عن فلوسك", "Ask about your money", "Posez une question sur vos finances")).font(.title2.weight(.bold))
                 }
             }
+            SFMHeading(text: sfmText("جرّب تسأل", "Try asking", "Essayez"))
+            SFMRowGroup(items: suggestions.enumerated().map { SFMIndexed(id: $0.offset, value: $0.element) }) { item in
+                Button { question = item.value; send() } label: { SFMRow(title: item.value, icon: "text.bubble", showsChevron: true) }
+                    .buttonStyle(.plain)
+                    .disabled(isSending)
+            }
+        }
+    }
+
+    private var composer: some View {
+        VStack(spacing: 10) {
             HStack(alignment: .bottom, spacing: 10) {
                 TextField(sfmText("اكتب سؤالك", "Type your question", "Écrivez votre question"), text: $question, axis: .vertical)
                     .lineLimit(1...4)

@@ -68,6 +68,7 @@ final class AuthSessionStore: ObservableObject {
         pendingMfaMethod = nil
         guard let storedSession = storage.load() else {
             storage.remove()
+            SFMWidgetLink.disconnect()
             isAuthenticated = false
             accessToken = nil
             return
@@ -242,6 +243,7 @@ final class AuthSessionStore: ObservableObject {
         mfaChallenge = nil
         pendingMfaMethod = nil
         storage.remove()
+        SFMWidgetLink.disconnect()
         isAuthenticated = false
         accessToken = nil
         resetAccess()
@@ -346,6 +348,7 @@ final class AuthSessionStore: ObservableObject {
         mfaChallenge = nil
         pendingMfaMethod = nil
         storage.remove()
+        SFMWidgetLink.disconnect()
         isAuthenticated = false
         accessToken = nil
         resetAccess()
@@ -357,6 +360,7 @@ final class AuthSessionStore: ObservableObject {
         sessionGeneration = UUID()
         // The candidate session is never stored, published, or passed to views.
         storage.remove()
+        SFMWidgetLink.disconnect()
         isAuthenticated = false
         accessToken = nil
         mfaChallenge = PendingMfa(method: method, session: session, generation: sessionGeneration)
@@ -372,6 +376,7 @@ final class AuthSessionStore: ObservableObject {
         mfaChallenge = nil
         pendingMfaMethod = nil
         storage.remove()
+        SFMWidgetLink.disconnect()
         isAuthenticated = false
         accessToken = nil
         resetAccess()
