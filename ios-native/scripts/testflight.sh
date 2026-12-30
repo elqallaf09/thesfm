@@ -18,7 +18,7 @@ xcodebuild -version >/dev/null 2>&1 || fail "Install Xcode and open it once, the
 
 team="${SFM_TEAM_ID:-}"
 if [[ -z "$team" ]]; then
-  teams="$( { defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier; defaults read com.apple.dt.Xcode IDEProvisioningTeams; } 2>/dev/null |
+  teams="$( { defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier; defaults read com.apple.dt.Xcode IDEProvisioningTeams; true; } 2>/dev/null |
     sed -nE 's/^ *teamID = "?([A-Z0-9]{10})"?;/\1/p' | sort -u)"
   [[ "$(grep -c . <<<"$teams")" == 1 ]] || fail "Could not pick a team. Found: ${teams:-none}. Add your Apple account in Xcode > Settings > Accounts, then run again with SFM_TEAM_ID=your team ID."
   team="$teams"
