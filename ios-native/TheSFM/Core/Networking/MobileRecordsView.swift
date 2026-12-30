@@ -379,7 +379,10 @@ private struct MobileRecordList: View {
             else {
                 if failed { Text(tr("تعذر الطلب. أعد المحاولة.", "Request failed. Retry.", "Échec de la requête. Réessayez.")).foregroundStyle(.red) }
                 if busy { ProgressView() }
-                if rows.isEmpty && !busy { Text(tr("لا توجد سجلات.", "No records.", "Aucun enregistrement.")) }
+                if rows.isEmpty && !busy { VStack(alignment: .leading, spacing: 4) {
+                    Text(tr("لا توجد سجلات.", "No records.", "Aucun enregistrement."))
+                    if let name = auth.accountName { Text(tr("الحساب المفتوح: ", "Signed in as: ", "Compte ouvert : ") + name).font(.footnote).foregroundStyle(SFMPalette.muted) }
+                } }
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                     Section {
                         ForEach(resource.fields) { field in if let value = row[field.key], !value.text.isEmpty { LabeledContent(field.label[index], value: value.text) } }

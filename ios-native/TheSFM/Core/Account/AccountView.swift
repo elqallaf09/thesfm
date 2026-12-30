@@ -16,6 +16,9 @@ struct SFMAccountView: View {
 
     var body: some View {
         List { Group {
+            if let name = auth.accountName {
+                Section { LabeledContent(sfmText("الحساب المفتوح", "Signed in as", "Compte ouvert"), value: name) }
+            }
             Section(sfmText("التفضيلات", "Preferences", "Préférences")) {
                 Picker(sfmText("اللغة", "Language", "Langue"), selection: $language) {
                     Text("العربية").tag("ar")

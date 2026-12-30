@@ -44,4 +44,8 @@ enum SignInIdentifier {
         let value = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return value.isEmpty || value.contains("@") ? value : value + "@smart-finance.local"
     }
+
+    static func displayName(_ email: String) -> String {
+        email.hasSuffix("@smart-finance.local") ? String(email.dropLast(20)) : email
+    }
 }

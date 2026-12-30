@@ -1,4 +1,5 @@
 import Charts
+import SafariServices
 import SwiftUI
 
 struct SFMPageBlockView: View {
@@ -134,6 +135,36 @@ struct SFMPageBlockView: View {
     }
 }
 
+/// Opens an outside page over the app, so closing it returns to the same place.
+struct SFMWebLink<Label: View>: View {
+    private let address: URL
+    private let label: Label
+    @State private var isOpen = false
+
+    init(_ address: URL, @ViewBuilder label: () -> Label) {
+        self.address = address
+        self.label = label()
+    }
+
+    var body: some View {
+        Button { isOpen = true } label: { label }
+            .buttonStyle(.plain)
+            .sheet(isPresented: $isOpen) { SFMBrowser(address: address).ignoresSafeArea() }
+    }
+}
+
+private struct SFMBrowser: UIViewControllerRepresentable {
+    let address: URL
+
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        let browser = SFSafariViewController(url: address)
+        browser.preferredControlTintColor = UIColor(SFMPalette.accent)
+        return browser
+    }
+
+    func updateUIViewController(_ browser: SFSafariViewController, context: Context) {}
+}
+
 struct SFMIndexed<Value>: Identifiable {
     let id: Int
     let value: Value
@@ -149,7 +180,7 @@ private struct SFMPageRowView: View {
             if let link = row.link {
                 NavigationLink(value: SFMDestination.page(link.page, link.params ?? [:])) { label(icon: "chevron.forward") }.buttonStyle(.plain)
             } else if let website = row.website {
-                Link(destination: website) { label(icon: "arrow.up.forward") }.buttonStyle(.plain)
+                SFMWebLink(website) { label(icon: "arrow.up.forward") }
             } else {
                 label(icon: nil)
             }

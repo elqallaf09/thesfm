@@ -44,6 +44,16 @@ final class AuthSessionStore: ObservableObject {
     private var mfaChallenge: PendingMfa?
     var identityRevision: UUID { sessionGeneration }
 
+    /// The username or email of the open account, read from its own token, so a
+    /// person with two accounts can see which one is empty.
+    var accountName: String? {
+        guard isAuthenticated, let part = accessToken?.split(separator: ".").dropFirst().first else { return nil }
+        var text = part.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        text += String(repeating: "=", count: (4 - text.count % 4) % 4)
+        guard let data = Data(base64Encoded: text), let claims = try? decoder.decode(AccountClaims.self, from: data) else { return nil }
+        return claims.email.map(SignInIdentifier.displayName)
+    }
+
     init(applicationName: String = "THE SFM Finance", keychainService: String = "com.thesfm.finance") {
         self.applicationName = applicationName
         self.storage = SecureSessionStorage(service: keychainService)
@@ -508,6 +518,8 @@ private struct SupabaseSessionResponse: Decodable {
         case expiresIn = "expires_in"
     }
 }
+
+private struct AccountClaims: Decodable { let email: String? }
 
 private struct StoredSession: Codable {
     let accessToken: String

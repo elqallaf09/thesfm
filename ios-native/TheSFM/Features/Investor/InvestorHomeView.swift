@@ -55,7 +55,7 @@ private enum StripRegion: String, CaseIterable {
             StripInstrument(id: "NBK.KW", ar: "بنك الكويت الوطني", en: "National Bank of Kuwait"),
             StripInstrument(id: "2222.SR", ar: "أرامكو السعودية", en: "Saudi Aramco"),
             StripInstrument(id: "1120.SR", ar: "مصرف الراجحي", en: "Al Rajhi Bank"),
-            StripInstrument(id: "EMAAR.DU", ar: "إعمار العقارية", en: "Emaar Properties"),
+            StripInstrument(id: "EMAAR.AE", ar: "إعمار العقارية", en: "Emaar Properties"),
         ]
         case .indices: return [
             StripInstrument(id: "^GSPC", ar: "إس آند بي 500", en: "S&P 500"),

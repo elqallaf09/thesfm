@@ -124,7 +124,7 @@ struct InvestorNewsView: View {
             }
         }
         if let url {
-            Link(destination: url) { content }.buttonStyle(.plain)
+            SFMWebLink(url) { content }
                 .accessibilityHint(sfmText("يفتح المصدر الأصلي", "Opens the original source", "Ouvre la source originale"))
         } else {
             content

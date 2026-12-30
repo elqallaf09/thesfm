@@ -32,6 +32,8 @@ struct NativePolicyTests {
         precondition(SignInIdentifier.email(for: " Name.One ") == "name.one@smart-finance.local")
         precondition(SignInIdentifier.email(for: "Me@Example.com ") == "me@example.com")
         precondition(SignInIdentifier.email(for: "  ").isEmpty)
+        precondition(SignInIdentifier.displayName("abbas@smart-finance.local") == "abbas")
+        precondition(SignInIdentifier.displayName("a@b.com") == "a@b.com")
 
         precondition(MoneyFormatter.verificationDigits("٠١٢٣٤٥") == "012345")
         precondition(MoneyFormatter.verificationDigits("۱۲٣4۵6") == "123456")

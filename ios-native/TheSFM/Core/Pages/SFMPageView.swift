@@ -156,6 +156,9 @@ struct SFMPageView: View {
         } catch let failure as SFMPageProblem {
             guard !Task.isCancelled else { return }
             problem = failure
+        } catch is DecodingError {
+            guard !Task.isCancelled else { return }
+            problem = SFMPageProblem(code: "NOT_READY", message: sfmText("هذا القسم مو جاهز على الموقع حالياً. جرّب بعد شوي.", "The website is not ready to show this section. Try again shortly.", "Le site ne peut pas encore afficher cette rubrique. Réessayez bientôt."))
         } catch {
             guard !Task.isCancelled else { return }
             problem = SFMPageProblem(code: "OFFLINE", message: nil)
