@@ -36,3 +36,12 @@ struct ProtectionState {
         !locked && ticket == revision
     }
 }
+
+/// The website lets people sign in with a username. Those accounts hold this
+/// address, so the apps must build the same one (src/lib/authSecurity.ts).
+enum SignInIdentifier {
+    static func email(for input: String) -> String {
+        let value = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return value.isEmpty || value.contains("@") ? value : value + "@smart-finance.local"
+    }
+}

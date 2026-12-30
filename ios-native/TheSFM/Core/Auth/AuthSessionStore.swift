@@ -62,9 +62,9 @@ final class AuthSessionStore: ObservableObject {
     }
 
     func signIn(email: String, password: String) async {
-        let normalizedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalizedEmail = SignInIdentifier.email(for: email)
         guard !normalizedEmail.isEmpty, !password.isEmpty else {
-            errorMessage = sfmText("أدخل البريد الإلكتروني وكلمة المرور.", "Enter your email and password.", "Saisissez votre e-mail et votre mot de passe.")
+            errorMessage = sfmText("أدخل البريد أو اسم المستخدم وكلمة المرور.", "Enter your email or username and password.", "Saisissez votre e-mail ou nom d’utilisateur et votre mot de passe.")
             return
         }
         guard SupabaseConfig.isConfigured else {

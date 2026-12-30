@@ -147,8 +147,9 @@ private struct BusinessLoginView: View {
             }
             Section { LoginLanguagePicker() }
             Section(tr("تسجيل الدخول", "Sign in", "Connexion")) {
-                TextField(tr("البريد الإلكتروني", "Email", "E-mail"), text: $email)
+                TextField(tr("البريد الإلكتروني أو اسم المستخدم", "Email or username", "E-mail ou nom d’utilisateur"), text: $email)
                     .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
                     .keyboardType(.emailAddress)
                     .multilineTextAlignment(.leading)
                 SecureField(tr("كلمة المرور", "Password", "Mot de passe"), text: $password)

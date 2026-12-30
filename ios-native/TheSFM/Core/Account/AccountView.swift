@@ -10,8 +10,9 @@ struct SFMSignInView: View {
     var body: some View {
         Form {
             Section(sfmText("تسجيل الدخول بحساب الموقع", "Sign in with your website account", "Connexion avec le compte du site")) {
-                TextField(sfmText("البريد الإلكتروني", "Email", "E-mail"), text: $email)
+                TextField(sfmText("البريد الإلكتروني أو اسم المستخدم", "Email or username", "E-mail ou nom d’utilisateur"), text: $email)
                     .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
                     .keyboardType(.emailAddress)
                     .textContentType(.username)
                 SecureField(sfmText("كلمة المرور", "Password", "Mot de passe"), text: $password)

@@ -33,10 +33,11 @@ struct LoginView: View {
                     LoginLanguagePicker()
                     SFMCard {
                         VStack(alignment: .leading, spacing: 16) {
-                            TextField(tr("البريد الإلكتروني", "Email", "E-mail"), text: $usernameOrEmail)
-                                .textContentType(.emailAddress)
+                            TextField(tr("البريد الإلكتروني أو اسم المستخدم", "Email or username", "E-mail ou nom d’utilisateur"), text: $usernameOrEmail)
+                                .textContentType(.username)
                                 .keyboardType(.emailAddress)
                                 .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
                                 .padding()
                                 .background(AppTheme.Colors.elevatedSurface)
                                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))

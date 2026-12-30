@@ -29,6 +29,10 @@ struct NativePolicyTests {
         precondition(!state.permits(second))
         precondition(state.startUnlock() == nil)
 
+        precondition(SignInIdentifier.email(for: " Name.One ") == "name.one@smart-finance.local")
+        precondition(SignInIdentifier.email(for: "Me@Example.com ") == "me@example.com")
+        precondition(SignInIdentifier.email(for: "  ").isEmpty)
+
         precondition(MoneyFormatter.verificationDigits("٠١٢٣٤٥") == "012345")
         precondition(MoneyFormatter.verificationDigits("۱۲٣4۵6") == "123456")
         precondition(MoneyFormatter.verificationDigits("Ⅲ²") == "")
