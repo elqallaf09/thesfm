@@ -42,7 +42,7 @@ case "$scheme" in
     shot hall-dark-en "Trading hall" -sfm-tv-screen hall -sfm-tv-theme dark -sfm-tv-language en ;;
   TheSFMInvestor)
     shot home-en "fils" -sfm-language en
-    shot analyst-en "Asset readings" -sfm-language en -sfm-screen analyst
+    shot analyst-en "Bitcoin" -sfm-language en -sfm-screen analyst
     shot home-ar "" -sfm-language ar
     shot analyst-ar "" -sfm-language ar -sfm-screen analyst
     shot analyst-fr-light "Lectures" -sfm-language fr -sfm-theme light -sfm-screen analyst ;;
