@@ -1,0 +1,165 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+type Call = { table: string; op: string; filters: Array<[string, unknown]>; values?: unknown };
+const state = vi.hoisted(() => ({
+  user: 'c52a014b-e3fc-4e4c-9279-418377c2267e', mfa: 'none', trader: true,
+  rows: {} as Record<string, Array<Record<string, unknown>>>, calls: [] as Call[], rpc: [] as Array<Record<string, unknown>>, updated: true,
+}));
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
+vi.mock('@/lib/server/authSession', () => ({
+  bearerToken: (request: Request) => request.headers.get('authorization')?.replace(/^Bearer /, '') ?? null,
+  inspectSessionSecurity: vi.fn(async () => ({ status: 'ok', userId: state.user, email: 'qa@example.test', mfaRequirement: state.mfa })),
+}));
+vi.mock('@/lib/server/rateLimiter', () => ({ rateLimitRequest: () => null, checkRateLimitWithMetadata: () => ({ allowed: true }) }));
+vi.mock('@/lib/server/traderAccess', () => ({ getTraderAccess: async () => ({ allowed: state.trader, userId: state.user }) }));
+const createClient = vi.hoisted(() => () => ({
+  rpc: async (_name: string, args: Record<string, unknown>) => { state.rpc.push(args); return { data: null, error: null }; },
+  from(table: string) {
+    const call: Call = { table, op: 'select', filters: [] };
+    state.calls.push(call);
+    const match = () => (state.rows[table] ?? []).filter(row => call.filters.every(([key, value]) => !(key in row) || row[key] === value));
+    const written = () => ({ id: '969e672f-e56c-456a-8e42-cf13e8f9d8a7', ...(call.values as object) });
+    const answer = () => call.op === 'select' ? { data: match(), count: match().length, error: null } : { data: call.op === 'update' && !state.updated ? [] : [written()], error: null };
+    const one = async () => call.op === 'select' ? { data: match()[0] ?? null, error: null } : { data: written(), error: null };
+    const query: Record<string, unknown> = {};
+    for (const name of ['select', 'order', 'limit', 'or', 'like', 'in', 'is', 'gt', 'gte', 'lt', 'range', 'returns']) query[name] = () => query;
+    query.eq = (key: string, value: unknown) => { call.filters.push([key, value]); return query; };
+    for (const op of ['insert', 'update', 'delete']) query[op] = (values?: unknown) => { call.op = op; call.values = values; return query; };
+    query.single = one; query.maybeSingle = one;
+    query.then = (resolve: (value: unknown) => void) => Promise.resolve(answer()).then(resolve);
+    return query;
+  },
+}));
+vi.mock('@supabase/supabase-js', () => ({ createClient: vi.fn(createClient) }));
+vi.mock('@/lib/server/adminAccess', () => ({ createServerSupabaseAdmin: createClient, getUserFromBearerToken: async () => ({ id: state.user }), getCurrentUserFromRequest: async () => ({ id: state.user }) }));
+
+import { handleMobilePage, MOBILE_PAGES } from '@/lib/server/mobilePages';
+import type { MobileScreen, PageBlock } from '@/lib/mobile/pageContract';
+import { reasonText, signalCard } from '@/lib/server/mobilePages/trader';
+
+const id = '969e672f-e56c-456a-8e42-cf13e8f9d8a7', user = state.user;
+async function call(page: string, options: { query?: string; body?: unknown; token?: boolean } = {}) {
+  const response = await handleMobilePage(new Request(`https://sfm.example/api/mobile/pages/${page}${options.query ?? ''}`, {
+    method: options.body ? 'POST' : 'GET', headers: options.token === false ? {} : { Authorization: 'Bearer qa' }, ...(options.body ? { body: JSON.stringify(options.body) } : {}),
+  }), page);
+  return { status: response.status, json: await response.json() as { ok: boolean; code?: string; message?: string; screen: MobileScreen } };
+}
+const writes = () => state.calls.filter(item => item.op !== 'select');
+const block = <K extends PageBlock['kind']>(screen: MobileScreen, kind: K) => screen.blocks.filter((item): item is Extract<PageBlock, { kind: K }> => item.kind === kind);
+
+const scan = { id, symbol: 'AAPL', signal: 'buy', confidence: '89.00', current_price: '100', target_price: '104', stop_loss: '96', risk_level: 'low', total_score: '7', reasons: ['RSI 14 is 64.1, used as a momentum filter rather than a prediction.'], data_timestamp: '2026-12-30T20:00:00Z', delayed: true };
+beforeEach(() => {
+  state.calls = []; state.rpc = []; state.mfa = 'none'; state.trader = true; state.updated = true;
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://auth.example'; process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'public-only';
+  const time = { created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T10:00:00Z' };
+  state.rows = {
+    trader_scan_runs: [{ id, completed_at: '2026-12-30T20:00:00Z', successful_assets: 3800, failed_assets: 462 }], trader_scan_results: [scan],
+    khums_years: [{ id, user_id: user, start_date: '2026-01-01', end_date: '2026-12-30', currency: 'KWD', total_income: 10000, total_expenses: 5000, imam_share_percent: 0.5, sayyid_share_percent: 0.5 }],
+    khums_payments: [{ id, user_id: user, khums_year_id: id, amount: 250, currency: 'KWD', payment_date: '2026-12-20', share_type: 'imam' }],
+    charity_projects: [{ id, user_id: user, name: 'Well', category: 'water_well', status: 'fundraising', target_amount: 1000, collected_amount: 200, currency: 'KWD', ...time }],
+    clients: [{ id, user_id: user, full_name: 'Noor', phone: '+96550000000', ...time }],
+    subscriptions: [{ id, user_id: user, client_id: id, amount: 30, currency: 'KWD', subscription_type: 'monthly', next_payment_date: '2026-12-01', automatic_renewal: true, status: 'active', ...time }],
+    payments: [{ id, user_id: user, client_id: id, subscription_id: id, amount_due: 30, amount_paid: 0, currency: 'KWD', due_date: '2026-12-01', status: 'pending', ...time }],
+    projects: [{ id, user_id: user, name: 'Cafe', ...time }],
+    sfmer_posts: [{ id, author_id: 'c52a014b-e3fc-4e4c-9279-418377c22600', display_name: 'Sara', body: 'A question about saving', created_at: '2026-12-30T10:00:00Z' }],
+  };
+});
+
+/** Pages that read live prices or a separate engine are covered by those engines' own tests. */
+const LIVE = new Set(['gold', 'oil', 'performance']);
+const QUERY: Record<string, string> = { theory: 'personal-budgeting' };
+
+describe('phone pages', () => {
+  it.each(Object.keys(MOBILE_PAGES).filter(page => !LIVE.has(page)))('%s is complete in three languages', async page => {
+    for (const lang of ['ar', 'en', 'fr']) {
+      const { status, json } = await call(page, { query: `?lang=${lang}&capability=coach&id=${QUERY[page] ?? id}` });
+      expect(json.message, page).toBeUndefined();
+      expect(status).toBe(200);
+      expect(json.screen.title).toBeTruthy();
+      expect(json.screen.blocks.length).toBeGreaterThan(0);
+      const text = JSON.stringify(json.screen);
+      expect(text).not.toMatch(/undefined|NaN|\[object|Infinity/);
+      expect(text).not.toMatch(/[٠-٩]/);
+      if (lang !== 'ar' && page !== 'ebooks') expect(text.match(/[\u0621-\u064A]{2,}/)).toBeNull();
+    }
+  });
+  it('asks for a session and a finished second step before reading records', async () => {
+    expect((await call('khums', { token: false })).status).toBe(401);
+    state.mfa = 'totp';
+    expect((await call('khums')).status).toBe(403);
+    expect(state.calls).toHaveLength(0);
+  });
+  it('rejects unknown pages, actions and oversized values', async () => {
+    expect((await call('constructor')).status).toBe(404);
+    expect((await call('charity', { body: { action: 'x y' } })).status).toBe(400);
+    expect((await call('charity', { body: { action: 'add-donation', values: { name: 'x'.repeat(5000) } } })).status).toBe(400);
+    expect(writes()).toHaveLength(0);
+  });
+  it('limits every owner table to the signed-in account', async () => {
+    for (const page of ['khums', 'khums-year', 'charity', 'charity-projects', 'charity-project', 'clients', 'client', 'offers', 'offer', 'real-estate']) await call(page, { query: `?id=${id}` });
+    for (const item of state.calls) expect(item.filters, item.table).toContainEqual([item.table === 'profiles' ? 'id' : 'user_id', user]);
+  });
+});
+
+describe('trading pages', () => {
+  it('stay closed without trading access', async () => {
+    state.trader = false;
+    for (const page of ['command', 'recommendations', 'scanner', 'scan-result', 'performance']) {
+      const { status, json } = await call(page);
+      expect(status).toBe(403);
+      expect(json.message).toContain('المعتمدة');
+    }
+    expect(state.calls).toHaveLength(0);
+  });
+  it('shows both the gain and the loss of a recommendation', () => {
+    const card = signalCard(scan as never, 'ar')!;
+    expect(card).toMatchObject({ targetChange: '+4.0%', stopChange: '−4.0%', position: 0.5, side: 'buy' });
+    expect(card.reasons).toEqual(['مؤشر القوة النسبية 64.1.']);
+    expect(signalCard({ ...scan, current_price: '10.37', target_price: '10.38', stop_loss: '10.32' } as never, 'en')).toMatchObject({ targetChange: '+0.10%', stopChange: '−0.48%' });
+    expect(signalCard({ ...scan, signal: 'hold' } as never, 'ar')).toBeNull();
+    expect(reasonText('Something new.', 'ar')).toBe('Something new.');
+  });
+  it('refuses a trade whose target is on the wrong side', async () => {
+    const { status } = await call('performance', { body: { action: 'add-trade', values: { symbol: 'AAPL', action: 'buy', entryPrice: '100', targetPrice: '90' } } });
+    expect(status).toBe(400);
+    expect(writes()).toHaveLength(0);
+  });
+});
+
+describe('records written from phone pages', () => {
+  it('takes one fifth of the surplus and counts payments in the same currency only', async () => {
+    state.rows.khums_payments.push({ id: 'other', user_id: user, khums_year_id: id, amount: 900, currency: 'USD', payment_date: '2026-12-21', share_type: 'imam' });
+    const { json } = await call('khums-year', { query: `?id=${id}&lang=en` });
+    expect(block(json.screen, 'headline')[0]).toMatchObject({ value: 'KWD 750.000', share: 0.25 });
+  });
+  it('saves a khums year with Arabic digits', async () => {
+    const { status } = await call('khums', { body: { action: 'add-year', values: { start_date: '2026-01-01', end_date: '2026-12-30', income: '١٠٠٠٠', expenses: '6,000', currency: 'KWD' } } });
+    expect(status).toBe(200);
+    expect(writes()[0]).toMatchObject({ table: 'khums_years', values: { user_id: user, khums_due: 800, imam_share: 400, status: 'incomplete' } });
+    expect(writes()[1].values).toHaveLength(2);
+  });
+  it('does not add a donation when the project changed meanwhile', async () => {
+    state.updated = false;
+    const { status } = await call('charity-project', { query: `?id=${id}`, body: { action: 'donate', values: { amount: '50' } } });
+    expect(status).toBe(503);
+    expect(writes().map(item => item.op)).toEqual(['insert', 'update', 'delete']);
+  });
+  it('records a client payment once, as income, and opens the next one', async () => {
+    const pay = { query: `?id=${id}`, body: { action: 'mark-paid', id } };
+    expect((await call('client', pay)).status).toBe(200);
+    expect(writes().map(item => `${item.op} ${item.table}`)).toEqual(['update payments', 'insert payment_history', 'insert monthly_income_sources', 'update subscriptions', 'insert payments']);
+    expect(writes().at(-1)!.values).toMatchObject({ due_date: '2027-01-01', amount_due: 30 });
+    state.calls = []; state.updated = false;
+    expect((await call('client', pay)).status).toBe(503);
+    expect(writes()).toHaveLength(1);
+  });
+  it('lets members report and block, and asks for consent before publishing', async () => {
+    const { json } = await call('sfmer', { query: '?lang=en' });
+    expect(block(json.screen, 'rows')[0].items[0].actions?.map(action => action.action)).toEqual(['report', 'block']);
+    expect((await call('sfmer', { body: { action: 'report', id, reason: 'no' } })).status).toBe(400);
+    expect((await call('sfmer', { body: { action: 'publish', values: { name: 'Sara', body: 'A useful question', consent: 'false' } } })).status).toBe(400);
+    expect(state.rpc).toHaveLength(0);
+    await call('sfmer', { body: { action: 'block', id } });
+    expect(state.rpc).toEqual([{ p_action: 'block', p_target: id, p_body: null, p_name: null }]);
+  });
+});
