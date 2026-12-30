@@ -11,11 +11,11 @@ import { TvDataNotice } from './TvDataNotice';
 import { TvBroadcastPager } from './TvBroadcastPager';
 import { useTvBroadcastPage, useTvPanelCount } from './useTvBroadcastPage';
 
-export function TvHeadlines({ news, title, language, now, onStory, newsLoading, newsError, onRetry }: { news: TvNews[]; title?: string; language: TvLanguage; now: number; onStory: (story: TvNews) => void; playing?: boolean; newsLoading?: boolean; newsError?: string | null; onRetry?: () => void }) {
+export function TvHeadlines({ news, title, language, now, onStory, newsLoading, newsError, onRetry, lines = false }: { news: TvNews[]; title?: string; language: TvLanguage; now: number; onStory: (story: TvNews) => void; playing?: boolean; newsLoading?: boolean; newsError?: string | null; onRetry?: () => void; lines?: boolean }) {
  const id=useId();
  return <section className="tv-scene-headlines tv-news-board" aria-labelledby={id} data-news-count={news.length}>
   <header className="tv-broadcast-heading tv-news-heading"><h2 id={id}>{title ?? tvText(language,'news')}</h2><bdi>{news.length || ''}</bdi></header>
-  <div className="tv-headline-items tv-news-grid" data-tv-focus-grid>{news.length ? news.map(story=><TvNewsCard key={story.id} story={story} language={language} now={now} onStory={onStory}/>):<TvNewsStatus language={language} loading={newsLoading} error={newsError} onRetry={onRetry}/>}</div>
+  <div className="tv-headline-items tv-news-grid" data-tv-focus-grid>{news.length ? news.map(story=><TvNewsCard key={story.id} story={story} language={language} now={now} onStory={onStory} line={lines} siblings={lines ? news : undefined}/>):<TvNewsStatus language={language} loading={newsLoading} error={newsError} onRetry={onRetry}/>}</div>
  </section>;
 }
 export function TvSceneMovers({quotes,language,now,onQuote}:{quotes:TvQuote[];language:TvLanguage;now:number;onQuote:(quote:TvQuote)=>void}){

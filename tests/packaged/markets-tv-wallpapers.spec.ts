@@ -15,25 +15,34 @@ async function start(page: Page, wallpaper = 'original') {
   await openAndroidTvPackage(page, { keepMenu: true });
 }
 
-test('section shortcuts jump directly to markets and account, and Back restores the shortcut', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test('news groups open their channels, and Back restores the group', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await start(page);
-  await key(page, 'sections').focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(key(page, 'menu:hall')).toBeFocused();
-  await page.keyboard.press('ArrowUp');
-  await expect(key(page, 'sections')).toBeFocused();
-  for (const [group, target] of [['markets', 'menu:allStocks'], ['account', 'account']]) {
-    await key(page, 'sections').click();
-    await expect(key(page, 'jump:overview')).toBeFocused();
-    await key(page, `jump:${group}`).focus();
-    await page.keyboard.press('Enter');
-    await expect(key(page, target)).toBeFocused();
-    await expect(key(page, target)).toBeInViewport({ ratio: 1 });
-  }
-  await key(page, 'sections').click();
+  await key(page, 'group:ipos').focus();
+  await page.keyboard.press('Enter');
+  await expect(key(page, 'menu:gulfIpoNews')).toBeFocused();
+  await expect(page.locator('.tv-side-menu-index button')).toHaveCount(6);
   await page.keyboard.press('Escape');
-  await expect(key(page, 'sections')).toBeFocused();
+  await expect(key(page, 'group:ipos')).toBeFocused();
+  await key(page, 'group:sectors').click();
+  await key(page, 'menu:energyNews').click();
+  await expect(page.locator('[data-tv-root]')).toHaveAttribute('data-tv-view', 'energyNews');
+  await openTvMenu(page);
+  await expect(key(page, 'group:sectors')).toHaveAttribute('aria-current', 'page');
+  await expect(key(page, 'group:sectors')).toBeFocused();
+});
+
+test('sideways arrows cross the menu columns before leaving the menu', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await start(page);
+  await key(page, 'menu:hall').focus();
+  const inward = await page.locator('.tv-side-menu').getAttribute('dir') === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+  for (const target of ['menu:kuwait', 'menu:news', 'menu:watchlist']) {
+    await page.keyboard.press(inward);
+    await expect(key(page, target)).toBeFocused();
+  }
+  await page.keyboard.press(inward);
+  await expect(page.locator('.tv-side-menu')).toHaveCount(0);
 });
 
 test('all six bundled wallpapers render, apply, survive reload and restore the original', async ({ page }) => {

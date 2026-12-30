@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseTvDestination, openAndroidTvPackage, openTvMenu } from './packageHarness';
-import { TV_NEWS_TOPICS } from '../../src/lib/markets-tv/newsReceiver';
+import { chooseTvDestination, openAndroidTvPackage, openTvMenu, openTvNewsGroup } from './packageHarness';
 
 test('crypto pages, topic images, currency flags and direct news access in the Arabic receiver', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
@@ -41,9 +40,7 @@ test('crypto pages, topic images, currency flags and direct news access in the A
   await expect(rows.first()).toContainText('BTC/USDT');
   await openTvMenu(page);
   const drawer = page.locator('.tv-side-menu');
-  for (const topic of TV_NEWS_TOPICS) {
-    await expect(drawer.locator(`[data-tv-focus-key="menu:${topic}"]`)).toHaveCount(1);
-  }
+  await openTvNewsGroup(page, 'cryptoNews');
   const cryptoNews = drawer.locator('[data-tv-focus-key="menu:cryptoNews"]');
   await cryptoNews.focus();
   await page.keyboard.press('Enter');

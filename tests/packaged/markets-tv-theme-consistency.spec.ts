@@ -77,11 +77,12 @@ for (const theme of ['light', 'dark']) for (const accent of ['champagne', 'blue'
     for (const trend of ['up', 'down']) expect(contrast(baseline.colors[trend], baseline.colors[`${trend}-surface`])).toBeGreaterThanOrEqual(4.5);
     expect(contrast(baseline.colors['news-text'], baseline.colors['news-background'])).toBeGreaterThanOrEqual(4.5);
     expect(contrast(baseline.colors['news-muted'], baseline.colors['news-background'])).toBeGreaterThanOrEqual(4.5);
-    await expect(page.locator('.tv-headline-band')).toHaveCSS('background-color', baseline.colors['news-background']);
-    await expect(page.locator('.tv-headline-story')).toHaveCSS('color', baseline.colors['news-text']);
+    await expect(page.locator('.tv-headline-band')).toHaveCSS('background-color', baseline.colors.panel);
+    await expect(page.locator('.tv-headline-story')).toHaveCSS('color', baseline.colors.text);
 
     await chooseTvDestination(page, 'allStocks');
     await expect(page.locator('.tv-all-stocks')).toBeVisible();
+    await expect(page.locator('.tv-headline-band')).toHaveCSS('background-color', baseline.colors['news-background']);
     expect(await palette(page)).toEqual(baseline);
     const input = page.getByRole('searchbox');
     await expect(input).toHaveCSS('color', baseline.colors.text);

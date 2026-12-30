@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { closeTvMenu, selectTvProfile } from '../helpers/tv-navigation';
-export { openTvMenu, closeTvMenu, openTvHeaderActions, closeTvHeaderActions, chooseTvDestination, chooseTvBroadcast, selectTvProfile, waitForTvIntro } from '../helpers/tv-navigation';
+export { openTvMenu, openTvNewsGroup, closeTvMenu, openTvHeaderActions, closeTvHeaderActions, chooseTvDestination, chooseTvBroadcast, selectTvProfile, waitForTvIntro } from '../helpers/tv-navigation';
 import { stat } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 

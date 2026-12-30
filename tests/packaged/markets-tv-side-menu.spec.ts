@@ -101,6 +101,7 @@ for (const language of ['ar', 'en', 'fr'] as const) {
     await quote.focus();
     await page.keyboard.press('Escape');
     await expect(page.locator('.tv-side-menu')).toBeVisible();
+    await page.locator('[data-tv-focus-key="menu:watchlist"]').focus();
     await page.keyboard.press(language === 'ar' ? 'ArrowLeft' : 'ArrowRight');
     await expect(page.locator('.tv-side-menu')).toHaveCount(0);
     await expect(quote).toBeFocused();

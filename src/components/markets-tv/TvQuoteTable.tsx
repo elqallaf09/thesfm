@@ -34,7 +34,7 @@ export function TvQuoteTable({ items, quotes, markets = [], language, now, loadi
             <TvAssetIcon quote={{ symbol: item.symbol, displaySymbol: item.displaySymbol, name: item.name, exchange: item.region || quote?.exchange || null }}/>
             <span className="tv-hall-company-copy">
               <strong dir="auto" title={companyName}>{companyName}</strong>
-              <span className="tv-hall-listing"><bdi>{item.displaySymbol || item.symbol}</bdi>{marketName && <small>{marketName}</small>}</span>
+              <span className="tv-hall-listing">{!item.symbol.startsWith('^') && <bdi>{item.displaySymbol || item.symbol}</bdi>}{marketName && <small>{marketName}</small>}</span>
             </span>
           </button>
         </div>

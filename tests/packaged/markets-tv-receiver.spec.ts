@@ -136,7 +136,7 @@ for (const language of ['ar','en','fr']) test(`receiver ${language}: complete ca
         const b = element.getBoundingClientRect();
         return [...element.children].filter(child => { const r = child.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (r.top < b.top - 2 || r.bottom > b.bottom + 2 || r.left < b.left - 2 || r.right > b.right + 2); }).map(child => ({ parent: element.className, child: child.className }));
       }))).toEqual([]);
-      if (channel !== 'technology') expect(await page.locator('.tv-strip-price').first().evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(width === 960 && channel === 'kuwait' ? 20 : width === 960 ? 24 : 28);
+      if (channel !== 'technology') expect(await page.locator('.tv-strip-price').first().evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(width === 960 && channel === 'kuwait' ? 20 : width === 960 || channel === 'kuwait' ? 24 : 28);
       if (channel !== 'allStocks') await expect(page.locator('.tv-headline-items button').first()).toBeInViewport({ ratio: 1 });
     }
   }

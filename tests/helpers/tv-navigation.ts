@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { TV_NEWS_GROUPS } from '../../src/lib/markets-tv/newsReceiver';
 
 export type TvTestDestination = 'hall' | 'allStocks' | 'strips' | 'world' | 'kuwait' | 'news' | 'sessions' | 'watchlist' | 'investments' | 'gulf' | 'assets' | 'crypto' | 'brief' | 'map';
 
@@ -41,6 +42,8 @@ export async function closeTvMenu(page: Page) {
   await waitForTvIntro(page);
   const close = page.locator('[data-tv-focus-key="menu-close"]');
   if (await close.isVisible()) await close.click();
+  // A TV has no pointer; leaving it over the content would read as hovering a row.
+  await page.mouse.move(0, 0);
   await expect(page.locator('.tv-side-menu')).not.toBeVisible();
 }
 
@@ -65,8 +68,15 @@ export async function closeTvHeaderActions(page: Page) {
   }
 }
 
+/** News channels sit one level down, inside their topic group. */
+export async function openTvNewsGroup(page: Page, channel: string) {
+  const group = TV_NEWS_GROUPS.find(({ channels }) => channels.some(item => item === channel));
+  if (group) await page.locator(`[data-tv-focus-key="group:${group.id}"]`).click();
+}
+
 export async function chooseTvDestination(page: Page, destination: string) {
   await openTvMenu(page);
+  await openTvNewsGroup(page, destination);
   await page.locator(`[data-tv-focus-key="menu:${destination}"]`).click();
   await expect(page.locator('.tv-side-menu')).not.toBeVisible();
   await expect(page.locator('#tv-tools-dialog')).toHaveCount(0);

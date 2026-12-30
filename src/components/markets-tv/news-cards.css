@@ -60,13 +60,6 @@
  .tv-screen .tv-headline-band .tv-news-evidence { grid-column:1/-1; }
  .tv-screen .tv-news-card > .tv-news-evidence { font-size:13px; }
 }
-/* Beside the news column there is no room for price and change on one line. */
-@media(min-width:761px) and (max-height:800px), (min-width:761px) and (max-width:1500px) {
- .tv-screen .tv-receiver-screen.tv-receiver-kuwait .tv-receiver-quotes .tv-market-strip-item { grid-template-rows:auto minmax(0,1fr) auto auto; }
- .tv-screen .tv-receiver-screen.tv-receiver-kuwait .tv-receiver-quotes .tv-market-strip-item > .tv-strip-price { grid-column:1/-1; }
- .tv-screen .tv-receiver-screen.tv-receiver-kuwait .tv-receiver-quotes .tv-market-strip-item > .tv-strip-change { grid-column:1/-1; grid-row:3; justify-self:start; }
- .tv-screen .tv-receiver-screen.tv-receiver-kuwait .tv-receiver-quotes .tv-market-strip-item > .tv-strip-evidence { grid-row:4; }
-}
 @media(min-width:761px) and (max-height:650px) {
  .tv-screen .tv-scene-headlines .tv-news-title { -webkit-line-clamp:1; }
  .tv-screen .tv-scene-sidebar > .tv-scene-movers { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:.4em; padding:.2em .4em; }

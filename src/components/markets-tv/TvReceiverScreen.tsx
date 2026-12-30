@@ -1,5 +1,6 @@
 'use client';
 import './receiver.css';
+import './tv-list-screens.css';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play, RefreshCw } from 'lucide-react';
 import type { TvLanguage, TvMarket, TvNews, TvQuote, TvSnapshot } from '@/lib/markets-tv/types';
@@ -79,6 +80,8 @@ export default function TvReceiverScreen({ channel, language, now, revision, pla
   const t = (key: Parameters<typeof tvText>[1]) => tvText(language, key);
   const label = market ? language === 'ar' ? market.labelAr : language === 'fr' ? market.labelFr : market.labelEn : '—';
   const quotes = snapshot.data?.quotes || [];
+  // Rows show when each price was seen; the header names where they came from.
+  const sources = [...new Set(quotes.map(quote => quote.price === null ? null : quote.source).filter(Boolean))].join(' · ');
   return <main className={`tv-receiver-screen tv-receiver-${channel}${newsOnly ? ' tv-receiver-news-only' : ''}`}>
     <header className="tv-receiver-heading"><div><h1>{receiverText(language, channel)}</h1><p>{receiverText(language, channel === 'allStocks' ? 'allHelp' : channel === 'kuwait' ? 'kuwaitHelp' : channel === 'forex' ? 'forexHelp' : channel === 'shariaNews' ? 'shariaHelp' : 'newsHelp')}</p></div>
       <div className="tv-receiver-actions">
@@ -93,7 +96,7 @@ export default function TvReceiverScreen({ channel, language, now, revision, pla
     </header>
     {newsOnly ? <TvReceiverNews language={language} channel={channel} now={now} revision={revision} onStory={onStory} onRefresh={onRefresh} playing={playing && !moversExpanded} onPaginationAvailable={onPaginationAvailable} separateMovers={separateMovers} moversExpanded={moversExpanded} onMoversAvailable={setMoversAvailable}/> : <div className="tv-receiver-content" hidden={moversExpanded}>
       <section className="tv-receiver-market" aria-busy={snapshot.loading || catalog.loading}>
-        <header><h2>{label}</h2><span>{t('coverage')}: <bdi>{snapshot.data ? `${snapshot.data.available} / ${snapshot.data.total}` : '—'}</bdi></span>
+        <header><h2>{label}</h2>{channel === 'kuwait' && sources && <span><bdi>{sources}</bdi></span>}<span>{t('coverage')}: <bdi>{snapshot.data ? `${snapshot.data.available} / ${snapshot.data.total}` : '—'}</bdi></span>
           <div><button aria-label={t('previous')} onClick={() => step(-1)} disabled={!market}><ChevronLeft aria-hidden="true"/></button><bdi>{page + 1} / {pages}</bdi><button aria-label={t('next')} onClick={() => step(1)} disabled={!market}><ChevronRight aria-hidden="true"/></button></div>
         </header>
         {(snapshot.error || catalog.error) && <p className="tv-receiver-notice" role="status">{t('error')} <button onClick={onRefresh}>{t('retry')}</button></p>}

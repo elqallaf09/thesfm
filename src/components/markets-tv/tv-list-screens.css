@@ -1,0 +1,61 @@
+/* The trading hall and Boursa Kuwait: large rows beside a short news list. */
+.tv-screen .tv-news-board .tv-news-card.tv-news-line { display: flex; flex-flow: row wrap; align-content: center; gap: .2em .8em; padding: .5em 0; border: 0; border-bottom: 1px solid var(--tv-line); border-radius: 0; background: transparent; color: var(--tv-text); }
+.tv-screen .tv-news-card.tv-news-line:last-child { border-bottom-color: transparent; }
+.tv-news-line .tv-news-thumbnail[hidden] { display: none; }
+.tv-screen .tv-news-board .tv-news-line .tv-news-thumbnail { flex: none; width: 4.2em; }
+.tv-screen .tv-news-board .tv-news-card.tv-news-line > .tv-news-title { flex: 1 1 60%; font-size: max(16px, .95em); line-height: 1.45; -webkit-line-clamp: 2; }
+.tv-screen .tv-news-board .tv-news-card.tv-news-line > .tv-news-evidence { display: flex; flex: 1 0 100%; gap: .6em; color: var(--tv-muted); font-size: max(14px, .72em); }
+.tv-news-card.tv-news-line .tv-news-evidence > bdi { flex: 0 1 auto; }
+
+.tv-marquee-set .tv-scene-source { display: none; }
+
+@media (min-width: 761px) {
+  .tv-screen .tv-hall-main { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .tv-screen .tv-hall-content > .tv-hall-main .tv-hall-rows { max-height: none; }
+  .tv-screen .tv-hall-side { display: flex; flex-direction: column; gap: .75em; min-width: 0; min-height: 0; }
+  .tv-screen .tv-hall-side > .tv-hall-sessions { flex: 0 0 48%; }
+  .tv-screen .tv-hall-side .tv-hall-session-list { grid-auto-rows: minmax(0, 1fr); }
+  .tv-screen .tv-hall-side .tv-hall-session { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .9em; padding: .3em 0; }
+  .tv-screen .tv-hall-side .tv-hall-session strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tv-screen .tv-hall-side .tv-hall-session > small, .tv-screen .tv-hall-side .tv-hall-countdown { font-size: max(14px, .76em); }
+  .tv-screen .tv-hall-side .tv-hall-countdown { gap: .5em; justify-content: flex-end; min-width: 11em; }
+  .tv-screen .tv-hall-side .tv-hall-countdown > span:first-child { font-size: 1em; }
+  .tv-screen .tv-hall-side .tv-headline-band { flex: 1 1 0; min-height: 0; padding: .65em .8em; border: 1px solid var(--tv-line); border-radius: var(--radius-panel); background: var(--tv-panel); color: var(--tv-text); }
+  .tv-screen .tv-hall-side .tv-headline-band .tv-news-grid { display: flex; flex-flow: column wrap; align-content: flex-start; gap: 0; overflow: auto hidden; scrollbar-width: none; }
+  .tv-screen .tv-hall-side .tv-headline-band .tv-headline-label { font-size: 1em; }
+  .tv-screen .tv-hall-side .tv-headline-band .tv-news-line { flex: 0 0 auto; width: 100%; }
+  .tv-screen .tv-hall-content > .tv-hall-main .tv-hall-identity strong { font-size: 1.05em; }
+  .tv-screen .tv-hall-content > .tv-hall-main .tv-hall-price strong { font-size: 1.25em; }
+
+  .tv-screen .tv-receiver-kuwait .tv-receiver-content { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .tv-screen .tv-receiver-kuwait .tv-receiver-quotes { grid-template-columns: minmax(0, 1fr); gap: 0; padding: .3em 1em; border: 1px solid var(--tv-line); border-radius: var(--radius-panel); background: var(--tv-panel); }
+  .tv-screen .tv-receiver-screen.tv-receiver-kuwait .tv-receiver-quotes .tv-market-strip-item { grid-template-columns: minmax(0, 1fr) 7.2em 6.2em 6.4em; grid-template-rows: minmax(0, 1fr); gap: .8em; padding: .2em 0; border: 0; border-bottom: 1px solid var(--tv-line); border-radius: 0; background: transparent; box-shadow: none; }
+  .tv-screen .tv-receiver-screen.tv-receiver-kuwait .tv-receiver-quotes .tv-market-strip-item:last-child { border-bottom-color: transparent; }
+  .tv-screen .tv-receiver-screen.tv-receiver-kuwait .tv-receiver-quotes .tv-market-strip-item > .tv-asset-icon { display: none; }
+  .tv-screen .tv-receiver-screen.tv-receiver-kuwait .tv-receiver-quotes .tv-market-strip-item > .tv-strip-symbol { grid-row: 1; grid-column: 1; display: flex; flex-direction: column-reverse; }
+  .tv-screen .tv-receiver-screen.tv-receiver-kuwait .tv-receiver-quotes .tv-market-strip-item > .tv-strip-symbol > span { font-size: 1.02em; font-weight: 600; line-height: 1.35; color: var(--tv-text); white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; }
+  .tv-screen .tv-receiver-screen.tv-receiver-kuwait .tv-receiver-quotes .tv-market-strip-item > .tv-strip-symbol b { font-size: max(14px, .72em); line-height: 1.5; font-weight: 500; color: var(--tv-muted); }
+  .tv-screen .tv-receiver-screen.tv-receiver-kuwait .tv-receiver-quotes .tv-market-strip-item > .tv-strip-price { grid-row: 1; grid-column: 2; justify-self: center; font-size: max(24px, 1.4em); }
+  .tv-screen .tv-receiver-screen.tv-receiver-kuwait .tv-receiver-quotes .tv-market-strip-item > .tv-strip-change { grid-row: 1; grid-column: 3; justify-self: center; font-size: max(14px, .95em); }
+  .tv-screen .tv-receiver-screen.tv-receiver-kuwait .tv-receiver-quotes .tv-market-strip-item > .tv-strip-evidence { grid-row: 1; grid-column: 4; display: grid; justify-items: end; gap: 0; font-size: max(13px, .66em); }
+  .tv-screen .tv-receiver-kuwait .tv-receiver-quotes .tv-scene-source { display: none; }
+  .tv-screen .tv-receiver-kuwait .tv-receiver-news .tv-news-board { padding: .65em 1em; border: 1px solid var(--tv-line); border-radius: var(--radius-panel); background: var(--tv-panel); }
+  .tv-screen .tv-receiver-kuwait .tv-receiver-news .tv-news-grid { display: flex; flex-flow: column wrap; align-content: flex-start; gap: 0; overflow: auto hidden; scrollbar-width: none; }
+  .tv-screen .tv-receiver-kuwait .tv-receiver-news .tv-news-line { flex: 0 0 auto; width: 100%; }
+  .tv-screen .tv-receiver-kuwait .tv-news-board .tv-news-card.tv-news-line > .tv-news-title { font-size: max(16px, 1.02em); }
+}
+@media (min-width: 761px) and (max-height: 760px) {
+  .tv-screen .tv-hall-side { gap: .4em; }
+  .tv-screen .tv-hall-side > .tv-hall-sessions, .tv-screen .tv-hall-side .tv-headline-band { padding: .4em .7em; }
+  .tv-screen .tv-hall-side .tv-hall-session { padding: .1em 0; }
+  .tv-screen .tv-news-board .tv-news-card.tv-news-line { padding: .3em 0; }
+}
+@media (min-width: 761px) and (max-height: 650px) {
+  .tv-screen .tv-hall-side .tv-hall-session { gap: .5em; }
+  .tv-screen .tv-hall-side .tv-hall-countdown { min-width: 0; }
+  .tv-screen .tv-receiver-screen.tv-receiver-kuwait .tv-receiver-quotes .tv-market-strip-item { grid-template-columns: minmax(0, 1fr) 6.2em 5.8em; }
+  .tv-screen .tv-receiver-screen.tv-receiver-kuwait .tv-receiver-quotes .tv-market-strip-item > .tv-strip-evidence { grid-row: 2; grid-column: 1 / -1; display: flex; }
+  .tv-screen .tv-receiver-screen.tv-receiver-kuwait .tv-receiver-quotes .tv-market-strip-item { grid-template-rows: minmax(0, 1fr) auto; gap: 0 .5em; }
+  .tv-screen .tv-receiver-screen.tv-receiver-kuwait .tv-receiver-quotes .tv-market-strip-item > .tv-strip-price { font-size: 20px; }
+}
+.tv-screen :is(.tv-marquee-set, .tv-hall-main, .tv-receiver-kuwait .tv-receiver-quotes) .tv-evidence-origin > .tv-status::before { content: none; }

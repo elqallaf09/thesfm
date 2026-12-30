@@ -8,12 +8,12 @@ import { tvNewsPhotoPath, tvNewsPhotoUrl, tvNewsTitle } from '@/lib/markets-tv/n
 import { receiverText } from '@/lib/markets-tv/receiver';
 import './news-cards.css';
 
-export function TvNewsThumbnail({ story }: { story: TvNews }) {
+export function TvNewsThumbnail({ story, photoOnly }: { story: TvNews; photoOnly?: boolean }) {
   const photo = tvNewsPhotoUrl(story.imageUrl);
-  return <NewsThumbnail key={JSON.stringify([story.id, photo])} photo={photo} articlePath={tvNewsPhotoPath(story.id)}/>;
+  return <NewsThumbnail key={JSON.stringify([story.id, photo])} photo={photo} articlePath={tvNewsPhotoPath(story.id)} photoOnly={photoOnly}/>;
 }
 
-function NewsThumbnail({ photo, articlePath }: { photo: string | null; articlePath: string | null }) {
+function NewsThumbnail({ photo, articlePath, photoOnly = false }: { photo: string | null; articlePath: string | null; photoOnly?: boolean }) {
   const [providerFailed, setProviderFailed] = useState(false);
   const [recovery, setRecovery] = useState<'pending' | 'loaded' | 'failed'>('pending');
   const [brandFailed, setBrandFailed] = useState(false);
@@ -22,7 +22,7 @@ function NewsThumbnail({ photo, articlePath }: { photo: string | null; articlePa
   const direct = providerFailed ? null : photo;
   const recover = !direct && articlePath && recovery !== 'failed';
   const available = Boolean(direct || (recover && recovery === 'loaded'));
-  return <span className="tv-news-thumbnail" data-news-image={available ? 'available' : 'fallback'} aria-hidden="true">
+  return <span className="tv-news-thumbnail" data-news-image={available ? 'available' : 'fallback'} hidden={photoOnly && !available} aria-hidden="true">
     {direct && <img src={direct} alt="" width="240" height="180" loading="eager" decoding="async" referrerPolicy="no-referrer" onError={() => setProviderFailed(true)}/>}
     {recover && <img src={`${packaged ? tvOrigin() : ''}${articlePath}`} alt="" width="240" height="180" decoding="async" hidden={recovery !== 'loaded'}
       referrerPolicy="no-referrer" onLoad={() => setRecovery('loaded')} onError={() => setRecovery('failed')}/>}
@@ -45,12 +45,15 @@ export function TvNewsEvidence({ story, language, now, compact = false }: { stor
   </small>;
 }
 
-export function TvNewsCard({ story, language, now, onStory, hall = false }: {
-  story: TvNews; language: TvLanguage; now: number; onStory: (story: TvNews) => void; hall?: boolean;
+export function TvNewsCard({ story, language, now, onStory, hall = false, line = false, siblings }: {
+  story: TvNews; language: TvLanguage; now: number; onStory: (story: TvNews) => void; hall?: boolean; line?: boolean; siblings?: TvNews[];
 }) {
-  return <button className={`tv-news-card${hall ? ' tv-headline-story' : ''}`} onClick={() => onStory(story)}
-    data-tv-focus-key={`${hall ? 'hall-story' : 'story'}:${story.id}`} title={story.title} data-news-screened={Boolean(story.screening)}>
-    <TvNewsThumbnail story={story}/>
+  // Lines wrap into hidden pages, so the remote follows reading order instead of geometry.
+  const at = siblings ? siblings.indexOf(story) : -1, prefix = hall ? 'hall-story' : 'story';
+  const beside = (step: number) => { const next = at < 0 ? undefined : siblings?.[at + step]; return next && `${prefix}:${next.id}`; };
+  return <button className={`tv-news-card${hall ? ' tv-headline-story' : ''}${line ? ' tv-news-line' : ''}`} onClick={() => onStory(story)}
+    data-tv-focus-key={`${prefix}:${story.id}`} data-tv-nav-up={beside(-1)} data-tv-nav-down={beside(1)} title={story.title} data-news-screened={Boolean(story.screening)}>
+    <TvNewsThumbnail story={story} photoOnly={line}/>
     <span className="tv-news-title" dir="auto">{tvNewsTitle(story.title)}</span>
     <TvNewsEvidence story={story} language={language} now={now} compact/>
   </button>;

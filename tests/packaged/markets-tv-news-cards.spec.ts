@@ -105,6 +105,21 @@ async function expectBrandedFallback(thumbnail: Locator) {
   await expect(image).toHaveCSS('object-fit', 'contain');
 }
 
+/** The hall and Boursa Kuwait list headlines in one column; the remote brings the later ones into view. */
+async function expectNewsLines(page: Page, cards: Locator, count: number) {
+  await expect(cards).toHaveCount(count);
+  for (let index = 0; index < count; index++) {
+    if (index) await page.keyboard.press('ArrowDown'); else await cards.first().focus();
+    const card = cards.nth(index);
+    await expect(card).toBeFocused();
+    await expect(card).toBeInViewport({ ratio: 0.99 });
+    expect(await card.evaluate(element => element.scrollWidth <= element.clientWidth + 2 && element.scrollHeight <= element.clientHeight + 2)).toBe(true);
+  }
+  await expect(cards.first().locator('.tv-news-thumbnail')).toHaveCount(1);
+  await expect(cards.nth(1).locator('.tv-news-thumbnail')).toBeHidden();
+  await cards.first().focus();
+}
+
 async function expectCardGeometry(cards: Locator, direction: 'rtl' | 'ltr', viewport = true) {
   await expect.poll(() => cards.evaluateAll((elements, { direction, viewport }) => elements.flatMap((card, index) => {
     const violations: string[] = [], bounds = card.getBoundingClientRect();
@@ -261,13 +276,13 @@ for (const theme of ['light', 'dark'] as const) for (const view of ['hall', 'all
   test('news cards ' + theme + '/' + view + ': every received story remains visible with quotes', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
     const cards = await openNews(page, 'ar', theme, view), count = view === 'kuwait' ? 12 : 8;
-    const headlines = newsItems(count, 'ar').map(story => story.title);
+    const headlines = newsItems(count, 'ar').map(story => story.title), lines = view === 'hall' || view === 'kuwait';
     await expect(cards.locator('.tv-news-title')).toHaveText(headlines);
     await expect(cards.first().locator('time')).toHaveAttribute('aria-label', '2026-11-18 · 23:26');
     await expect(page.locator('.tv-news-board .tv-broadcast-pager,.tv-headline-playback')).toHaveCount(0);
     for (const [width, height] of [[960, 540], [1280, 720], [1920, 1080]]) {
       await page.setViewportSize({ width, height });
-      await expectCardGeometry(cards, 'rtl');
+      if (lines) await expectNewsLines(page, cards, count); else await expectCardGeometry(cards, 'rtl');
       await expect.poll(() => page.locator('[data-tv-root]').evaluate(root => root.scrollHeight <= root.clientHeight + 2)).toBe(true);
       if (view === 'hall' || view === 'allStocks') {
         await expect(page.locator('.tv-hall-row')).toHaveCount(height <= 650 ? 3 : 6);
