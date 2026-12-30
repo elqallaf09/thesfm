@@ -275,8 +275,16 @@ test.describe('Phase 6.3 AI Analyst market-intelligence consolidation', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/ai-analyst/overview', { waitUntil: 'domcontentloaded' });
 
+    // The overview leads with its readings; the full section list opens from the toolbar.
     const desktopNavigation = page.getByTestId('ai-analyst-tabs');
-    await expect(desktopNavigation).toBeVisible();
+    await expect(desktopNavigation).toBeHidden();
+    const analysisGroup = desktopNavigation.getByRole('heading', { name: 'Analysis' });
+    // The workspace mounts again once the session resolves, which closes an early click.
+    await page.waitForLoadState('networkidle').catch(() => undefined);
+    await expect(async () => {
+      if (!await analysisGroup.isVisible()) await page.locator('summary', { hasText: 'Open AI Analyst sections' }).click();
+      await expect(analysisGroup).toBeVisible({ timeout: 1_000 });
+    }).toPass();
     for (const group of ['Analysis', 'Markets', 'Monitoring', 'Knowledge', 'Configuration']) {
       await expect(desktopNavigation.getByRole('heading', { name: group })).toBeVisible();
     }
@@ -319,7 +327,7 @@ test.describe('Phase 6.3 AI Analyst market-intelligence consolidation', () => {
     if (isMobile) {
       await expect(page.getByRole('button', { name: 'Open AI Analyst sections' })).toBeVisible();
     } else {
-      await expect(page.getByTestId('ai-analyst-tabs')).toBeVisible();
+      await expect(page.locator('summary', { hasText: 'Open AI Analyst sections' })).toBeVisible();
     }
 
     for (const [language, dir] of [['ar', 'rtl'], ['fr', 'ltr'], ['en', 'ltr']] as const) {
