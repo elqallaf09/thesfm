@@ -40,46 +40,45 @@ jobs:
           path: |
             apps/sfm-${{ matrix.product }}/android/app/build/outputs/apk/
             apps/sfm-${{ matrix.product }}/android/app/build/outputs/bundle/
-  ios:
-    runs-on: macos-latest
-    timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        scheme: [TheSFM, TheSFMInvestor, TheSFMBusiness]
-    steps:
-      - uses: actions/checkout@v7
-      - name: Test protection and currency rules and compile unsigned iOS Release
-        run: bash ios-native/scripts/check-release.sh '${{ matrix.scheme }}'
-      - name: Build for the simulator and capture the main screens
-        env:
-          TMPDIR: ${{ runner.temp }}
-        run: bash ios-native/scripts/capture-screens.sh '${{ matrix.scheme }}' "$RUNNER_TEMP/screens"
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: ios-screens-${{ matrix.scheme }}
-          path: ${{ runner.temp }}/screens
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ios-simulator-${{ matrix.scheme }}
-          path: ${{ runner.temp }}/sfm-${{ matrix.scheme }}/Build/Products/Debug-iphonesimulator/*.app
-  tvos:
+  # One Mac builds all four apps. Separate jobs often lost their place in the
+  # queue and were cancelled before a runner was free.
+  apple:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 90
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      TMPDIR: ${{ runner.temp }}
     steps:
       - uses: actions/checkout@v7
-      - name: Compile unsigned Apple TV Release
-        run: xcodebuild -project ios-native/TheSFM.xcodeproj -scheme TheSFMtv -configuration Release -destination 'generic/platform=tvOS' -derivedDataPath "$RUNNER_TEMP/tv-release" CODE_SIGNING_ALLOWED=NO build
-      - name: Build for the simulator and capture the main screens
-        run: bash ios-native/scripts/capture-screens.sh TheSFMtv "$RUNNER_TEMP/screens"
+      - name: Finance - release checks, simulator build and screens
+        run: |
+          bash ios-native/scripts/check-release.sh TheSFM
+          bash ios-native/scripts/capture-screens.sh TheSFM "$RUNNER_TEMP/screens"
+      - name: Investor - release checks, simulator build and screens
+        if: ${{ !cancelled() }}
+        run: |
+          bash ios-native/scripts/check-release.sh TheSFMInvestor
+          bash ios-native/scripts/capture-screens.sh TheSFMInvestor "$RUNNER_TEMP/screens"
+      - name: Business - release checks, simulator build and screens
+        if: ${{ !cancelled() }}
+        run: |
+          bash ios-native/scripts/check-release.sh TheSFMBusiness
+          bash ios-native/scripts/capture-screens.sh TheSFMBusiness "$RUNNER_TEMP/screens"
+      - name: Apple TV - release compile, simulator build and screens
+        if: ${{ !cancelled() }}
+        run: |
+          xcodebuild -project ios-native/TheSFM.xcodeproj -scheme TheSFMtv -configuration Release -destination 'generic/platform=tvOS' -derivedDataPath "$RUNNER_TEMP/tv-release" CODE_SIGNING_ALLOWED=NO build
+          bash ios-native/scripts/capture-screens.sh TheSFMtv "$RUNNER_TEMP/screens"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: ios-screens-TheSFMtv
+          name: apple-screens
           path: ${{ runner.temp }}/screens
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: apple-simulator-apps
+          path: ${{ runner.temp }}/sfm-*/Build/Products/Debug-*simulator/*.app
   expo:
     runs-on: ubuntu-latest
     timeout-minutes: 20
