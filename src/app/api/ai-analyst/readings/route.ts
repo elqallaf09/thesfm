@@ -1,6 +1,6 @@
 import { unstable_cache } from 'next/cache';
 import { NextResponse } from 'next/server';
-import { OVERVIEW_ASSETS, toOverviewReading, type OverviewReading, type OverviewReadingsResponse } from '@/lib/ai-analyst/overviewReadings';
+import { OVERVIEW_ASSETS, isScored, toOverviewReading, type OverviewReading, type OverviewReadingsResponse } from '@/lib/ai-analyst/overviewReadings';
 import { rateLimitRequest } from '@/lib/server/rateLimiter';
 import { fetchSfmTraderQuotesDetailed, type SfmTraderQuote } from '@/lib/trader/sfmMarketQuotes';
 
@@ -37,10 +37,9 @@ function cachedReading(asset: Asset): Promise<OverviewReading> {
 export async function GET(request: Request) {
   const limited = rateLimitRequest(request, { max: 30, prefix: 'ai-analyst-readings' });
   if (limited) return limited;
-  // Assets with a reading come first, so the page never opens on an empty one
-  // while another asset has something to show.
-  const readings = (await Promise.all(OVERVIEW_ASSETS.map(cachedReading)))
-    .sort((a, b) => Number(a.tone === 'unavailable') - Number(b.tone === 'unavailable'));
+  // Only assets with a reading are listed. One without enough price history
+  // comes back by itself when a history provider answers for it again.
+  const readings = (await Promise.all(OVERVIEW_ASSETS.map(cachedReading))).filter(isScored);
   return NextResponse.json({ ok: true, generatedAt: new Date().toISOString(), readings } satisfies OverviewReadingsResponse, {
     headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=900' },
   });

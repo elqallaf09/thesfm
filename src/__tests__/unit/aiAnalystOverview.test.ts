@@ -51,7 +51,7 @@ describe('asset readings', () => {
     expect(readingTrend(3, null, 1)).toBeNull();
   });
 
-  it('returns every asset even when one provider call fails', async () => {
+  it('lists only the assets that could be scored when one provider call fails', async () => {
     mocks.load.mockImplementation(async ([symbol]: string[]) => {
       if (symbol === 'NVDA') throw new Error('provider down');
       return { quotes: [quote] };
@@ -59,10 +59,7 @@ describe('asset readings', () => {
     const response = await GET(new Request('http://localhost/api/ai-analyst/readings'));
     const readings = parseReadings(await response.json());
     const symbols = OVERVIEW_ASSETS.map(item => item.symbol);
-    // The asset without a reading moves to the end; the others keep their order.
-    expect(readings?.map(item => item.symbol)).toEqual([...symbols.filter(symbol => symbol !== 'NVDA'), 'NVDA']);
-    expect(readings?.find(item => item.symbol === 'NVDA')).toMatchObject({ price: null, tone: 'unavailable' });
-    expect(readings?.[0].tone).not.toBe('unavailable');
+    expect(readings?.map(item => item.symbol)).toEqual(symbols.filter(symbol => symbol !== 'NVDA'));
   });
 
   it('writes a complete sentence in each language', () => {

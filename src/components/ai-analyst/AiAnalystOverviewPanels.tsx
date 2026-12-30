@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { RefreshCw } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage';
-import type { OverviewReading } from '@/lib/ai-analyst/overviewReadings';
+import type { ScoredReading } from '@/lib/ai-analyst/overviewReadings';
 import { aiAnalystLocale, aiAnalystNumber, aiAnalystTimestamp, type AiAnalystLocale } from './copy';
 import { assetName, INDICES, marketSentence, OVERVIEW_COPY, readingSentence } from './overviewCopy';
 import { parseEvents, parseMarket, parseNews, parseReadings, useFeed, type Feed } from './overviewFeeds';
@@ -67,7 +67,7 @@ export function MarketPanel() {
   </Panel>;
 }
 
-function ReadingDetails({ item }: { item: OverviewReading }) {
+function ReadingDetails({ item }: { item: ScoredReading }) {
   const { locale, copy } = useOverviewCopy();
   const name = assetName(locale, item.symbol);
   const number = (value: number | null, digits = 1, suffix = '') => (value === null ? '—' : `${aiAnalystNumber(locale, value, digits)}${suffix}`);
@@ -86,20 +86,18 @@ function ReadingDetails({ item }: { item: OverviewReading }) {
   ].filter(Boolean).join(' · ');
   return <div className={styles.detailGrid} data-testid="ai-analyst-reading-details" aria-live="polite">
     <Panel id="ai-analyst-reading-title" title={name} body={[item.symbol, item.exchange].filter(Boolean).join(' · ')} action={<span className={styles.tone} data-tone={item.tone}>{copy.tones[item.tone]}</span>}>
-      {item.tone === 'unavailable' ? <p>{copy.noHistory}</p> : <>
-        <p>{readingSentence(locale, item)}</p>
-        {position !== null ? <div className={styles.range}>
-          <h3>{copy.range}</h3>
-          <div className={styles.rangeTrack} dir="ltr" aria-hidden="true"><span style={{ left: `${position}%` }} /></div>
-          <dl dir="ltr">
-            <div><dt>{copy.support}</dt><dd>{price(locale, support!)}</dd></div>
-            <div data-current="true"><dt>{copy.price}</dt><dd>{price(locale, last!)}</dd></div>
-            <div><dt>{copy.resistance}</dt><dd>{price(locale, resistance!)}</dd></div>
-          </dl>
-        </div> : null}
-        <dl className={styles.facts}>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd><bdi>{value}</bdi></dd></div>)}</dl>
-        <p className={styles.footnote}>{evidence}</p>
-      </>}
+      <p>{readingSentence(locale, item)}</p>
+      {position !== null ? <div className={styles.range}>
+        <h3>{copy.range}</h3>
+        <div className={styles.rangeTrack} dir="ltr" aria-hidden="true"><span style={{ left: `${position}%` }} /></div>
+        <dl dir="ltr">
+          <div><dt>{copy.support}</dt><dd>{price(locale, support!)}</dd></div>
+          <div data-current="true"><dt>{copy.price}</dt><dd>{price(locale, last!)}</dd></div>
+          <div><dt>{copy.resistance}</dt><dd>{price(locale, resistance!)}</dd></div>
+        </dl>
+      </div> : null}
+      <dl className={styles.facts}>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd><bdi>{value}</bdi></dd></div>)}</dl>
+      <p className={styles.footnote}>{evidence}</p>
       <Link className={styles.action} prefetch={false} href={`/ai-analyst/analyze/${encodeURIComponent(item.symbol)}?assetType=${item.assetType}`}>{copy.open}</Link>
     </Panel>
     {item.strategies.length ? <Panel id="ai-analyst-strategies-title" title={copy.strategies} body={copy.strategiesBody}>
