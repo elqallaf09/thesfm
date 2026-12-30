@@ -42,6 +42,9 @@ final class AuthSessionStore: ObservableObject {
     @Published private var sessionGeneration = UUID()
     private var refreshTask: Task<StoredSession, Error>?
     private var mfaChallenge: PendingMfa?
+    /// The website checks every request itself. This check only decides whether to
+    /// ask for a code, so one answer serves a token for a few minutes.
+    private var checkedToken: (value: String, until: Date)?
     var identityRevision: UUID { sessionGeneration }
 
     /// The username or email of the open account, read from its own token, so a
@@ -316,8 +319,12 @@ final class AuthSessionStore: ObservableObject {
         guard allowed(), let stored = storage.load() else { return nil }
         if stored.expiresAt <= Date().addingTimeInterval(60) { await refresh(stored) }
         guard allowed(), let active = storage.load(), active.expiresAt > Date() else { return nil }
-        do { try await assertSessionSecurity(active.accessToken) }
-        catch AuthenticationError.mfaRequired(let method) {
+        do {
+            if checkedToken?.value != active.accessToken || (checkedToken?.until ?? .distantPast) < Date() {
+                try await assertSessionSecurity(active.accessToken)
+                checkedToken = (active.accessToken, Date().addingTimeInterval(300))
+            }
+        } catch AuthenticationError.mfaRequired(let method) {
             if generation == sessionGeneration { beginMfa(method: method, session: active, generation: generation) }
             return nil
         } catch {
@@ -503,6 +510,8 @@ final class AuthSessionStore: ObservableObject {
         }
         if lockEnabled && !isAuthenticated && signInInterrupted { resetAccess(locked: true) }
         accessToken = session.accessToken
+        // Every caller has just checked this session.
+        checkedToken = (session.accessToken, Date().addingTimeInterval(300))
         isAuthenticated = true
     }
 }

@@ -305,6 +305,18 @@ private enum MobileReportPDF {
 }
 
 /// Opens one record type from the manifest shared with the other phone clients.
+/// What this run of the app has already loaded, so a list opens at once and then
+/// refreshes. Nothing is written to the device, and a new sign-in starts empty.
+@MainActor private enum MobileMemory {
+    static var resources: [String: MobileResource] = [:]
+    static var rows: [String: [[String: MobileValue]]] = [:]
+    static var owner: UUID?
+
+    static func use(_ identity: UUID) {
+        if owner != identity { owner = identity; rows = [:] }
+    }
+}
+
 struct MobileResourceView: View {
     let product: String
     let resourceID: String
@@ -338,6 +350,7 @@ struct MobileResourceView: View {
     @MainActor private func load() async {
         guard resource == nil, !auth.isDeviceLocked else { return }
         failed = false
+        if let known = MobileMemory.resources["\(product)/\(resourceID)"] { resource = known; return }
         let revision = auth.identityRevision
         guard let token = await auth.validAccessToken() else {
             if !Task.isCancelled { failed = true }
@@ -346,6 +359,7 @@ struct MobileResourceView: View {
         do {
             let manifest: MobileManifest = try await APIClient.authorized(accessToken: token).get("/api/mobile/\(product)/manifest")
             guard token.isCurrent, revision == auth.identityRevision, auth.isAuthenticated, !auth.isDeviceLocked else { return }
+            for item in manifest.resources { MobileMemory.resources["\(product)/\(item.id)"] = item }
             resource = manifest.resources.first { $0.id == resourceID }
             failed = resource == nil
         } catch {
@@ -455,14 +469,19 @@ private struct MobileRecordList: View {
 
     @MainActor private func load(_ after: String? = nil) async {
         let revision = auth.identityRevision
-        guard !auth.isDeviceLocked, let token = await auth.validAccessToken() else { return }
+        let memoryKey = "\(product)/\(resource.id)"
+        guard !auth.isDeviceLocked else { return }
+        MobileMemory.use(revision)
+        if after == nil, rows.isEmpty, let known = MobileMemory.rows[memoryKey] { rows = known }
         busy = true; failed = false; defer { busy = false }
+        guard let token = await auth.validAccessToken() else { return }
         do {
             var components = URLComponents(); components.path = "/api/mobile/\(product)/records/\(resource.id)"; components.queryItems = [URLQueryItem(name: "limit", value: "50")]
             if let after { components.queryItems?.append(URLQueryItem(name: "cursor", value: after)) }
             let page: MobileRecordPage = try await APIClient.authorized(accessToken: token).get(components.string!)
             guard token.isCurrent && revision == auth.identityRevision && auth.isAuthenticated && !auth.isDeviceLocked else { return }
             rows = after == nil ? page.records : rows + page.records; cursor = page.nextCursor
+            if after == nil { MobileMemory.use(revision); MobileMemory.rows[memoryKey] = page.records }
         } catch { failed = true }
     }
     @MainActor private func mutate(_ method: String, body: [String: MobileValue]) async throws {
