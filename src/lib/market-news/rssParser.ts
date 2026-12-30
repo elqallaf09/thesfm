@@ -45,7 +45,7 @@ export type RssFeedMetadata = {
   eventType?: FinancialEventType;
 };
 
-export type RssFeedRejectionReason = 'missing_title' | 'missing_or_unsafe_url' | 'missing_or_invalid_date';
+export type RssFeedRejectionReason = 'missing_title' | 'site_status_page' | 'missing_or_unsafe_url' | 'missing_or_invalid_date';
 
 export type ParsedFinancialNewsFeed = {
   items: NormalizedNewsItem[];
@@ -184,6 +184,11 @@ function unique(values: string[] | undefined) {
   return [...new Set((values ?? []).map(value => value.trim()).filter(Boolean))];
 }
 
+// A search transport can index a publisher's outage or error page as an article.
+// The words must open the title, so news about a plant or a trading system
+// going under maintenance is kept.
+const SITE_STATUS_TITLE = /^(?:(?:web)?site (?:is )?(?:currently )?under (?:maintenance|construction)|(?:404|403|50[0-4])[\s:|–-]+(?:page not found|not found|error|forbidden|service unavailable|bad gateway)|page not found|access denied|الموقع (?:قيد|تحت) الصيانة)/iu;
+
 function itemBlocks(xml: string) {
   const blocks: Array<{ index: number; block: string }> = [];
   for (const pattern of [/<item\b[\s\S]*?<\/item>/gi, /<entry\b[\s\S]*?<\/entry>/gi]) {
@@ -197,6 +202,7 @@ function itemBlocks(xml: string) {
 function emptyRejections(): Record<RssFeedRejectionReason, number> {
   return {
     missing_title: 0,
+    site_status_page: 0,
     missing_or_unsafe_url: 0,
     missing_or_invalid_date: 0,
   };
@@ -215,6 +221,10 @@ export function parseFinancialNewsFeed(
     const title = tagText(block, ['title'], 320);
     if (!title) {
       rejections.missing_title += 1;
+      continue;
+    }
+    if (SITE_STATUS_TITLE.test(title)) {
+      rejections.site_status_page += 1;
       continue;
     }
 
