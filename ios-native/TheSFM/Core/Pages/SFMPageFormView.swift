@@ -24,6 +24,28 @@ struct SFMPageFormView: View {
     }
 
     var body: some View {
+        if form.search == true, let field = form.fields.first { searchBox(field) } else { panel }
+    }
+
+    private func searchBox(_ field: SFMPageField) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass").foregroundStyle(SFMPalette.muted).accessibilityHidden(true)
+            TextField(field.placeholder ?? field.label, text: binding(field.key))
+                .submitLabel(.search).autocorrectionDisabled().textInputAutocapitalization(.never)
+                .focused($focused, equals: field.key)
+                .onSubmit(submit)
+                .accessibilityLabel(field.label)
+            if !(values[field.key] ?? "").isEmpty {
+                Button(sfmText("مسح", "Clear", "Effacer"), systemImage: "xmark.circle.fill") { values[field.key] = ""; submit() }
+                    .labelStyle(.iconOnly).foregroundStyle(SFMPalette.muted).frame(minWidth: 44, minHeight: 44)
+            }
+        }
+        .padding(.leading, 16).padding(.trailing, 6)
+        .frame(minHeight: 54)
+        .background(SFMPalette.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private var panel: some View {
         SFMPanel {
             VStack(alignment: .leading, spacing: 14) {
                 if let title = form.title { SFMHeading(text: title) }

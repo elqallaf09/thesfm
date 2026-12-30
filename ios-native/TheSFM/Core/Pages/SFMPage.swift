@@ -40,6 +40,8 @@ struct SFMPageFigure: Decodable {
     let tone: SFMPageTone?
 }
 
+struct SFMPageBadge: Decodable { let label: String; let tone: SFMPageTone? }
+
 struct SFMPageRow: Decodable {
     let id: String
     let title: String
@@ -52,6 +54,8 @@ struct SFMPageRow: Decodable {
     let logo: String?
     let symbol: String?
     let icon: String?
+    let badge: SFMPageBadge?
+    let share: Double?
     let actions: [SFMPageAction]?
 
     var website: URL? {
@@ -67,6 +71,8 @@ struct SFMPageBar: Decodable {
     let tone: SFMPageTone?
 }
 
+struct SFMPageMore: Decodable { let label: String; let link: SFMPageLink }
+
 struct SFMPageSignal: Decodable {
     let id: String
     let symbol: String
@@ -81,6 +87,9 @@ struct SFMPageSignal: Decodable {
     let position: Double
     let reasons: [String]
     let action: SFMPageAction?
+    let name: String?
+    let logo: String?
+    let more: SFMPageMore?
 }
 
 struct SFMPageOption: Decodable {
@@ -100,6 +109,7 @@ struct SFMPageField: Decodable {
 }
 
 struct SFMPageForm: Decodable {
+    var search: Bool?
     let title: String?
     let note: String?
     let method: String
@@ -129,8 +139,11 @@ struct SFMPageChart: Decodable { let title: String?; let points: [SFMPagePoint];
 struct SFMPageFigures: Decodable { let title: String?; let note: String?; let items: [SFMPageFigure] }
 struct SFMPageRows: Decodable { let title: String?; let note: String?; let empty: String?; let total: String?; let items: [SFMPageRow] }
 struct SFMPageSegment: Decodable { let label: String; let value: String; let share: Double }
-struct SFMPageHero: Decodable { let label: String; let value: String; let change: String?; let changeTone: SFMPageTone?; let changeLabel: String?; let detail: String?; let segments: [SFMPageSegment]? }
-struct SFMPageChips: Decodable { let param: String; let value: String; let options: [SFMPageOption] }
+struct SFMPageStat: Decodable { let label: String; let value: String }
+struct SFMPageTile: Decodable { let label: String; let icon: String; let link: SFMPageLink }
+struct SFMPageTiles: Decodable { let title: String?; let items: [SFMPageTile] }
+struct SFMPageHero: Decodable { let label: String; let value: String; let change: String?; let changeTone: SFMPageTone?; let changeLabel: String?; let detail: String?; let segments: [SFMPageSegment]?; let share: Double?; let stats: [SFMPageStat]? }
+struct SFMPageChips: Decodable { let menu: String?; let param: String; let value: String; let options: [SFMPageOption] }
 struct SFMPageButton: Decodable { let label: String; let primary: Bool?; let link: SFMPageLink?; let action: SFMPageAction? }
 struct SFMPageButtons: Decodable { let items: [SFMPageButton] }
 struct SFMPageBars: Decodable { let title: String?; let items: [SFMPageBar] }
@@ -140,6 +153,7 @@ enum SFMPageBlock: Decodable {
     case hero(SFMPageHero)
     case chips(SFMPageChips)
     case buttons(SFMPageButtons)
+    case tiles(SFMPageTiles)
     case text(SFMPageText)
     case headline(SFMPageHeadline)
     case asset(SFMPageAsset)
@@ -158,6 +172,7 @@ enum SFMPageBlock: Decodable {
         switch try decoder.container(keyedBy: CodingKeys.self).decode(String.self, forKey: .kind) {
         case "hero": self = .hero(try SFMPageHero(from: decoder))
         case "chips": self = .chips(try SFMPageChips(from: decoder))
+        case "tiles": self = .tiles(try SFMPageTiles(from: decoder))
         case "buttons": self = .buttons(try SFMPageButtons(from: decoder))
         case "text": self = .text(try SFMPageText(from: decoder))
         case "headline": self = .headline(try SFMPageHeadline(from: decoder))

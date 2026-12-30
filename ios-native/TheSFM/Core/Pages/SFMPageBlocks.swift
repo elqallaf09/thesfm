@@ -14,6 +14,7 @@ struct SFMPageBlockView: View {
         case .hero(let item): hero(item)
         case .chips(let item): chips(item)
         case .buttons(let item): buttons(item)
+        case .tiles(let item): tiles(item)
         case .text(let item): text(item)
         case .headline(let item): headline(item)
         case .asset(let item): asset(item)
@@ -38,7 +39,20 @@ struct SFMPageBlockView: View {
                         if let label = item.changeLabel { Text(label).font(.footnote).foregroundStyle(SFMPalette.heroText) }
                     }
                 }
+                if let share = item.share { ProgressView(value: min(1, max(0, share))).tint(Self.shades[0]).padding(.top, 4) }
                 if let detail = item.detail { Text(detail).font(.footnote).foregroundStyle(SFMPalette.heroText) }
+                if let stats = item.stats, !stats.isEmpty {
+                    HStack(alignment: .top) {
+                        ForEach(Array(stats.enumerated()), id: \.offset) { _, stat in
+                            VStack(spacing: 2) {
+                                Text(stat.value).font(.title3.weight(.bold))
+                                Text(stat.label).font(.footnote).foregroundStyle(SFMPalette.heroText)
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                    }
+                    .padding(.top, 8)
+                }
                 if let segments = item.segments, segments.count > 1 { share(segments).padding(.top, 8) }
             }
         }
@@ -71,12 +85,38 @@ struct SFMPageBlockView: View {
         }
     }
 
-    private func chips(_ item: SFMPageChips) -> some View {
-        SFMChips(options: item.options.map { ($0.value, $0.label) }, selection: Binding(get: { item.value }, set: { if $0 != item.value { filter([item.param: $0]) } }))
+    @ViewBuilder private func chips(_ item: SFMPageChips) -> some View {
+        let choice = Binding(get: { item.value }, set: { if $0 != item.value { filter([item.param: $0]) } })
+        if let menu = item.menu {
+            Menu {
+                Picker(menu, selection: choice) { ForEach(item.options, id: \.value) { Text($0.label).tag($0.value) } }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(menu + sfmText(": ", ": ", " : ") + (item.options.first { $0.value == item.value }?.label ?? "")).font(.subheadline.weight(.semibold))
+                    Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).accessibilityHidden(true)
+                }
+                .foregroundStyle(SFMPalette.accent)
+                .frame(minHeight: 44)
+            }
+        } else {
+            SFMChips(options: item.options.map { ($0.value, $0.label) }, selection: choice)
+        }
+    }
+
+    private func tiles(_ item: SFMPageTiles) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let title = item.title { SFMHeading(text: title) }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                ForEach(Array(item.items.enumerated()), id: \.offset) { _, tile in
+                    NavigationLink(value: SFMDestination.page(tile.link.page, tile.link.params ?? [:])) { SFMTile(title: tile.label, icon: SFMPageRow.symbolName(tile.icon)) }.buttonStyle(.plain)
+                }
+            }
+        }
     }
 
     private func buttons(_ item: SFMPageButtons) -> some View {
-        VStack(spacing: 10) {
+        let row = item.items.count == 2 ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 10))
+        return row {
             ForEach(Array(item.items.enumerated()), id: \.offset) { _, button in
                 if let link = button.link {
                     NavigationLink(value: SFMDestination.page(link.page, link.params ?? [:])) { face(button) }.buttonStyle(.plain)
@@ -293,16 +333,7 @@ private struct SFMPageRowView: View {
         }
     }
 
-    private var kindIcon: String? {
-        switch row.icon {
-        case "property": return "house"
-        case "crypto": return "bitcoinsign.circle"
-        case "metal": return "diamond"
-        case "stock": return "chart.bar"
-        case .some: return "square.stack"
-        case nil: return nil
-        }
-    }
+    private var kindIcon: String? { row.icon.map(SFMPageRow.symbolName) }
 
     private func label(icon: String?) -> some View {
         HStack(spacing: 12) {
@@ -310,13 +341,23 @@ private struct SFMPageRowView: View {
             else if let kindIcon { SFMIconTile(icon: kindIcon) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.title).font(.body.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
-                if let detail = row.detail { Text(detail).font(.footnote).foregroundStyle(SFMPalette.muted).multilineTextAlignment(.leading) }
+                if row.detail != nil || row.badge != nil {
+                    HStack(spacing: 8) {
+                        if let detail = row.detail { Text(detail).font(.footnote).foregroundStyle(SFMPalette.muted).multilineTextAlignment(.leading) }
+                        if let badge = row.badge { SFMBadge(text: badge.label, tone: badge.tone) }
+                    }
+                }
             }
             Spacer(minLength: 8)
             if row.value != nil || row.valueDetail != nil {
                 VStack(alignment: .trailing, spacing: 2) {
                     if let value = row.value { Text(value).font(.body.weight(.semibold).monospacedDigit()).foregroundStyle(row.valueDetail == nil ? row.tone?.color ?? SFMPalette.text : SFMPalette.text).lineLimit(1).minimumScaleFactor(0.7) }
-                    if let detail = row.valueDetail { Text(detail).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(row.tone?.color ?? SFMPalette.muted) }
+                    if let detail = row.valueDetail {
+                        HStack(spacing: 6) {
+                            Text(detail).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(row.tone?.color ?? SFMPalette.muted)
+                            if let share = row.share { ProgressView(value: min(1, max(0, share))).frame(width: 36).accessibilityHidden(true) }
+                        }
+                    }
                 }
                 .multilineTextAlignment(.trailing)
             }
@@ -329,57 +370,106 @@ private struct SFMPageRowView: View {
     }
 }
 
+/// Buy, sell or wait, in a word.
+struct SFMBadge: View {
+    let text: String
+    let tone: SFMPageTone?
+
+    var body: some View {
+        Text(text).font(.footnote.weight(.bold)).foregroundStyle(tone?.color ?? SFMPalette.muted).lineLimit(1)
+            .padding(.horizontal, 10).padding(.vertical, 3)
+            .background((tone?.color ?? SFMPalette.muted).opacity(0.13), in: Capsule())
+    }
+}
+
 private struct SFMPageSignalView: View {
     let signal: SFMPageSignal
     let isBusy: Bool
     let perform: (SFMPageAction) -> Void
 
-    private var tone: Color { signal.side == "buy" ? SFMPalette.rise : SFMPalette.fall }
+    private var tone: SFMPageTone { signal.side == "buy" ? .rise : .fall }
+    /// How far the price has come from the stop towards the target.
+    private var progress: Double { min(1, max(0, signal.side == "buy" ? signal.position : 1 - signal.position)) }
 
     var body: some View {
         SFMPanel {
             VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 10) {
-                    Text(verbatim: signal.symbol).font(.title3.weight(.bold))
-                    Text(signal.sideLabel).font(.footnote.weight(.semibold)).foregroundStyle(tone)
-                        .padding(.horizontal, 10).padding(.vertical, 4).background(SFMPalette.raised, in: Capsule())
+                HStack(spacing: 12) {
+                    SFMAssetLogo(symbol: signal.symbol, name: signal.symbol, path: signal.logo, size: 44)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(signal.name ?? signal.symbol).font(.headline).lineLimit(2)
+                        Text(verbatim: signal.name == nil ? signal.confidence : signal.symbol).font(.footnote).foregroundStyle(SFMPalette.muted)
+                    }
                     Spacer(minLength: 8)
-                    Text(signal.confidence).font(.footnote).foregroundStyle(SFMPalette.muted)
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text(signal.price).font(.title3.weight(.bold).monospacedDigit())
+                        SFMBadge(text: signal.sideLabel, tone: tone)
+                    }
                 }
-                Text(signal.price).font(.title2.weight(.bold))
-                // A price axis runs low to high, left to right, in every language.
+                .accessibilityElement(children: .combine)
                 GeometryReader { area in
+                    let reach = (area.size.width - 18) * progress
                     ZStack(alignment: .leading) {
-                        Capsule().fill(SFMPalette.raised).frame(height: 8)
-                        Circle().fill(.tint).frame(width: 16, height: 16).offset(x: (area.size.width - 16) * min(1, max(0, signal.position)))
+                        Capsule().fill(SFMPalette.raised).frame(height: 10)
+                        Capsule().fill(.tint).frame(width: reach + 9, height: 10)
+                        Circle().fill(.tint).overlay(Circle().stroke(SFMPalette.surface, lineWidth: 3)).frame(width: 18, height: 18).offset(x: reach)
                     }
                     .frame(maxHeight: .infinity)
                 }
                 .frame(height: 18)
-                .environment(\.layoutDirection, .leftToRight)
                 .accessibilityHidden(true)
                 HStack(alignment: .top, spacing: 12) {
-                    level(sfmText("الهدف", "Target", "Objectif"), signal.target, signal.targetChange)
-                    level(sfmText("وقف الخسارة", "Stop", "Stop"), signal.stop, signal.stopChange)
+                    level(sfmText("وقف الخسارة", "Stop", "Stop"), signal.stop, signal.stopChange, .fall, .leading)
+                    level(sfmText("الهدف", "Target", "Objectif"), signal.target, signal.targetChange, .rise, .trailing)
                 }
                 ForEach(Array(signal.reasons.enumerated()), id: \.offset) { _, reason in
-                    Label(reason, systemImage: "checkmark").font(.footnote).foregroundStyle(SFMPalette.muted)
+                    Text(reason).font(.footnote).foregroundStyle(SFMPalette.muted)
                 }
-                if let action = signal.action {
-                    Button(action.label) { perform(action) }.font(.subheadline.weight(.semibold)).frame(minHeight: 44).disabled(isBusy)
+                if signal.action != nil || signal.more != nil {
+                    HStack(spacing: 10) {
+                        if let action = signal.action {
+                            Button { perform(action) } label: { face(action.label, SFMPalette.onAccent, SFMPalette.accent) }.buttonStyle(.plain).disabled(isBusy)
+                        }
+                        if let more = signal.more {
+                            NavigationLink(value: SFMDestination.page(more.link.page, more.link.params ?? [:])) { face(more.label, SFMPalette.accent, SFMPalette.soft) }.buttonStyle(.plain)
+                        }
+                    }
                 }
             }
         }
     }
 
-    private func level(_ title: String, _ value: String, _ change: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+    private func face(_ text: String, _ colour: Color, _ ground: Color) -> some View {
+        Text(text).font(.subheadline.weight(.bold)).foregroundStyle(colour)
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .background(ground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(Rectangle())
+    }
+
+    private func level(_ title: String, _ value: String, _ change: String, _ tone: SFMPageTone, _ side: HorizontalAlignment) -> some View {
+        VStack(alignment: side, spacing: 2) {
             Text(title).font(.footnote).foregroundStyle(SFMPalette.muted)
             Text(value).font(.headline.monospacedDigit())
-            Text(change).font(.footnote.monospacedDigit()).foregroundStyle(SFMPalette.muted)
+            Text(change).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(tone.color)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: side == .leading ? .leading : .trailing)
         .accessibilityElement(children: .combine)
+    }
+}
+
+extension SFMPageRow {
+    /// The picture for an icon name sent by the website.
+    static func symbolName(_ icon: String) -> String {
+        switch icon {
+        case "property": return "house"
+        case "crypto": return "bitcoinsign.circle"
+        case "metal": return "diamond"
+        case "stock", "bars": return "chart.bar"
+        case "target": return "scope"
+        case "radar": return "dot.radiowaves.left.and.right"
+        case "trend": return "chart.line.uptrend.xyaxis"
+        default: return "square.stack"
+        }
     }
 }
 

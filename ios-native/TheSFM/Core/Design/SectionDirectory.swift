@@ -118,7 +118,7 @@ enum SectionDirectory {
             SFMSectionItem(page: "recommendations", "scope", "التوصيات", "Recommendations", "Recommandations"),
             SFMSectionItem(page: "performance", "chart.xyaxis.line", "أداء الصفقات", "Trade performance", "Performance des transactions"),
             SFMSectionItem(page: "command", "gauge", "القيادة", "Command", "Commande"),
-            SFMSectionItem(page: "scanner", "dot.radiowaves.left.and.right", "ماسح الذكاء", "AI scanner", "Scanner IA"),
+            SFMSectionItem(page: "scanner", "dot.radiowaves.left.and.right", "السونار", "Sonar", "Sonar"),
         ]),
         SFMSectionGroup(id: "news", ar: "أخبار الأسواق", en: "Market news", fr: "Actualités des marchés", items: [
             SFMSectionItem("news-regions", "map", "الأسواق والمناطق", "Markets and regions", "Marchés et régions", .news("regions")),
