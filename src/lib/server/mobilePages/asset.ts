@@ -89,6 +89,10 @@ export async function assetPage(context: PageContext): Promise<MobileScreen> {
     title: symbol.replace(/\.KW$/, ''),
     blocks: [
       { kind: 'asset', symbol, name, logo: `/api/mobile/logo/${encodeURIComponent(symbol)}`, price: price(last.close), change: change(move, lang, 2), tone: toneOf(move), detail: say(lang, `إغلاق ${day(last.time, lang)}`, `Close of ${day(last.time, lang)}`, `Clôture du ${day(last.time, lang)}`) },
+      { kind: 'buttons', items: [
+        { label: say(lang, 'حلّل', 'Analyze', 'Analyser'), primary: true, link: { page: 'analysis', params: { symbol, name } } },
+        ...(/^\^|=[XF]$/.test(symbol) ? [] : [{ label: say(lang, 'أضفه لمحفظتي', 'Add to my portfolio', 'Ajouter au portefeuille'), link: { page: 'holding-edit', params: { symbol, name, type: /-[A-Z]{3}$/.test(symbol) ? 'crypto' : 'stock' } } }]),
+      ] },
       ...shariah,
       { kind: 'chart', points: candles.map(candle => ({ date: candle.time.slice(0, 10), label: day(candle.time, lang), value: candle.close, text: price(candle.close) })), ranges: [[30, 'شهر', '1M', '1M'], [91, '3 أشهر', '3M', '3M'], [182, '6 أشهر', '6M', '6M'], [366, 'سنة', '1Y', '1A']].map(([days, ar, en, fr]) => ({ days: Number(days), label: say(lang, String(ar), String(en), String(fr)) })) },
       { kind: 'figures', title: say(lang, 'أداء السعر', 'Price performance', 'Performance du cours'), items: returnFigures(candles, lang) },

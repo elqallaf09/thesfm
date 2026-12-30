@@ -35,6 +35,9 @@ vi.mock('@/lib/server/adminAccess', () => ({ createServerSupabaseAdmin: createCl
 
 const history = vi.hoisted(() => ({ body: {} as unknown, status: 200, analyses: [] as Array<{ status: number; body: unknown }>, asked: [] as unknown[] }));
 vi.mock('@/app/api/market/history/route', () => ({ GET: async () => Response.json(history.body, { status: history.status }) }));
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/market/fetchYahooQuote', () => ({ fetchYahooNormalizedQuote: async () => ({ available: true, symbolUsed: 'KFH.KW', price: 772, change: 1, changePercent: 0.5, currency: 'KWF', marketTime: '2026-12-30T10:00:00Z' }) }));
+vi.mock('@/lib/market/fxRates', () => ({ getFxRate: async () => ({ available: true, rate: 1 }) }));
 vi.mock('@/lib/market/fetchAssetProfile', () => ({ fetchAssetProfile: async () => ({ profile: null }) }));
 vi.mock('@/app/api/intelligence/analyze/route', () => ({ POST: async (request: Request) => { history.asked.push(await request.json()); const next = history.analyses.shift()!; return Response.json(next.body, { status: next.status }); } }));
 vi.mock('@/app/api/intelligence/chat/route', () => ({ POST: async () => Response.json({ ok: true, text: 'answer' }) }));
@@ -72,6 +75,7 @@ beforeEach(() => {
     clients: [{ id, user_id: user, full_name: 'Noor', phone: '+96550000000', ...time }],
     subscriptions: [{ id, user_id: user, client_id: id, amount: 30, currency: 'KWD', subscription_type: 'monthly', next_payment_date: '2026-12-01', automatic_renewal: true, status: 'active', ...time }],
     payments: [{ id, user_id: user, client_id: id, subscription_id: id, amount_due: 30, amount_paid: 0, currency: 'KWD', due_date: '2026-12-01', status: 'pending', ...time }],
+    investment_items: [{ id, user_id: user, name: 'KFH', type: 'stocks', asset_type: 'stock', symbol: 'KFH', provider_symbol: 'KFH.KW', currency: 'KWD', user_currency: 'KWD', price_currency: 'KWD', quantity: 263, purchase_price: 0.766, purchase_total: 201.486, current_value: 202.51, purchase_date: '2026-06-09', ...time }],
     projects: [{ id, user_id: user, name: 'Cafe', ...time }],
     sfmer_posts: [{ id, author_id: 'c52a014b-e3fc-4e4c-9279-418377c22600', display_name: 'Sara', body: 'A question about saving', created_at: '2026-12-30T10:00:00Z' }],
   };
@@ -192,6 +196,22 @@ describe('stock page', () => {
     history.body = { points: [] };
     expect((await call('asset', { query: '?symbol=NONE' })).status).toBe(400);
     expect((await call('asset', { query: '?symbol=../x' })).status).toBe(400);
+  });
+  it('saves a holding for the signed-in account, reading fils as dinars', async () => {
+    const values = { name: 'KFH', symbol: 'KFH.KW', quantity: '١٠٠', price: '772', currency: 'FILS', platform: '', date: '2026-12-01', notes: '' };
+    const added = await call('holding-edit', { body: { action: 'save', values } });
+    expect(added.json.screen.message).toBeTruthy();
+    expect(writes()[0]).toMatchObject({ table: 'investment_items', op: 'insert', values: { user_id: user, provider_symbol: 'KFH.KW', symbol: 'KFH', currency: 'KWD', quantity: 100, purchase_price: 0.772 } });
+    expect((writes()[0].values as { purchase_total: number }).purchase_total).toBeCloseTo(77.2);
+    for (const wrong of [{ quantity: '0' }, { price: 'x' }, { currency: 'XXX' }, { symbol: 'a b' }, { date: '2999-01-01' }, { name: ' ' }]) expect((await call('holding-edit', { body: { action: 'save', values: { ...values, ...wrong } } })).status).toBe(400);
+    expect(writes()).toHaveLength(1);
+  });
+  it('edits and deletes only the owner’s holding', async () => {
+    const edited = await call('holding-edit', { query: `?id=${id}`, body: { action: 'save', values: { name: 'KFH', quantity: '5', price: '0.8', currency: 'KWD' } } });
+    expect(edited.json.message).toBeUndefined();
+    await call('holding', { query: `?id=${id}`, body: { action: 'delete', id } });
+    expect(writes().map(item => item.op)).toEqual(['update', 'delete']);
+    for (const write of writes()) expect(write.filters).toEqual(expect.arrayContaining([['user_id', user], ['id', id]]));
   });
   it('turns directory codes into the ones prices are quoted under', () => {
     expect(priceSymbol('BTC/USD', undefined, 'crypto')).toBe('BTC-USD');

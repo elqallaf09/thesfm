@@ -12,6 +12,7 @@ import { charityPage, charityProjectPage, charityProjectsPage, khumsPage, khumsY
 import { ebooksPage, theoriesPage, theoryPage } from './library';
 import { goldPage, oilPage, realEstatePage, simulatorPage } from './markets';
 import { advisorPage, advisorsPage, monthClosePage } from './planning';
+import { holdingEditPage, holdingPage, portfolioPage } from './portfolio';
 import { commandPage, performancePage, recommendationsPage, scannerPage, scanResultPage } from './trader';
 
 export const MOBILE_PAGES: Record<string, PageBuilder> = {
@@ -20,6 +21,7 @@ export const MOBILE_PAGES: Record<string, PageBuilder> = {
   command: commandPage, recommendations: recommendationsPage, scanner: scannerPage, 'scan-result': scanResultPage, performance: performancePage,
   gold: goldPage, oil: oilPage, 'real-estate': realEstatePage, simulator: simulatorPage, sfmer: sfmerPage,
   markets: marketsPage, calendar: calendarPage, integrations: integrationsPage,
+  portfolio: context => portfolioPage(context), holding: holdingPage, 'holding-edit': holdingEditPage,
   asset: assetPage, analyst: analystPage, analysis: analysisPage, shariah: shariahPage,
   offers: offersPage, offer: offerPage, clients: clientsPage, client: clientPage, companies: companiesPage,
 };

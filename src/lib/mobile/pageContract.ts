@@ -20,6 +20,8 @@ export type PageAction = {
   prompt?: string;
 };
 
+export type PageIcon = 'stock' | 'property' | 'crypto' | 'metal' | 'other';
+
 export type PageFigure = { label: string; value: string; detail?: string; tone?: PageTone };
 export type PageRow = {
   id: string;
@@ -31,6 +33,10 @@ export type PageRow = {
   link?: PageLink;
   /** https only. */
   url?: string;
+  /** Path of a logo PNG on this site. The app falls back to `symbol` letters when it answers 404. */
+  logo?: string;
+  symbol?: string;
+  icon?: PageIcon;
   actions?: PageAction[];
 };
 export type PageBar = { label: string; value: string; share: number; tone?: PageTone };
@@ -61,6 +67,11 @@ export type PageField = {
 };
 
 export type PageBlock =
+  /** The one figure a page is about, on the brand colour. */
+  | { kind: 'hero'; label: string; value: string; change?: string; changeTone?: PageTone; changeLabel?: string; detail?: string; segments?: Array<{ label: string; value: string; share: number }> }
+  /** One-tap filters. The choice becomes the page parameter `param`. */
+  | { kind: 'chips'; param: string; value: string; options: Array<{ value: string; label: string; icon?: PageIcon }> }
+  | { kind: 'buttons'; items: Array<{ label: string; primary?: boolean; link?: PageLink; action?: PageAction }> }
   | { kind: 'text'; title?: string; body: string; muted?: boolean }
   /** `logo` is a path on this site that answers with a PNG, or 404 when no verified logo exists. */
   | { kind: 'asset'; symbol: string; name: string; logo: string; price: string; change?: string; detail?: string; tone?: PageTone }
@@ -68,11 +79,12 @@ export type PageBlock =
   | { kind: 'chart'; title?: string; points: Array<{ date: string; label: string; value: number; text: string }>; ranges: Array<{ days: number; label: string }> }
   | { kind: 'headline'; label: string; value: string; detail?: string; tone?: PageTone; share?: number }
   | { kind: 'figures'; title?: string; note?: string; items: PageFigure[] }
-  | { kind: 'rows'; title?: string; note?: string; empty?: string; items: PageRow[] }
+  | { kind: 'rows'; title?: string; note?: string; empty?: string; total?: string; items: PageRow[] }
   | { kind: 'bars'; title?: string; items: PageBar[] }
   | { kind: 'signals'; title?: string; empty?: string; items: PageSignal[] }
   /** A GET form reloads the page with its values; a POST form performs `action`. */
   | { kind: 'form'; title?: string; note?: string; method: 'GET' | 'POST'; action?: string; id?: string; submit: string; confirm?: string; fields: PageField[] };
 
-export type MobileScreen = { title: string; message?: string; blocks: PageBlock[] };
+/** `add` puts a plus button beside the title. `done` closes the page the action was sent from. */
+export type MobileScreen = { title: string; message?: string; done?: boolean; add?: { label: string; link: PageLink }; blocks: PageBlock[] };
 export type MobileScreenResponse = { ok: true; version: number; screen: MobileScreen };
