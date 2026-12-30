@@ -431,7 +431,8 @@ export function AppHeader() {
     [effectivePathname],
   );
 
-  const crumb = activeItem && effectivePathname !== '/dashboard' ? t(activeItem.labelKey) : t('ai_manager');
+  // Routes outside the workspaces use one untranslated line, so the server and hydrated text agree.
+  const crumb = effectivePathname === '/dashboard' ? t('ai_manager') : activeItem ? t(activeItem.labelKey) : 'the-sfm.com';
 
   return (
     <>
