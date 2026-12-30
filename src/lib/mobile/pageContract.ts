@@ -20,7 +20,7 @@ export type PageAction = {
   prompt?: string;
 };
 
-export type PageIcon = 'stock' | 'property' | 'crypto' | 'metal' | 'other';
+export type PageIcon = 'stock' | 'property' | 'crypto' | 'metal' | 'other' | 'target' | 'radar' | 'trend' | 'bars';
 
 export type PageFigure = { label: string; value: string; detail?: string; tone?: PageTone };
 export type PageRow = {
@@ -37,6 +37,10 @@ export type PageRow = {
   logo?: string;
   symbol?: string;
   icon?: PageIcon;
+  /** A short coloured word beside the detail, such as buy or sell. */
+  badge?: { label: string; tone?: PageTone };
+  /** A small bar beside `valueDetail`, 0 to 1. */
+  share?: number;
   actions?: PageAction[];
 };
 export type PageBar = { label: string; value: string; share: number; tone?: PageTone };
@@ -55,6 +59,10 @@ export type PageSignal = {
   position: number;
   reasons: string[];
   action?: PageAction;
+  name?: string;
+  logo?: string;
+  /** The second button of the card. */
+  more?: { label: string; link: PageLink };
 };
 export type PageField = {
   key: string;
@@ -68,10 +76,12 @@ export type PageField = {
 
 export type PageBlock =
   /** The one figure a page is about, on the brand colour. */
-  | { kind: 'hero'; label: string; value: string; change?: string; changeTone?: PageTone; changeLabel?: string; detail?: string; segments?: Array<{ label: string; value: string; share: number }> }
-  /** One-tap filters. The choice becomes the page parameter `param`. */
-  | { kind: 'chips'; param: string; value: string; options: Array<{ value: string; label: string; icon?: PageIcon }> }
+  | { kind: 'hero'; label: string; value: string; change?: string; changeTone?: PageTone; changeLabel?: string; detail?: string; segments?: Array<{ label: string; value: string; share: number }>; share?: number; stats?: Array<{ label: string; value: string }> }
+  /** One-tap filters. The choice becomes the page parameter `param`. With `menu`, one small menu under that name. */
+  | { kind: 'chips'; menu?: string; param: string; value: string; options: Array<{ value: string; label: string; icon?: PageIcon }> }
   | { kind: 'buttons'; items: Array<{ label: string; primary?: boolean; link?: PageLink; action?: PageAction }> }
+  /** Square shortcuts to other pages. */
+  | { kind: 'tiles'; title?: string; items: Array<{ label: string; icon: PageIcon; link: PageLink }> }
   | { kind: 'text'; title?: string; body: string; muted?: boolean }
   /** `logo` is a path on this site that answers with a PNG, or 404 when no verified logo exists. */
   | { kind: 'asset'; symbol: string; name: string; logo: string; price: string; change?: string; detail?: string; tone?: PageTone }
@@ -82,8 +92,8 @@ export type PageBlock =
   | { kind: 'rows'; title?: string; note?: string; empty?: string; total?: string; items: PageRow[] }
   | { kind: 'bars'; title?: string; items: PageBar[] }
   | { kind: 'signals'; title?: string; empty?: string; items: PageSignal[] }
-  /** A GET form reloads the page with its values; a POST form performs `action`. */
-  | { kind: 'form'; title?: string; note?: string; method: 'GET' | 'POST'; action?: string; id?: string; submit: string; confirm?: string; fields: PageField[] };
+  /** A GET form reloads the page with its values; a POST form performs `action`. `search` draws its one field as a search box. */
+  | { kind: 'form'; search?: boolean; title?: string; note?: string; method: 'GET' | 'POST'; action?: string; id?: string; submit: string; confirm?: string; fields: PageField[] };
 
 /** `add` puts a plus button beside the title. `done` closes the page the action was sent from. */
 export type MobileScreen = { title: string; message?: string; done?: boolean; add?: { label: string; link: PageLink }; blocks: PageBlock[] };

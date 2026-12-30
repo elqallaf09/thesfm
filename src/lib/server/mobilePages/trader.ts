@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { NextRequest } from 'next/server';
 import { POST as saveTrade } from '@/app/api/followed-trades/route';
-import type { MobileScreen, PageBlock, PageSignal } from '@/lib/mobile/pageContract';
+import type { MobileScreen, PageBlock, PageIcon, PageSignal } from '@/lib/mobile/pageContract';
 import { createServerSupabaseAdmin } from '@/lib/server/adminAccess';
 import { getTraderAccess } from '@/lib/server/traderAccess';
 import { loadOwnTrades, type TradePerformanceRecord, type TradePerformanceSummary, type TradeStatus } from '@/lib/trader/tradePerformance';
@@ -86,9 +86,21 @@ async function companyNames(symbols: string[]): Promise<Map<string, string>> {
 const logoOf = (symbol: string) => `/api/mobile/logo/${encodeURIComponent(symbol)}`;
 /** A price older than this says nothing about today's market. */
 const STALE_MS = 5 * 86_400_000;
+const sideTone = (side: string) => side === 'buy' ? 'rise' as const : side === 'sell' ? 'fall' as const : undefined;
+/** The engine's technical score runs from 0 to 10. */
+const share = (row: ScanRow) => { const score = number(row.total_score); return score === null ? undefined : Math.min(1, Math.max(0, score / 10)); };
+/** Symbols that start with the words typed, then companies whose name contains them. */
+async function findSymbols(search: string): Promise<string[]> {
+  const wanted = search.toUpperCase(), assets = await getUsStockUniverse();
+  const starts = assets.filter(asset => asset.symbol.startsWith(wanted)), named = wanted.length < 2 ? [] : assets.filter(asset => !asset.symbol.startsWith(wanted) && asset.name.toUpperCase().includes(wanted));
+  return [...starts, ...named].slice(0, 80).map(asset => asset.symbol);
+}
+const REASON_ICONS: Array<[RegExp, PageIcon]> = [[/average|Trend/i, 'trend'], [/hit rate|Precision/i, 'target'], [/RSI|Volume|traded|price move/i, 'bars']];
+const reasonIcon = (reason: string): PageIcon => REASON_ICONS.find(([pattern]) => pattern.test(reason))?.[1] ?? 'other';
+const sonar = (lang: PageLang) => say(lang, 'السونار', 'Sonar', 'Sonar');
 const market = (lang: PageLang) => say(lang, 'السوق الأمريكي', 'US market', 'Marché américain');
 
-export function signalCard(row: ScanRow, lang: PageLang): PageSignal | null {
+export function signalCard(row: ScanRow, lang: PageLang, name?: string): PageSignal | null {
   const now = number(row.current_price), target = number(row.target_price), stop = number(row.stop_loss);
   if (row.signal === 'hold' || !now || !target || !stop || target === stop) return null;
   const low = Math.min(target, stop), high = Math.max(target, stop);
@@ -100,7 +112,9 @@ export function signalCard(row: ScanRow, lang: PageLang): PageSignal | null {
     stop: price(stop, lang), stopChange: distance(now, stop, lang),
     position: Math.min(1, Math.max(0, (now - low) / (high - low))),
     reasons: (row.reasons ?? []).slice(0, 2).map(reason => reasonText(reason, lang)),
-    action: { action: 'follow', id: row.id, label: say(lang, 'أضفها لأداء الصفقات', 'Follow this trade', 'Suivre cette transaction') },
+    action: { action: 'follow', id: row.id, label: say(lang, 'تابع الصفقة', 'Follow trade', 'Suivre') },
+    ...(name ? { name } : {}), logo: logoOf(row.symbol),
+    more: { label: say(lang, 'حلّل', 'Analyse', 'Analyser'), link: { page: 'analysis', params: { symbol: row.symbol, type: 'STOCK', name: name ?? row.symbol } } },
   };
 }
 
@@ -144,12 +158,13 @@ export async function recommendationsPage(context: PageContext): Promise<MobileS
     if (error) throw unavailable(lang);
     rows = data as unknown as ScanRow[];
   }
+  const names = await companyNames(rows.map(row => row.symbol));
   return {
     title: say(lang, 'التوصيات', 'Recommendations', 'Recommandations'), message,
     blocks: [
       { kind: 'chips', param: 'side', value: side, options: [{ value: 'all', label: say(lang, 'الكل', 'All', 'Toutes') }, { value: 'buy', label: sideLabel('buy', lang) }, { value: 'sell', label: sideLabel('sell', lang) }] },
       { kind: 'text', muted: true, body: `${market(lang)} · ${runNote(run, lang)}` },
-      { kind: 'signals', items: rows.map(row => signalCard(row, lang)).filter((card): card is PageSignal => Boolean(card)), empty: say(lang, 'ما فيه توصية تستاهل الآن. ما ننشر إلا إذا كان الهدف واضح والسيولة كافية.', 'Nothing worth publishing now. A signal needs a real target and enough trading.', 'Rien à publier pour l’instant. Un signal exige un objectif réel et assez d’échanges.') },
+      { kind: 'signals', items: rows.map(row => signalCard(row, lang, names.get(row.symbol))).filter((card): card is PageSignal => Boolean(card)), empty: say(lang, 'ما فيه توصية تستاهل الآن. ما ننشر إلا إذا كان الهدف واضح والسيولة كافية.', 'Nothing worth publishing now. A signal needs a real target and enough trading.', 'Rien à publier pour l’instant. Un signal exige un objectif réel et assez d’échanges.') },
       disclaimer(lang),
     ],
   };
@@ -173,12 +188,9 @@ export async function commandPage(context: PageContext): Promise<MobileScreen> {
     ]);
     const total = Math.max(1, buy + sell + hold);
     blocks.push(
-      { kind: 'figures', title: say(lang, 'آخر فحص للسوق', 'Latest market scan', 'Dernière analyse du marché'), note: runNote(run, lang), items: [
-        { label: say(lang, 'أصول انفحصت', 'Assets scanned', 'Actifs analysés'), value: plain(run.successful_assets ?? 0, lang, 0), detail: say(lang, `${plain(run.failed_assets ?? 0, lang, 0)} ما توفرت بياناتها`, `${plain(run.failed_assets ?? 0, lang, 0)} had no data`, `${plain(run.failed_assets ?? 0, lang, 0)} sans données`) },
-        { label: sideLabel('buy', lang), value: plain(buy, lang, 0), tone: 'rise' },
-        { label: sideLabel('sell', lang), value: plain(sell, lang, 0), tone: 'fall' },
-        { label: sideLabel('hold', lang), value: plain(hold, lang, 0) },
-      ] },
+      { kind: 'hero', label: say(lang, 'أسهم انفحصت', 'Stocks scanned', 'Actions analysées'), value: plain(run.successful_assets ?? 0, lang, 0),
+        detail: `${runNote(run, lang)} · ${say(lang, `${plain(run.failed_assets ?? 0, lang, 0)} ما توفرت بياناتها`, `${plain(run.failed_assets ?? 0, lang, 0)} had no data`, `${plain(run.failed_assets ?? 0, lang, 0)} sans données`)}`,
+        segments: ([['hold', hold], ['buy', buy], ['sell', sell]] as const).map(([side, count]) => ({ label: sideLabel(side, lang), value: plain(count, lang, 0), share: count / total })) },
       { kind: 'bars', title: say(lang, 'توزيع المخاطرة', 'Risk spread', 'Répartition du risque'), items: ([['low', low], ['medium', medium], ['high', high]] as const).map(([risk, count]) => ({
         label: riskLabel(risk, lang), value: plain(count, lang, 0), share: count / total, tone: risk === 'high' ? 'fall' as const : risk === 'low' ? 'rise' as const : undefined,
       })) },
@@ -186,53 +198,64 @@ export async function commandPage(context: PageContext): Promise<MobileScreen> {
   } else {
     blocks.push({ kind: 'text', body: runNote(null, lang) });
   }
-  blocks.push({ kind: 'rows', title: say(lang, 'الأدوات', 'Tools', 'Outils'), items: [
-    { id: 'recommendations', title: say(lang, 'التوصيات', 'Recommendations', 'Recommandations'), detail: say(lang, 'الشراء والبيع مرتبة بالثقة', 'Buys and sells by confidence', 'Achats et ventes par confiance'), link: { page: 'recommendations' } },
-    { id: 'scanner', title: say(lang, 'ماسح السوق', 'Market scanner', 'Scanner du marché'), detail: say(lang, 'كل الأصول مع التصفية', 'Every asset, with filters', 'Tous les actifs, avec filtres'), link: { page: 'scanner' } },
-    { id: 'performance', title: say(lang, 'أداء الصفقات', 'Trade performance', 'Performance des transactions'), detail: say(lang, 'النجاح والصفقات المفتوحة', 'Results and open trades', 'Résultats et transactions ouvertes'), link: { page: 'performance' } },
+  blocks.push({ kind: 'tiles', title: say(lang, 'الأدوات', 'Tools', 'Outils'), items: [
+    { label: say(lang, 'التوصيات', 'Signals', 'Signaux'), icon: 'target', link: { page: 'recommendations' } },
+    { label: sonar(lang), icon: 'radar', link: { page: 'scanner' } },
+    { label: say(lang, 'الأداء', 'Results', 'Résultats'), icon: 'trend', link: { page: 'performance' } },
   ] }, disclaimer(lang));
   return { title: say(lang, 'القيادة', 'Command', 'Commande'), blocks };
+}
+
+/** How many signals are open now, for the card at the top of the follow tab. */
+export async function signalsBriefPage(context: PageContext): Promise<MobileScreen> {
+  const { lang } = context, db = await traderAccess(context), run = await latestRun(db, lang);
+  const count = run ? (await Promise.all([countRows(db, run.id, 'signal', 'buy', lang), countRows(db, run.id, 'signal', 'sell', lang)])).reduce((sum, value) => sum + value, 0) : 0;
+  const shown = plain(count, lang, 0);
+  const value = count === 0 ? say(lang, 'ما فيه توصيات الآن', 'No signals now', 'Aucun signal actuellement')
+    : count === 1 ? say(lang, 'توصية وحدة الآن', '1 signal now', '1 signal actuellement')
+      : say(lang, count === 2 ? 'توصيتين الآن' : count <= 10 ? `${shown} توصيات الآن` : `${shown} توصية الآن`, `${shown} signals now`, `${shown} signaux actuellement`);
+  return { title: say(lang, 'التوصيات', 'Recommendations', 'Recommandations'), blocks: [{ kind: 'hero', label: runNote(run, lang), value }] };
 }
 
 export async function scannerPage(context: PageContext): Promise<MobileScreen> {
   const { lang, params } = context;
   const db = await traderAccess(context);
-  const symbol = (params.get('symbol') ?? '').trim().toUpperCase();
+  const search = (params.get('symbol') ?? '').trim().slice(0, 60);
   const signal = ['buy', 'sell', 'hold'].includes(params.get('signal') ?? '') ? params.get('signal')! : 'all';
   const risk = ['low', 'medium', 'high'].includes(params.get('risk') ?? '') ? params.get('risk')! : 'all';
   const page = Math.min(200, Math.max(0, Math.trunc(Number(params.get('page')) || 0)));
-  if (symbol && !SYMBOL.test(symbol)) throw invalid(lang, 'اكتب رمز الأصل بحروف إنجليزية، مثل AAPL.', 'Enter a symbol such as AAPL.', 'Saisissez un symbole, par exemple AAPL.');
+  const matches = search ? await findSymbols(search) : null;
   const run = await latestRun(db, lang);
   let rows: ScanRow[] = [];
-  if (run) {
+  if (run && matches?.length !== 0) {
     let query = db.from('trader_scan_results').select(COLUMNS).eq('scan_run_id', run.id);
-    if (symbol) query = query.gte('symbol', symbol).lt('symbol', `${symbol}\u{10FFFF}`);
+    if (matches) query = query.in('symbol', matches);
     if (signal !== 'all') query = query.eq('signal', signal);
     if (risk !== 'all') query = query.eq('risk_level', risk);
     // Technical strength ranks the market. The engine's confidence in "wait" would put quiet, untraded names first.
-    query = symbol ? query.order('symbol') : query.gte('data_timestamp', new Date(Date.now() - STALE_MS).toISOString()).order('total_score', { ascending: signal === 'sell', nullsFirst: false }).order('symbol');
+    query = matches ? query.order('symbol') : query.gte('data_timestamp', new Date(Date.now() - STALE_MS).toISOString()).order('total_score', { ascending: signal === 'sell', nullsFirst: false }).order('symbol');
     const { data, error } = await query.range(page * 40, page * 40 + 40);
     if (error) throw unavailable(lang);
     rows = data as unknown as ScanRow[];
   }
   const shown = rows.slice(0, 40), names = await companyNames(shown.map(row => row.symbol));
   const all = say(lang, 'الكل', 'All', 'Tous');
-  const strength = (row: ScanRow) => { const score = number(row.total_score); return score === null ? undefined : say(lang, `قوة ${plain(score, lang, 1)} من 10`, `Strength ${plain(score, lang, 1)}/10`, `Force ${plain(score, lang, 1)}/10`); };
-  const paging = (target: number, id: string, title: string) => ({ id, title, link: { page: 'scanner', params: { symbol, signal, risk, page: String(target) } } });
+  const strength = (row: ScanRow) => { const score = number(row.total_score); return score === null ? undefined : say(lang, `قوة ${plain(score, lang, 1)}`, `Strength ${plain(score, lang, 1)}`, `Force ${plain(score, lang, 1)}`); };
+  const paging = (target: number, id: string, title: string) => ({ id, title, link: { page: 'scanner', params: { ...(search ? { symbol: search } : {}), signal, risk, page: String(target) } } });
   return {
-    title: say(lang, 'ماسح السوق', 'Market scanner', 'Scanner du marché'),
+    title: sonar(lang),
     blocks: [
-      { kind: 'chips', param: 'signal', value: signal, options: [{ value: 'all', label: all }, ...['buy', 'sell', 'hold'].map(value => ({ value, label: sideLabel(value, lang) }))] },
-      { kind: 'form', method: 'GET', submit: say(lang, 'ابحث', 'Search', 'Rechercher'), note: `${market(lang)} · ${runNote(run, lang)}`, fields: [
-        { key: 'symbol', type: 'text', label: say(lang, 'رمز السهم', 'Symbol', 'Symbole'), value: symbol, placeholder: 'AAPL' },
-        { key: 'risk', type: 'choice', label: say(lang, 'المخاطرة', 'Risk', 'Risque'), value: risk, options: [{ value: 'all', label: all }, ...['low', 'medium', 'high'].map(value => ({ value, label: riskLabel(value, lang) }))] },
+      { kind: 'form', search: true, method: 'GET', submit: say(lang, 'ابحث', 'Search', 'Rechercher'), fields: [
+        { key: 'symbol', type: 'text', label: say(lang, 'اسم السهم أو رمزه', 'Name or symbol', 'Nom ou symbole'), value: search, placeholder: say(lang, 'اسم السهم أو رمزه بالإنجليزي', 'Name or symbol', 'Nom ou symbole') },
       ] },
+      { kind: 'chips', param: 'signal', value: signal, options: [{ value: 'all', label: all }, ...['buy', 'sell', 'hold'].map(value => ({ value, label: sideLabel(value, lang) }))] },
+      { kind: 'chips', param: 'risk', menu: say(lang, 'المخاطرة', 'Risk', 'Risque'), value: risk, options: [{ value: 'all', label: all }, ...['low', 'medium', 'high'].map(value => ({ value, label: riskLabel(value, lang) }))] },
+      { kind: 'text', muted: true, body: `${market(lang)} · ${runNote(run, lang)}` },
       { kind: 'rows', empty: say(lang, 'ما فيه نتائج بهالتصفية.', 'Nothing matches these filters.', 'Aucun résultat pour ces filtres.'), items: [
         ...shown.map(row => ({
           id: row.id, title: names.get(row.symbol) ?? row.symbol, symbol: row.symbol, logo: logoOf(row.symbol),
-          detail: [names.has(row.symbol) ? row.symbol : '', sideLabel(row.signal, lang), riskLabel(row.risk_level, lang)].filter(Boolean).join(' · '),
-          value: price(number(row.current_price), lang), valueDetail: strength(row),
-          tone: row.signal === 'buy' ? 'rise' as const : row.signal === 'sell' ? 'fall' as const : undefined,
+          detail: names.has(row.symbol) ? row.symbol : undefined, badge: { label: sideLabel(row.signal, lang), tone: sideTone(row.signal) },
+          value: price(number(row.current_price), lang), valueDetail: strength(row), share: share(row),
           link: { page: 'scan-result', params: { id: row.id } },
         })),
         ...(rows.length > 40 ? [paging(page + 1, 'next', say(lang, 'النتائج التالية', 'Next results', 'Résultats suivants'))] : []),
@@ -256,17 +279,21 @@ export async function scanResultPage(context: PageContext): Promise<MobileScreen
   if (error) throw unavailable(lang);
   const row = data as ScanRow | null;
   if (!row) throw invalid(lang, 'النتيجة غير موجودة.', 'That result does not exist.', 'Ce résultat n’existe pas.');
-  const card = signalCard(row, lang);
-  const reasons = (row.reasons ?? []).slice(card ? 2 : 0), name = (await companyNames([row.symbol])).get(row.symbol) ?? row.symbol;
+  const name = (await companyNames([row.symbol])).get(row.symbol) ?? row.symbol, card = signalCard(row, lang, name), score = number(row.total_score);
+  const reasons = (row.reasons ?? []).slice(card ? 2 : 0);
   const old = row.data_timestamp !== null && Date.now() - Date.parse(row.data_timestamp) > STALE_MS;
   return {
     title: name, message,
     blocks: [
       ...(old ? [{ kind: 'text' as const, title: say(lang, 'السعر قديم', 'This price is old', 'Cours ancien'), body: say(lang, 'ما وصل سعر جديد لهذا السهم من أيام، فلا تعتمد على القراءة.', 'No new price has arrived for days, so do not rely on this reading.', 'Aucun nouveau cours depuis plusieurs jours : ne vous fiez pas à cette lecture.') }] : []),
-      card ? { kind: 'signals', items: [card] } : { kind: 'headline', label: sideLabel(row.signal, lang), value: price(number(row.current_price), lang), detail: riskLabel(row.risk_level, lang) },
-      ...(reasons.length ? [{ kind: 'rows' as const, title: say(lang, 'أسباب القراءة', 'Why', 'Pourquoi'), items: reasons.map((reason, index) => ({ id: String(index), title: reasonText(reason, lang) })) }] : []),
+      ...(card ? [{ kind: 'signals' as const, items: [card] }] : [
+        { kind: 'asset' as const, symbol: row.symbol, name, logo: logoOf(row.symbol), price: price(number(row.current_price), lang), detail: market(lang) },
+        { kind: 'hero' as const, label: say(lang, 'قراءة السونار', 'Sonar reading', 'Lecture du sonar'), value: say(lang, 'انتظر', 'Wait', 'Attendre'), share: share(row),
+          detail: [score === null ? '' : say(lang, `قوة السهم ${plain(score, lang, 1)} من 10`, `Strength ${plain(score, lang, 1)} of 10`, `Force ${plain(score, lang, 1)} sur 10`), riskLabel(row.risk_level, lang)].filter(Boolean).join(' · ') },
+      ]),
+      ...(reasons.length ? [{ kind: 'rows' as const, title: card ? say(lang, 'أسباب ثانية', 'More reasons', 'Autres raisons') : say(lang, 'ليش انتظر؟', 'Why wait?', 'Pourquoi attendre ?'), items: reasons.map((reason, index) => ({ id: String(index), title: reasonText(reason, lang), icon: reasonIcon(reason) })) }] : []),
       { kind: 'buttons', items: [
-        { label: say(lang, 'حلّل', 'Analyse', 'Analyser'), primary: true, link: { page: 'analysis', params: { symbol: row.symbol, type: 'STOCK', name } } },
+        ...(card ? [] : [{ label: say(lang, 'حلّل', 'Analyse', 'Analyser'), primary: true, link: { page: 'analysis', params: { symbol: row.symbol, type: 'STOCK', name } } }]),
         { label: say(lang, 'الرسم البياني', 'Chart', 'Graphique'), link: { page: 'asset', params: { symbol: row.symbol, name } } },
       ] },
       ...(row.data_timestamp ? [{ kind: 'text' as const, muted: true, body: say(lang, `وقت السعر: ${moment(row.data_timestamp, lang)}`, `Price time: ${moment(row.data_timestamp, lang)}`, `Heure du cours : ${moment(row.data_timestamp, lang)}`) }] : []),
@@ -288,10 +315,10 @@ function summarize(trades: TradePerformanceRecord[]): Pick<TradePerformanceSumma
   return { won: count('won'), lost: count('lost'), open: count('open') + count('waiting') + count('watching') };
 }
 
-export async function performancePage(context: PageContext): Promise<MobileScreen> {
+export async function tradeAddPage(context: PageContext): Promise<MobileScreen> {
   const { lang, values } = context;
-  const db = await traderAccess(context), owner = await context.owner();
-  let message: string | undefined;
+  await traderAccess(context);
+  const title = say(lang, 'سجّل صفقة', 'Record a trade', 'Enregistrer une transaction');
   if (context.action === 'add-trade') {
     const symbol = (values.symbol ?? '').trim().toUpperCase(), entryPrice = numberFrom(values.entryPrice);
     const targetPrice = numberFrom(values.targetPrice), stopLoss = numberFrom(values.stopLoss);
@@ -306,30 +333,10 @@ export async function performancePage(context: PageContext): Promise<MobileScree
     }
     const saved = await tradeRequest(context, saveTrade, { manual: true, symbol, action, entryPrice, targetPrice, stopLoss, currency: currency || undefined, notes: values.notes?.trim() || undefined });
     if (saved.status !== 200 || !saved.payload?.ok) throw notSaved(lang);
-    message = say(lang, 'انحفظت الصفقة.', 'Trade saved.', 'Transaction enregistrée.');
+    return { title, done: true, blocks: [{ kind: 'text', body: say(lang, 'انحفظت الصفقة.', 'Trade saved.', 'Transaction enregistrée.') }] };
   }
-  const trades = (await loadOwnTrades(db as unknown as Parameters<typeof loadOwnTrades>[0], owner.userId)).filter(trade => OWN_TRADES.has(trade.sourceType));
-  const { won, lost, open } = summarize(trades);
-  const closed = won + lost;
-  return {
-    title: say(lang, 'أداء الصفقات', 'Trade performance', 'Performance des transactions'), message,
-    blocks: [
-      { kind: 'headline', label: say(lang, 'نسبة النجاح', 'Win rate', 'Taux de réussite'), value: closed ? `${plain(won / closed * 100, lang, 0)}%` : '—', share: closed ? won / closed : undefined,
-        detail: closed ? say(lang, `من ${plain(closed, lang, 0)} صفقة منتهية`, `Of ${plain(closed, lang, 0)} closed trades`, `Sur ${plain(closed, lang, 0)} transactions clôturées`) : say(lang, 'تظهر بعد أول صفقة توصل الهدف أو الوقف.', 'Appears after the first trade reaches its target or stop.', 'S’affiche dès qu’une transaction atteint son objectif ou son stop.') },
-      { kind: 'figures', items: [
-        { label: say(lang, 'مفتوحة', 'Open', 'Ouvertes'), value: plain(open, lang, 0) },
-        { label: say(lang, 'ناجحة', 'Won', 'Gagnées'), value: plain(won, lang, 0), tone: won ? 'rise' : undefined },
-        { label: say(lang, 'خاسرة', 'Lost', 'Perdues'), value: plain(lost, lang, 0), tone: lost ? 'fall' : undefined },
-      ] },
-      { kind: 'rows', title: say(lang, 'صفقاتي', 'My trades', 'Mes transactions'), empty: say(lang, 'ما سجلت صفقات حتى الآن. أضفها من التوصيات أو سجّلها تحت.', 'No trades yet. Add one from the recommendations or record it below.', 'Aucune transaction. Ajoutez-en depuis les recommandations ou ci-dessous.'),
-        items: trades.slice(0, 60).map((trade, index) => ({
-          id: trade.id ?? `${trade.symbol}-${index}`, title: trade.symbol,
-          detail: `${sideLabel(trade.action, lang)} · ${statusLabel(trade.status, lang)}`,
-          value: price(trade.currentPrice ?? trade.entryPrice, lang),
-          valueDetail: trade.profitLossPercent === null ? undefined : change(trade.profitLossPercent, lang),
-          tone: trade.profitLossPercent === null ? undefined : toneOf(trade.profitLossPercent),
-        })) },
-      { kind: 'form', method: 'POST', action: 'add-trade', title: say(lang, 'سجّل صفقة', 'Record a trade', 'Enregistrer une transaction'), submit: say(lang, 'احفظ الصفقة', 'Save trade', 'Enregistrer'), fields: [
+  return { title, blocks: [
+      { kind: 'form', method: 'POST', action: 'add-trade', submit: say(lang, 'احفظ الصفقة', 'Save trade', 'Enregistrer'), fields: [
         { key: 'action', type: 'choice', label: say(lang, 'النوع', 'Type', 'Type'), value: 'buy', options: ['buy', 'sell'].map(value => ({ value, label: sideLabel(value, lang) })) },
         { key: 'symbol', type: 'text', required: true, label: say(lang, 'رمز الأصل', 'Symbol', 'Symbole'), placeholder: 'AAPL' },
         { key: 'entryPrice', type: 'number', required: true, label: say(lang, 'سعر الدخول', 'Entry price', 'Prix d’entrée') },
@@ -338,6 +345,34 @@ export async function performancePage(context: PageContext): Promise<MobileScree
         { key: 'currency', type: 'text', label: say(lang, 'رمز العملة', 'Currency code', 'Code devise'), placeholder: 'USD' },
         { key: 'notes', type: 'multiline', label: say(lang, 'ملاحظات', 'Notes', 'Notes') },
       ] },
+      disclaimer(lang),
+  ] };
+}
+
+export async function performancePage(context: PageContext): Promise<MobileScreen> {
+  const { lang, params } = context, db = await traderAccess(context), owner = await context.owner();
+  const trades = (await loadOwnTrades(db as unknown as Parameters<typeof loadOwnTrades>[0], owner.userId)).filter(trade => OWN_TRADES.has(trade.sourceType));
+  const { won, lost, open } = summarize(trades), closed = won + lost;
+  const status = params.get('status') === 'open' || params.get('status') === 'closed' ? params.get('status')! : 'all';
+  const isOpen = (trade: TradePerformanceRecord) => ['open', 'waiting', 'watching'].includes(trade.status);
+  const shown = trades.filter(trade => status === 'all' || isOpen(trade) === (status === 'open')).slice(0, 60), names = await companyNames(shown.map(trade => trade.symbol));
+  return {
+    title: say(lang, 'أداء الصفقات', 'Trade performance', 'Performance des transactions'),
+    add: { label: say(lang, 'سجّل صفقة', 'Record a trade', 'Enregistrer une transaction'), link: { page: 'trade-add' } },
+    blocks: [
+      { kind: 'hero', label: say(lang, 'نسبة النجاح', 'Win rate', 'Taux de réussite'), value: closed ? `${plain(won / closed * 100, lang, 0)}%` : '—',
+        detail: closed ? say(lang, `من ${plain(closed, lang, 0)} صفقة منتهية`, `Of ${plain(closed, lang, 0)} closed trades`, `Sur ${plain(closed, lang, 0)} transactions clôturées`) : say(lang, 'تظهر بعد أول صفقة توصل الهدف أو الوقف.', 'Appears after the first trade reaches its target or stop.', 'S’affiche dès qu’une transaction atteint son objectif ou son stop.'),
+        stats: [{ label: say(lang, 'مفتوحة', 'Open', 'Ouvertes'), value: plain(open, lang, 0) }, { label: say(lang, 'ناجحة', 'Won', 'Gagnées'), value: plain(won, lang, 0) }, { label: say(lang, 'خاسرة', 'Lost', 'Perdues'), value: plain(lost, lang, 0) }] },
+      ...(trades.length ? [{ kind: 'chips' as const, param: 'status', value: status, options: [{ value: 'all', label: say(lang, 'الكل', 'All', 'Toutes') }, { value: 'open', label: say(lang, 'مفتوحة', 'Open', 'Ouvertes') }, { value: 'closed', label: say(lang, 'منتهية', 'Closed', 'Clôturées') }] }] : []),
+      { kind: 'rows', empty: trades.length ? say(lang, 'ما فيه صفقات من هذا النوع.', 'No trades of this kind.', 'Aucune transaction de ce type.') : say(lang, 'ما سجلت صفقات للحين. أضفها من التوصيات أو من زر +.', 'No trades yet. Add one from the signals or with +.', 'Aucune transaction. Ajoutez-en depuis les signaux ou avec +.'),
+        items: shown.map((trade, index) => ({
+          id: trade.id ?? `${trade.symbol}-${index}`, title: names.get(trade.symbol) ?? trade.symbol, symbol: trade.symbol, logo: logoOf(trade.symbol),
+          detail: `${sideLabel(trade.action, lang)} · ${statusLabel(trade.status, lang)}`,
+          value: price(trade.currentPrice ?? trade.entryPrice, lang),
+          valueDetail: trade.profitLossPercent === null ? undefined : change(trade.profitLossPercent, lang),
+          tone: trade.profitLossPercent === null ? undefined : toneOf(trade.profitLossPercent),
+          link: { page: 'asset', params: { symbol: trade.symbol, name: names.get(trade.symbol) ?? trade.symbol } },
+        })) },
       disclaimer(lang),
     ],
   };
