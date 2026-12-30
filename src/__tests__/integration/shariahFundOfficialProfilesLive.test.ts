@@ -18,8 +18,8 @@ describe.skipIf(!enabled)('live official fund profile evidence without productio
     const { sources, fundReview } = result.shariah_screening_data;
     expect(sources, `${symbol} profile verification: ${fundReview.profileError ?? fundReview.reason}`).toHaveLength(1);
     if (symbol !== 'QQQ') {
-      const sheet = symbol === 'VOO' ? 'F0968' : 'F0970';
-      expect(sources[0].url).toBe(`https://fund-docs.vanguard.com/${sheet}.pdf`);
+      const document = symbol === 'VOO' ? '000003640526000183/f44783d1.htm' : '000003640526000197/f44849d1.htm';
+      expect(sources[0].url).toBe(`https://www.sec.gov/Archives/edgar/data/36405/${document}`);
     }
     expect(result.shariah_screening_data.fundReview).toMatchObject({
       coverage: 'official_profile',
