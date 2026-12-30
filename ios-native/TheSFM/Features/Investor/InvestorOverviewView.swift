@@ -37,6 +37,8 @@ private struct AnalystReading: Decodable, Identifiable {
         case "SPY": return sfmText("صندوق إس آند بي 500", "S&P 500 fund", "Fonds S&P 500")
         case "GLD": return sfmText("صندوق الذهب", "Gold fund", "Fonds or")
         case "KFH.KW": return sfmText("بيت التمويل", "Kuwait Finance House", "Kuwait Finance House")
+        case "BTCUSD": return sfmText("بتكوين", "Bitcoin", "Bitcoin")
+        case "ETHUSD": return sfmText("إيثريوم", "Ethereum", "Ethereum")
         default: return symbol
         }
     }
