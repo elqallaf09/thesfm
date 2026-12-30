@@ -214,6 +214,12 @@ private struct InvestorHomeScreen: View {
         .refreshable { await load() }
     }
 
+    /// The strips endpoint quotes Boursa Kuwait in fils, as the website's strips do.
+    private func priceText(_ price: Double, symbol: String) -> String {
+        guard symbol.hasSuffix(".KW") else { return MoneyFormatter.number(price, language: language, digits: 2...4) }
+        return MoneyFormatter.number(price, language: language, digits: 0...1) + " " + sfmText("فلس", "fils", "fils")
+    }
+
     private func row(_ instrument: StripInstrument) -> some View {
         let quote = quotes[instrument.id]
         let usable = quote?.available == true
@@ -221,7 +227,7 @@ private struct InvestorHomeScreen: View {
         let price = usable ? quote?.price : nil
         return SFMRow(
             title: instrument.title,
-            detail: price.map { MoneyFormatter.number($0, language: language, digits: 2...4) },
+            detail: price.map { priceText($0, symbol: instrument.id) },
             value: change.map { ($0 > 0 ? "+" : "") + MoneyFormatter.number($0, language: "en", digits: 2...2) + "%" } ?? "—",
             valueColor: change.map { $0 > 0 ? SFMPalette.rise : $0 < 0 ? SFMPalette.fall : SFMPalette.text } ?? SFMPalette.muted
         )

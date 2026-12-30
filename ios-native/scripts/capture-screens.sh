@@ -41,7 +41,7 @@ case "$scheme" in
     for screen in hall menu kuwait news sessions; do shot "$screen-ar" "" -sfm-tv-screen "$screen"; done
     shot hall-dark-en "Trading hall" -sfm-tv-screen hall -sfm-tv-theme dark -sfm-tv-language en ;;
   TheSFMInvestor)
-    shot home-en "Markets" -sfm-language en
+    shot home-en "fils" -sfm-language en
     shot analyst-en "Asset readings" -sfm-language en -sfm-screen analyst
     shot home-ar "" -sfm-language ar
     shot analyst-ar "" -sfm-language ar -sfm-screen analyst
