@@ -769,8 +769,8 @@ p{font-size:var(--type-body-size);font-weight:var(--type-body-weight);line-heigh
 }
 .sfm-nav-item:hover{background:var(--sidebar-hover);color:var(--sidebar-foreground)}
 .sfm-nav-item.active{
-  background: var(--sidebar-active);
-  color:var(--sidebar-active-foreground);
+  background: var(--sidebar-item-bg-active);
+  color:var(--sidebar-item-text-active);
   font-weight:700;
   border: 1px solid color-mix(in srgb, var(--primary) 36%, var(--border));
 }

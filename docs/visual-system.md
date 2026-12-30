@@ -29,9 +29,9 @@ buttons, forms, tables, charts, status feedback, badges and tags, navigation, lo
 scrollbars, and compound components such as tabs, calendars, switches, checkboxes, radios,
 timelines, accordions, and pricing cards.
 
-Light mode uses a white canvas, restrained gray secondary surfaces, dark navy text, and blue/teal
+Light mode uses a white canvas, restrained gray secondary surfaces, dark navy text, and indigo
 actions. Dark mode uses a deep neutral canvas with progressively lighter blue-gray surfaces and
-luminance-balanced blue/teal accents. Component code must select a semantic role for its intent;
+luminance-balanced indigo accents. Component code must select a semantic role for its intent;
 it must not assume that `surface`, `sidebar`, `hero`, or inverse text has a particular luminance.
 
 The shared chart palette provides eight ordered series roles (`chart-1` through `chart-8`) plus

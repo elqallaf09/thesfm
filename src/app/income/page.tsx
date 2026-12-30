@@ -138,7 +138,7 @@ const TX: Record<string, Record<Lang, string>> = {
   pendingExists: { ar: 'يوجد دخل بانتظار التأكيد.', en: 'There is income waiting for confirmation.', fr: 'Des revenus attendent une confirmation.' },
   lateFollowup: { ar: 'حاول متابعة الدخل المتأخر لتحديث الصافي المتوقع.', en: 'Follow up overdue income to keep expected net updated.', fr: 'Suivez les revenus en retard pour actualiser le net prévu.' },
   diversificationHelps: { ar: 'تنويع مصادر الدخل يقلل الاعتماد على مصدر واحد.', en: 'Diversifying income sources reduces reliance on one source.', fr: 'Diversifier les sources réduit la dépendance à une seule source.' },
-  addIncome: { ar: '+ إضافة دخل', en: '+ Add Income', fr: '+ Ajouter un revenu' },
+  addIncome: { ar: 'إضافة دخل', en: 'Add Income', fr: 'Ajouter un revenu' },
   addFirstIncome: { ar: 'إضافة أول دخل', en: 'Add first income', fr: 'Ajouter le premier revenu' },
   savingsRateTitle: { ar: 'معدل الادخار', en: 'Savings rate', fr: 'Taux d’épargne' },
   spendingRatioTitle: { ar: 'نسبة الصرف', en: 'Spending ratio', fr: 'Ratio de dépenses' },

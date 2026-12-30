@@ -78,7 +78,7 @@ describe('standalone Trader visual-system contract', () => {
       primary: '#4F46E5',
       'primary-hover': '#4338CA',
       'primary-soft': '#ECEDFB',
-      accent: '#0B7C72',
+      accent: '#4F46E5',
       success: '#18794E',
       warning: '#8A4B0F',
       danger: '#C21744',

@@ -217,19 +217,6 @@
   background: var(--surface-elevated);
 }
 
-.metricCard::before {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  inline-size: 3px;
-  background: var(--primary);
-}
-
-.metricCard[data-tone='success']::before { background: var(--success); }
-.metricCard[data-tone='danger']::before { background: var(--danger); }
-.metricCard[data-tone='accent']::before { background: var(--accent); }
-
 .metricHeader {
   display: flex;
   align-items: flex-start;
@@ -250,10 +237,6 @@
   background: var(--primary-soft);
   color: var(--primary);
 }
-
-.metricCard[data-tone='success'] .metricHeader i { background: var(--success-soft); color: var(--success); }
-.metricCard[data-tone='danger'] .metricHeader i { background: var(--danger-soft); color: var(--danger); }
-.metricCard[data-tone='accent'] .metricHeader i { background: var(--accent-soft); color: var(--accent); }
 
 .metricHeader svg {
   inline-size: 1rem;

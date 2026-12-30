@@ -82,10 +82,10 @@ describe('workspace switcher interaction affordance contract', () => {
     }
   });
 
-  it('drives the active state from THE SFM\'s teal brand accent, not the indigo used everywhere else', () => {
+  it('drives the active state from the light indigo reserved for navy surfaces', () => {
     for (const block of [rootBlock, darkBlock]) {
-      expect(tokenValue(block, '--workspace-switcher-active-surface')).toBe('var(--accent)');
-      expect(tokenValue(block, '--workspace-switcher-icon-active')).toBe('var(--accent)');
+      expect(tokenValue(block, '--workspace-switcher-active-surface')).toBe('var(--hero-accent)');
+      expect(tokenValue(block, '--workspace-switcher-icon-active')).toBe('var(--hero-accent)');
       // Active text stays the dock's own white/near-white token, not
       // accent-tinted — legible against the navy surface at every weight.
       expect(tokenValue(block, '--workspace-switcher-item-text-active')).toBe('var(--header-dock-text)');

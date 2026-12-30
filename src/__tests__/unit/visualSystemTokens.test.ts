@@ -146,9 +146,9 @@ describe('central visual-system contract', () => {
       primary: '#4F46E5',
       'primary-hover': '#4338CA',
       'primary-soft': '#ECEDFB',
-      accent: '#0B7C72',
-      'accent-hover': '#096A61',
-      'accent-soft': '#E5F6F3',
+      accent: '#4F46E5',
+      'accent-hover': '#4338CA',
+      'accent-soft': '#ECEDFB',
       success: '#18794E',
       warning: '#8A4B0F',
       danger: '#C21744',
@@ -429,5 +429,23 @@ describe('central visual-system contract', () => {
     expect(newsLayer).toContain('background: var(--surface) !important');
     expect(newsLayer).toContain('background: var(--hero-gradient) !important');
     expect(newsLayer).not.toMatch(/--news-[a-z0-9-]+\s*:|var\(--news-/i);
+  });
+});
+
+describe('one interaction colour', () => {
+  const blocks = [themeBlock(':root'), themeBlock('.dark')];
+
+  it('keeps the accent role on the primary indigo so green only ever means a gain', () => {
+    for (const block of blocks) expect(hexToken(block, 'accent')).toBe(hexToken(block, 'primary'));
+  });
+
+  it('keeps the navy accent and hero text readable', () => {
+    for (const block of blocks) {
+      for (const token of ['hero-accent', 'hero-foreground', 'hero-foreground-muted']) {
+        for (const surface of ['hero-gradient-start', 'header-dock-bg']) {
+          expect(contrastRatio(hexToken(block, token), hexToken(block, surface)), `${token} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
   });
 });

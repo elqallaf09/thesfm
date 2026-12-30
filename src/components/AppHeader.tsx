@@ -69,7 +69,7 @@ function GlobalHeaderDock({ dir, children }: GlobalHeaderDockProps) {
           border: 0;
           /* A single accent rule instead of a full border — the dock reads
              as a persistent brand strip, not a floating card. */
-          border-block-end: 2px solid var(--accent);
+          border-block-end: 2px solid var(--hero-accent);
           border-radius: 0;
           background: var(--header-surface);
           color: var(--header-dock-text);
@@ -184,7 +184,7 @@ function GlobalHeaderDock({ dir, children }: GlobalHeaderDockProps) {
         }
 
         .sfm-global-header .sfm-command-trigger svg {
-          color: var(--accent);
+          color: var(--hero-accent);
         }
 
         /* No shortcut badge in the header context — it reads as tiny/noisy
@@ -200,7 +200,7 @@ function GlobalHeaderDock({ dir, children }: GlobalHeaderDockProps) {
         .sfm-global-notifications:hover {
           border-color: transparent;
           background: var(--header-dock-hover-bg);
-          color: var(--accent);
+          color: var(--hero-accent);
         }
 
         .sfm-global-header .sfm-user-chip {
@@ -262,7 +262,7 @@ function GlobalHeaderDock({ dir, children }: GlobalHeaderDockProps) {
 
         .sfm-global-menu-button:hover {
           background: var(--header-dock-hover-bg);
-          color: var(--accent);
+          color: var(--hero-accent);
         }
 
         .sfm-global-bell-dot {
