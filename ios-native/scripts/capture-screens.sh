@@ -17,25 +17,36 @@ import json, sys
 kind = sys.argv[1]
 devices = [d for group in json.load(sys.stdin)["devices"].values() for d in group if d["name"].startswith(kind)]
 print(devices[-1]["udid"])' "$kind")"
+swiftc scripts/read-screen.swift -o "$work/read-screen"
 xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" "$app"
 
-shot() { # name, launch arguments…
-  local name="$1"; shift
+failed=0
+shot() { # name, text the screen must show, launch arguments…
+  local name="$1" expected="$2"; shift 2
   xcrun simctl terminate "$device" "$bundle" 2>/dev/null || true
   xcrun simctl launch "$device" "$bundle" "$@"
   sleep 25
   xcrun simctl io "$device" screenshot "$out/$scheme-$name.png"
+  "$work/read-screen" "$out/$scheme-$name.png" "$expected" || failed=1
 }
 
 case "$scheme" in
   TheSFMtv)
-    for screen in hall menu kuwait news sessions; do shot "$screen" -sfm-tv-screen "$screen"; done
-    shot hall-dark-en -sfm-tv-screen hall -sfm-tv-theme dark -sfm-tv-language en ;;
+    # English makes the text check reliable; the Arabic pictures are for review.
+    shot hall-en "S&P 500" -sfm-tv-screen hall -sfm-tv-language en
+    shot menu-en "Choose what to watch" -sfm-tv-screen menu -sfm-tv-language en
+    shot kuwait-en "KWD" -sfm-tv-screen kuwait -sfm-tv-language en
+    shot sessions-en "Kuwait" -sfm-tv-screen sessions -sfm-tv-language en
+    for screen in hall menu kuwait news sessions; do shot "$screen-ar" "" -sfm-tv-screen "$screen"; done
+    shot hall-dark-en "Trading hall" -sfm-tv-screen hall -sfm-tv-theme dark -sfm-tv-language en ;;
   TheSFMInvestor)
-    shot home-ar -sfm-language ar
-    shot analyst-ar -sfm-language ar -sfm-screen analyst
-    shot analyst-fr-light -sfm-language fr -sfm-theme light -sfm-screen analyst ;;
-  *) shot home-ar -sfm-language ar; shot home-en-light -sfm-language en -sfm-theme light ;;
+    shot home-en "Markets" -sfm-language en
+    shot analyst-en "Asset readings" -sfm-language en -sfm-screen analyst
+    shot home-ar "" -sfm-language ar
+    shot analyst-ar "" -sfm-language ar -sfm-screen analyst
+    shot analyst-fr-light "Lectures" -sfm-language fr -sfm-theme light -sfm-screen analyst ;;
+  *) shot home-ar "" -sfm-language ar; shot home-en-light "SFM" -sfm-language en -sfm-theme light ;;
 esac
 xcrun simctl shutdown "$device"
+exit "$failed"

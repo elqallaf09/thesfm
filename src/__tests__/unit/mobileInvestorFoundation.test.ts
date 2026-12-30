@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+import { TV_NEWS_FEEDS } from '@/lib/markets-tv/newsReceiver';
+import { TV_SESSIONS } from '@/lib/markets-tv/sessions';
 
 const read = (file: string) => readFileSync(resolve(process.cwd(), file), 'utf8');
 
@@ -71,10 +73,25 @@ describe('THE SFM TV Apple TV foundation', () => {
     expect(project).toContain('TheSFMtv */ = {');
     expect(project).toContain('PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.tv;');
     expect(project).toContain('SUPPORTED_PLATFORMS = "appletvos appletvsimulator";');
-    expect(view).toContain('.buttonStyle(.card)');
-    expect(view).toContain('selectedChannel');
-    expect(view).toContain('api/tv/snapshot');
-    expect(view).toContain('MarketsTVSnapshotStore');
+    expect(view).toContain('/api/tv/snapshot?group=global&scene=overview');
+    expect(view).toContain('TVMenuView');
     expect(webos).toContain('com.thesfm.marketstv');
+  });
+
+  it('follows the website: same news channels, groups and market hours', () => {
+    const data = read('ios-native/TheSFM/Features/TV/TVData.swift');
+    for (const path of Object.values(TV_NEWS_FEEDS)) {
+      const topic = path.match(/topic=([a-z0-9-]+)/)?.[1];
+      const category = path.match(/^\/api\/([a-z]+)-stocks\/news$/)?.[1];
+      expect(data, path).toContain(topic ? `special("${topic}")` : category ? `stocks("${category}")` : `${path}?lang=`);
+    }
+    for (const session of TV_SESSIONS) {
+      expect(data).toContain(`id: "${session.id}"`);
+      const periods = session.hours.split(' · ').map(period => period.split('–').map(time => {
+        const [hour, minute] = time.split(':').map(Number);
+        return hour * 60 + minute;
+      }).join(', '));
+      expect(data).toContain(`periods: [${periods.map(period => `(${period})`).join(', ')}]`);
+    }
   });
 });
