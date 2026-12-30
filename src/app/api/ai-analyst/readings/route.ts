@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { OVERVIEW_ASSETS, toOverviewReading, type OverviewReading, type OverviewReadingsResponse } from '@/lib/ai-analyst/overviewReadings';
+import { analystOverviewPreviewEnabled } from '@/lib/server/analystOverviewPreview';
 import { rateLimitRequest } from '@/lib/server/rateLimiter';
 import { fetchSfmTraderQuotesDetailed, type SfmTraderQuote } from '@/lib/trader/sfmMarketQuotes';
 
@@ -35,6 +36,12 @@ function cachedReading(asset: Asset): Promise<OverviewReading> {
 }
 
 export async function GET(request: Request) {
+  if (!analystOverviewPreviewEnabled()) {
+    return NextResponse.json({ ok: false, error: 'NOT_FOUND' }, {
+      status: 404, headers: { 'Cache-Control': 'private, no-store' },
+    });
+  }
+
   const limited = rateLimitRequest(request, { max: 30, prefix: 'ai-analyst-readings' });
   if (limited) return limited;
   // Assets with a reading come first, so the page never opens on an empty one

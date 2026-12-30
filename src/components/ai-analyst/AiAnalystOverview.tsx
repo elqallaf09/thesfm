@@ -3,6 +3,10 @@
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { ChartNoAxesCombined, History, Landmark, LineChart, Sparkles, TrendingUp } from 'lucide-react';
+import { useLanguage } from '@/hooks/useLanguage';
+import { AI_ANALYST_COPY, aiAnalystLocale } from './copy';
 import { AiAnalystAssetPicker } from './AiAnalystAssetPicker';
 import { EventsPanel, MarketPanel, NewsPanel, ReadingsPanel } from './AiAnalystOverviewPanels';
 import overviewStyles from './AiAnalystOverview.module.css';
@@ -36,7 +40,7 @@ function OverviewPanelPlaceholder() {
   );
 }
 
-function DeferredOverviewPanel({ children }: { children: ReactNode }) {
+function DeferredOverviewPanel({ className = '', children }: { className?: string; children: ReactNode }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [nearViewport, setNearViewport] = useState(false);
 
@@ -56,13 +60,91 @@ function DeferredOverviewPanel({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div ref={containerRef} className={styles.deferredPanelSlot}>
+    <div ref={containerRef} className={`${styles.deferredPanelSlot} ${className}`}>
       {nearViewport ? children : <OverviewPanelPlaceholder />}
     </div>
   );
 }
 
+function PlaceholderCard({ icon: Icon, title, body, action }: {
+  icon: typeof TrendingUp;
+  title: string;
+  body: string;
+  action?: { href: string; label: string };
+}) {
+  return (
+    <section className={`${styles.card} ${styles.placeholderCard}`}>
+      <Icon aria-hidden="true" size={20} className={styles.placeholderIcon} />
+      <h2 className={styles.panelTitle}>{title}</h2>
+      <p>{body}</p>
+      {action ? <Link className={styles.linkAction} href={action.href}>{action.label}</Link> : null}
+    </section>
+  );
+}
+
 function OverviewSurface() {
+  const { lang } = useLanguage();
+  const locale = aiAnalystLocale(lang);
+  const copy = AI_ANALYST_COPY[locale];
+  return (
+    <div className={styles.grid}>
+      <section className={`${styles.card} ${styles.spanFull}`} aria-labelledby="ai-analyst-overview-title">
+        <header className={styles.cardHeader}>
+          <div>
+            <p className={styles.sectionEyebrow}>{copy.overview.snapshot}</p>
+            <h2 id="ai-analyst-overview-title">{copy.title}</h2>
+            <p>{copy.overview.snapshotBody}</p>
+          </div>
+          <Sparkles aria-hidden="true" className={styles.placeholderIcon} />
+        </header>
+        <AiAnalystAssetPicker />
+      </section>
+
+      <DeferredOverviewPanel className={styles.spanEight}>
+        <RecentAnalysesPanel />
+      </DeferredOverviewPanel>
+      <DeferredOverviewPanel className={styles.spanFour}>
+        <AccuracySummaryPanel compact />
+      </DeferredOverviewPanel>
+
+      <div className={`${styles.spanFull} ${styles.twoColumn}`}>
+        <PlaceholderCard
+          icon={Landmark}
+          title={copy.navigation.items.marketLeadership}
+          body={copy.overview.snapshotBody}
+          action={{ href: '/ai-analyst/market-leadership', label: copy.actions.open }}
+        />
+        <PlaceholderCard icon={TrendingUp} title={copy.overview.trending} body={copy.overview.trendingBody} />
+        <PlaceholderCard
+          icon={History}
+          title={copy.overview.timeline}
+          body={copy.overview.timelineBody}
+          action={{ href: '/ai-analyst/history?view=timeline', label: copy.overview.openHistory }}
+        />
+        <PlaceholderCard
+          icon={ChartNoAxesCombined}
+          title={copy.overview.changes}
+          body={copy.overview.changesBody}
+          action={{ href: '/ai-analyst/history?view=timeline', label: copy.overview.openHistory }}
+        />
+      </div>
+
+      <section className={`${styles.card} ${styles.spanFull}`} aria-labelledby="ai-analyst-overview-next-title">
+        <header className={styles.cardHeader}>
+          <div>
+            <p className={styles.sectionEyebrow}>{copy.tabs.future}</p>
+            <h2 id="ai-analyst-overview-next-title">{copy.tabs.compare}</h2>
+            <p>{copy.compare.body}</p>
+          </div>
+          <LineChart aria-hidden="true" className={styles.placeholderIcon} />
+        </header>
+        <Link className={styles.linkAction} href="/ai-analyst/compare">{copy.actions.open}</Link>
+      </section>
+    </div>
+  );
+}
+
+function PreviewOverviewSurface() {
   return (
     <div className={overviewStyles.surface}>
       <AiAnalystAssetPicker compact />
@@ -84,8 +166,8 @@ function OverviewSurface() {
   );
 }
 
-export function AiAnalystOverview() {
+export function AiAnalystOverview({ preview = false }: { preview?: boolean }) {
   const params = useSearchParams();
   if (params?.get('legacy') === 'market') return <LegacyMarketAnalysisWorkspace />;
-  return <OverviewSurface />;
+  return preview ? <PreviewOverviewSurface /> : <OverviewSurface />;
 }
