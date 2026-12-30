@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		9C0001010000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9C0000010000000000000001 /* PrivacyInfo.xcprivacy */; };
+		9C0001020000000000000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9C0000010000000000000001 /* PrivacyInfo.xcprivacy */; };
+		9C0001030000000000000003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9C0000010000000000000001 /* PrivacyInfo.xcprivacy */; };
+		9C0001040000000000000004 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9C0000020000000000000002 /* PrivacyInfo.xcprivacy */; };
 		1D0001040000000000000004 /* TVDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D0000030000000000000003 /* TVDesign.swift */; };
 		1D0001050000000000000005 /* TVData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D0000040000000000000004 /* TVData.swift */; };
 		1D0001060000000000000006 /* TVScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D0000050000000000000005 /* TVScreens.swift */; };
@@ -72,6 +76,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		9C0000010000000000000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		9C0000020000000000000002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = TV/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		1D0000030000000000000003 /* TVDesign.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVDesign.swift; sourceTree = "<group>"; };
 		1D0000040000000000000004 /* TVData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVData.swift; sourceTree = "<group>"; };
 		1D0000050000000000000005 /* TVScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVScreens.swift; sourceTree = "<group>"; };
@@ -211,6 +217,8 @@
 			isa = PBXGroup;
 			children = (
 				1A0000100000000000000010 /* Assets.xcassets */,
+				9C0000010000000000000001 /* PrivacyInfo.xcprivacy */,
+				9C0000020000000000000002 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -450,6 +458,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1A0001100000000000000010 /* Assets.xcassets in Resources */,
+				9C0001010000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -458,6 +467,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1B0001100000000000000010 /* Assets.xcassets in Resources */,
+				9C0001020000000000000002 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -466,6 +476,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1C0001100000000000000010 /* Assets.xcassets in Resources */,
+				9C0001030000000000000003 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -474,6 +485,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1D0001100000000000000010 /* Assets.xcassets in Resources */,
+				9C0001040000000000000004 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -696,6 +708,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Finance";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Finance Face ID لحماية ملخصك المالي.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
@@ -712,7 +725,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.finance;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -736,6 +749,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Finance";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Finance Face ID لحماية ملخصك المالي.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
@@ -752,7 +766,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.finance;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -774,6 +788,7 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Investor";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Investor بصمة الوجه لحماية بيانات حسابك.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
@@ -788,7 +803,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.3.0;
 				SFM_SUPABASE_URL = "";
 				SFM_SUPABASE_ANON_KEY = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.investor;
@@ -812,6 +827,7 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Investor";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Investor بصمة الوجه لحماية بيانات حسابك.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
@@ -826,7 +842,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.3.0;
 				SFM_SUPABASE_URL = "";
 				SFM_SUPABASE_ANON_KEY = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.investor;
@@ -850,6 +866,7 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Business";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Business بصمة الوجه لحماية بيانات حسابك.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
@@ -863,7 +880,7 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.business;
 				PRODUCT_NAME = "THE SFM Business";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -885,6 +902,7 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Business";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Business بصمة الوجه لحماية بيانات حسابك.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
@@ -898,7 +916,7 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.business;
 				PRODUCT_NAME = "THE SFM Business";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -919,6 +937,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM TV";
 				INFOPLIST_KEY_SFM_API_BASE_URL = "https://www.the-sfm.com";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
@@ -926,7 +945,7 @@
 				SDKROOT = appletvos;
 				TVOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.tv;
 				PRODUCT_NAME = "THE SFM TV";
 				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
@@ -945,6 +964,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM TV";
 				INFOPLIST_KEY_SFM_API_BASE_URL = "https://www.the-sfm.com";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
@@ -952,7 +972,7 @@
 				SDKROOT = appletvos;
 				TVOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.tv;
 				PRODUCT_NAME = "THE SFM TV";
 				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";

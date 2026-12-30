@@ -49,6 +49,10 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
+      - name: Check the TestFlight script stops before signing when no team is set
+        run: |
+          if out="$(SFM_SUPABASE_URL=https://example.supabase.co SFM_SUPABASE_ANON_KEY=x bash ios-native/scripts/testflight.sh 2>&1)"; then exit 1; fi
+          echo "$out"; grep -q 'Could not pick a team' <<<"$out"
       - name: Finance - release checks, simulator build and screens
         run: |
           bash ios-native/scripts/check-release.sh TheSFM

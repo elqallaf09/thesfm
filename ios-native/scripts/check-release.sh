@@ -9,6 +9,10 @@ inspect() {
   [[ -f "$plist" ]] || { echo "Missing app Info.plist" >&2; return 1; }
   [[ -n "$(plutil -extract NSFaceIDUsageDescription raw "$plist")" ]] || return 1
   [[ "$(plutil -extract SFM_API_BASE_URL raw "$plist")" == "https://www.the-sfm.com" ]] || return 1
+  # App Store Connect rejects or holds an upload that lacks any of these.
+  [[ -f "$app/PrivacyInfo.xcprivacy" ]] || { echo "Missing privacy manifest" >&2; return 1; }
+  [[ "$(plutil -extract ITSAppUsesNonExemptEncryption raw "$plist")" == false ]] || { echo "Missing encryption answer" >&2; return 1; }
+  [[ -n "$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName raw "$plist")" ]] || { echo "Missing app icon" >&2; return 1; }
   if [[ "$2" == signed ]]; then
     url="$(plutil -extract SFM_SUPABASE_URL raw "$plist")"
     key="$(plutil -extract SFM_SUPABASE_ANON_KEY raw "$plist")"
