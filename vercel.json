@@ -6,6 +6,7 @@
       "release/*": true
     }
   },
+  "regions": ["bom1"],
   "installCommand": "pnpm install --frozen-lockfile",
   "crons": [
     {
