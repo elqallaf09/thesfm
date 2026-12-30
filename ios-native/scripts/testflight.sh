@@ -1,7 +1,7 @@
 #!/bin/bash
 # Archive the phone apps on a Mac and upload them to TestFlight.
-# Signing uses the Apple account added in Xcode (Settings > Accounts), so no
-# certificate, password or API key is read or stored here.
+# Signing uses the Apple account added in Xcode (Settings > Accounts), or an App
+# Store Connect API key when ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH are set.
 #
 # SFM_SUPABASE_URL=… SFM_SUPABASE_ANON_KEY=… bash ios-native/scripts/testflight.sh [scheme…]
 # Schemes default to TheSFM TheSFMInvestor TheSFMBusiness. Set SFM_TEAM_ID when
@@ -25,6 +25,12 @@ if [[ -z "$team" ]]; then
 fi
 [[ "$team" =~ ^[A-Z0-9]{10}$ ]] || fail "SFM_TEAM_ID must have 10 letters and digits."
 
+auth=()
+if [[ -n "${ASC_KEY_ID:-}" ]]; then
+  [[ -n "${ASC_ISSUER_ID:-}" && -s "${ASC_KEY_PATH:-}" ]] || fail "ASC_KEY_ID needs ASC_ISSUER_ID and ASC_KEY_PATH too."
+  auth=(-authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" -authenticationKeyPath "$ASC_KEY_PATH")
+fi
+
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 build="$(date -u +%Y%m%d%H%M)"
@@ -45,15 +51,18 @@ schemes=(TheSFM TheSFMInvestor TheSFMBusiness)
 if [[ $# -gt 0 ]]; then schemes=("$@"); fi
 for scheme in "${schemes[@]}"; do
   echo "== $scheme: building version for the App Store (build $build)"
+  # A build server has no development certificate, so the export step signs there.
+  signing=(-allowProvisioningUpdates DEVELOPMENT_TEAM="$team") check=--signed
+  if [[ ${#auth[@]} -gt 0 ]]; then signing=(CODE_SIGNING_ALLOWED=NO) check=--configured; fi
   xcodebuild -quiet -project TheSFM.xcodeproj -scheme "$scheme" -configuration Release \
     -destination 'generic/platform=iOS' -archivePath "$work/$scheme.xcarchive" -derivedDataPath "$work/$scheme" \
-    -allowProvisioningUpdates DEVELOPMENT_TEAM="$team" CURRENT_PROJECT_VERSION="$build" \
+    "${signing[@]}" CURRENT_PROJECT_VERSION="$build" \
     SFM_SUPABASE_URL="$SFM_SUPABASE_URL" SFM_SUPABASE_ANON_KEY="$SFM_SUPABASE_ANON_KEY" archive
   apps=("$work/$scheme.xcarchive/Products/Applications"/*.app)
-  bash scripts/check-release.sh --signed "${apps[0]}"
+  bash scripts/check-release.sh "$check" "${apps[0]}"
   echo "== $scheme: uploading to App Store Connect"
   xcodebuild -exportArchive -archivePath "$work/$scheme.xcarchive" -exportOptionsPlist "$work/export.plist" \
-    -exportPath "$work/$scheme-export" -allowProvisioningUpdates
+    -exportPath "$work/$scheme-export" -allowProvisioningUpdates ${auth[@]+"${auth[@]}"}
   echo "== $scheme: uploaded"
 done
 echo "Done. Apple usually needs a few minutes to process a build before it appears in TestFlight."

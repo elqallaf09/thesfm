@@ -13,11 +13,13 @@ inspect() {
   [[ -f "$app/PrivacyInfo.xcprivacy" ]] || { echo "Missing privacy manifest" >&2; return 1; }
   [[ "$(plutil -extract ITSAppUsesNonExemptEncryption raw "$plist")" == false ]] || { echo "Missing encryption answer" >&2; return 1; }
   [[ -n "$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName raw "$plist")" ]] || { echo "Missing app icon" >&2; return 1; }
-  if [[ "$2" == signed ]]; then
+  if [[ "$2" != unsigned ]]; then
     url="$(plutil -extract SFM_SUPABASE_URL raw "$plist")"
     key="$(plutil -extract SFM_SUPABASE_ANON_KEY raw "$plist")"
     [[ "$url" == https://?* && "$url" != *'$('* && "$key" != *'$('* && -n "$key" && "$key" != sb_secret_* ]] ||
       { echo "Missing or invalid public Supabase configuration" >&2; return 1; }
+  fi
+  if [[ "$2" == signed ]]; then
     codesign --verify --strict "$app"
     codesign -dvv "$app" 2>&1 | grep -E '^TeamIdentifier=[A-Z0-9]{10}$' >/dev/null
   fi
@@ -26,6 +28,13 @@ inspect() {
 if [[ "${1:-}" == --signed ]]; then
   inspect "${2:?Provide an absolute path to a signed .app}" signed
   echo "Signed application checks passed"
+  exit 0
+fi
+
+# An archive that the export step signs: everything but the signature.
+if [[ "${1:-}" == --configured ]]; then
+  inspect "${2:?Provide an absolute path to an .app}" configured
+  echo "Release configuration checks passed"
   exit 0
 fi
 
