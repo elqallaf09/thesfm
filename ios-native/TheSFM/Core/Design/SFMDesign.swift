@@ -233,12 +233,6 @@ struct SFMIconTile: View {
     }
 }
 
-/// Gives a value without its own identity a place in a row group.
-struct SFMIndexed<Value>: Identifiable {
-    let id: Int
-    let value: Value
-}
-
 /// The brand-coloured panel at the top of a screen. Everything inside is light.
 struct SFMHero<Content: View>: View {
     @ViewBuilder let content: () -> Content

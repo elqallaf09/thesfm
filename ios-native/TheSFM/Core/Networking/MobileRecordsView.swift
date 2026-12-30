@@ -486,7 +486,7 @@ private struct MobileRecordList: View {
         .refreshable { await load() }
         .onChange(of: auth.isDeviceLocked) { _, locked in if locked { clearPrivateState() } }
         .onChange(of: auth.identityRevision) { _, _ in clearPrivateState() }
-        .sheet(item: editor(onDetail: false)) { editorSheet($0) }
+        .sheet(item: editorBinding(onDetail: false)) { editorSheet($0) }
         .sheet(isPresented: $businessDocumentUploading) {
             MobileBusinessDocumentUpload(language: language) { await load() }
                 .environmentObject(auth)
@@ -606,7 +606,7 @@ private struct MobileRecordList: View {
                 guard let recordId, case let .success(urls) = result, let url = urls.first else { return }
                 Task { await uploadAttachment(url, recordId: recordId) }
             }
-            .sheet(item: editor(onDetail: true)) { editorSheet($0) }
+            .sheet(item: editorBinding(onDetail: true)) { editorSheet($0) }
             .confirmationDialog(tr("حذف السجل من حساب الموقع؟", "Delete from website account?", "Supprimer du compte du site ?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
                 Button(tr("حذف", "Delete", "Supprimer"), role: .destructive) { if let id = deleting?["id"] { Task { do { try await mutate("DELETE", body: ["id": id]); deleting = nil; opened = nil; await load() } catch { failed = true } } } }
             }
@@ -614,7 +614,7 @@ private struct MobileRecordList: View {
     }
 
     /// A sheet must open from the screen on top, so the list and the detail each own one.
-    private func editor(onDetail: Bool) -> Binding<RecordEditorSelection?> {
+    private func editorBinding(onDetail: Bool) -> Binding<RecordEditorSelection?> {
         Binding(get: { (opened != nil) == onDetail ? editor : nil }, set: { editor = $0 })
     }
 

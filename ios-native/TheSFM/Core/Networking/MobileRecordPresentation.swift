@@ -2,8 +2,7 @@ import SwiftUI
 
 /// What a stored code means to a reader. An unknown code is shown as it was saved.
 enum MobileCode {
-    static func title(_ code: String, _ language: String) -> String {
-        let names: [String: (String, String, String)] = [
+    private static let names: [String: (String, String, String)] = [
             "received": ("مستلم", "Received", "Reçu"), "expected": ("متوقع", "Expected", "Attendu"),
             "month": ("شهر", "Months", "Mois"), "months": ("شهر", "Months", "Mois"), "year": ("سنة", "Years", "Ans"), "years": ("سنة", "Years", "Ans"),
             "above": ("فوق السعر", "Above", "Au-dessus"), "below": ("تحت السعر", "Below", "En dessous"),
@@ -18,7 +17,9 @@ enum MobileCode {
             "education": ("تعليم", "Education", "Éducation"), "entertainment": ("ترفيه", "Entertainment", "Loisirs"), "travel": ("سفر", "Travel", "Voyage"), "general": ("عام", "General", "Général"),
             "salary": ("راتب", "Salary", "Salaire"), "bonus": ("مكافأة", "Bonus", "Prime"), "business_subscription": ("اشتراك عميل", "Client subscription", "Abonnement client"), "freelance": ("عمل حر", "Freelance", "Indépendant"),
             "stock": ("سهم", "Stock", "Action"), "stocks": ("أسهم", "Stocks", "Actions"), "crypto": ("عملة رقمية", "Crypto", "Crypto"), "etf": ("صندوق", "Fund", "Fonds"), "commodity": ("سلعة", "Commodity", "Matière première"),
-        ]
+    ]
+
+    static func title(_ code: String, _ language: String) -> String {
         guard let name = names[code.lowercased()] else { return code }
         return language == "ar" ? name.0 : language == "fr" ? name.2 : name.1
     }
