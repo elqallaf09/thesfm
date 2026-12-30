@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ load: vi.fn() }));
 vi.mock('next/cache', () => ({ unstable_cache: (run: () => unknown) => run }));
@@ -26,11 +26,7 @@ const quote = {
 } as unknown as SfmTraderQuote;
 const apple = { symbol: 'AAPL', assetType: 'STOCK' } as const;
 
-beforeEach(() => {
-  mocks.load.mockReset();
-  vi.stubEnv('VERCEL_ENV', 'preview');
-});
-afterEach(() => { vi.unstubAllEnvs(); });
+beforeEach(() => { mocks.load.mockReset(); });
 
 describe('asset readings', () => {
   it('carries the engine numbers through and leaves evidence grades out of the strategies', () => {
@@ -55,7 +51,7 @@ describe('asset readings', () => {
     expect(readingTrend(3, null, 1)).toBeNull();
   });
 
-  it('returns every asset even when one provider call fails', async () => {
+  it('lists only the assets that could be scored when one provider call fails', async () => {
     mocks.load.mockImplementation(async ([symbol]: string[]) => {
       if (symbol === 'NVDA') throw new Error('provider down');
       return { quotes: [quote] };
@@ -63,10 +59,7 @@ describe('asset readings', () => {
     const response = await GET(new Request('http://localhost/api/ai-analyst/readings'));
     const readings = parseReadings(await response.json());
     const symbols = OVERVIEW_ASSETS.map(item => item.symbol);
-    // The asset without a reading moves to the end; the others keep their order.
-    expect(readings?.map(item => item.symbol)).toEqual([...symbols.filter(symbol => symbol !== 'NVDA'), 'NVDA']);
-    expect(readings?.find(item => item.symbol === 'NVDA')).toMatchObject({ price: null, tone: 'unavailable' });
-    expect(readings?.[0].tone).not.toBe('unavailable');
+    expect(readings?.map(item => item.symbol)).toEqual(symbols.filter(symbol => symbol !== 'NVDA'));
   });
 
   it('writes a complete sentence in each language', () => {
