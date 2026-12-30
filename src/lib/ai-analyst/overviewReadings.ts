@@ -1,10 +1,11 @@
+import { marketProviderName } from '@/lib/market/providerNames';
 import type { SfmTraderQuote } from '@/lib/trader/sfmMarketQuotes';
 
 export type ReadingTone = 'positive' | 'watch' | 'negative' | 'unavailable';
 export type ReadingTrend = 'bullish' | 'bearish' | 'neutral';
 export type OverviewReading = {
   symbol: string;
-  assetType: 'STOCK' | 'ETF';
+  assetType: 'STOCK' | 'ETF' | 'CRYPTO';
   exchange: string | null;
   currency: string | null;
   price: number | null;
@@ -13,6 +14,7 @@ export type OverviewReading = {
   priceAsOf: string | null;
   /** Last trading day used by the indicators. */
   readingAsOf: string | null;
+  /** Where the scored history came from, or the price when there is no reading. */
   source: string | null;
   tone: ReadingTone;
   trend: ReadingTrend | null;
@@ -38,6 +40,8 @@ export const OVERVIEW_ASSETS = [
   { symbol: 'SPY', assetType: 'ETF' },
   { symbol: 'GLD', assetType: 'ETF' },
   { symbol: 'KFH.KW', assetType: 'STOCK' },
+  { symbol: 'BTCUSD', assetType: 'CRYPTO' },
+  { symbol: 'ETHUSD', assetType: 'CRYPTO' },
 ] as const satisfies ReadonlyArray<Pick<OverviewReading, 'symbol' | 'assetType'>>;
 
 // Data quality and risk grade the evidence, not the asset, so they are not strategies here.
@@ -66,7 +70,7 @@ export function toOverviewReading(asset: Pick<OverviewReading, 'symbol' | 'asset
     changePercent: (quote?.price != null ? quote.changePercent : reference?.changePercent) ?? null,
     priceAsOf: quote?.sfmProvenance.observedAt ?? reference?.observedAt ?? null,
     readingAsOf: evidence?.asOf ?? null,
-    source: quote?.upstreamSource ?? null,
+    source: marketProviderName(evidence?.provider) ?? quote?.upstreamSource ?? null,
     tone: evidence ? TONES[evidence.assessment] ?? 'unavailable' : 'unavailable',
     trend: readingTrend(evidence?.referenceClose ?? null, indicators?.ema20 ?? null, indicators?.ema50 ?? null),
     rsi: indicators?.rsi14 ?? null,

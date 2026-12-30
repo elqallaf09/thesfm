@@ -24,20 +24,23 @@ function cachedReading(asset: Asset): Promise<OverviewReading> {
     const reading = await load(asset);
     if (reading.tone === 'unavailable') throw new IncompleteReading(reading);
     return reading;
-  }, ['ai-analyst-reading-v1', asset.symbol], { revalidate: 3_600 });
+  }, ['ai-analyst-reading-v2', asset.symbol], { revalidate: 3_600 });
   return unstable_cache(async () => {
     try {
       return await complete();
     } catch (error) {
       return error instanceof IncompleteReading ? error.reading : toOverviewReading(asset, undefined);
     }
-  }, ['ai-analyst-reading-any-v1', asset.symbol], { revalidate: 900 })();
+  }, ['ai-analyst-reading-any-v2', asset.symbol], { revalidate: 900 })();
 }
 
 export async function GET(request: Request) {
   const limited = rateLimitRequest(request, { max: 30, prefix: 'ai-analyst-readings' });
   if (limited) return limited;
-  const readings = await Promise.all(OVERVIEW_ASSETS.map(cachedReading));
+  // Assets with a reading come first, so the page never opens on an empty one
+  // while another asset has something to show.
+  const readings = (await Promise.all(OVERVIEW_ASSETS.map(cachedReading)))
+    .sort((a, b) => Number(a.tone === 'unavailable') - Number(b.tone === 'unavailable'));
   return NextResponse.json({ ok: true, generatedAt: new Date().toISOString(), readings } satisfies OverviewReadingsResponse, {
     headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=900' },
   });

@@ -1,3 +1,4 @@
+import { marketProviderName } from '@/lib/market/providerNames';
 import {
   type FundamentalsUnavailableReason,
   normalizeMarketSymbolInput,
@@ -1219,18 +1220,9 @@ export async function proxyHistory(symbolInput: unknown, assetTypeInput: unknown
     assetType,
   });
   if (providerHistory.ok && providerHistory.data.length > 0) {
-    const providerName = providerHistory.provider === 'twelve_data'
-      ? 'Twelve Data'
-      : providerHistory.provider === 'finnhub'
-        ? 'Finnhub'
-        : providerHistory.provider === 'eodhd'
-          ? 'EODHD'
-          : providerHistory.provider === 'marketstack'
-            ? 'Marketstack'
-            : 'Yahoo Finance';
     return {
       success: true,
-      source: providerName,
+      source: marketProviderName(providerHistory.provider) ?? providerHistory.provider,
       fallbackProvider: providerHistory.provider,
       marketDataService: providerHistory.provider === 'yahoo' ? 'degraded' : 'connected',
       symbol,

@@ -56,7 +56,11 @@ export function parseNews(payload: unknown): NewsLine[] | null {
     .slice(0, 4);
 }
 
-export type EventKind = 'gdp' | 'cpi' | 'ppi' | null;
+const EVENT_KINDS = [
+  ['gdp', /^gdp monthly/i], ['cpi', /^consumer price (?:inflation|index)/i], ['ppi', /^producer price (?:inflation|index)/i],
+  ['jobs', /^employment situation/i], ['fed', /^federal reserve interest rate/i], ['ecb', /^european central bank interest rate/i],
+] as const;
+export type EventKind = (typeof EVENT_KINDS)[number][0] | null;
 export type EventLine = { id: string; title: string; kind: EventKind; country: string; at: string };
 export function parseEvents(payload: unknown): EventLine[] | null {
   const root = record(payload);
@@ -68,7 +72,7 @@ export function parseEvents(payload: unknown): EventLine[] | null {
     // The statistics office lists the data file and methodology notes as
     // separate releases next to the headline number.
     if (!title || !Number.isFinite(Date.parse(at)) || /time series$|^research and developments/i.test(title)) return [];
-    const kind: EventKind = /^gdp monthly/i.test(title) ? 'gdp' : /^consumer price inflation/i.test(title) ? 'cpi' : /^producer price inflation/i.test(title) ? 'ppi' : null;
+    const kind: EventKind = EVENT_KINDS.find(([, pattern]) => pattern.test(title))?.[0] ?? null;
     const country = text(item.country);
     const key = `${kind ?? title}|${country}|${at}`;
     if (seen.has(key)) return [];

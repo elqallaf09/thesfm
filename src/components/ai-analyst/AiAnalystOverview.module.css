@@ -10,7 +10,7 @@
 .slot { display: grid; align-content: start; gap: 18px; min-inline-size: 0; }
 /* Measured heights of the finished market tiles and readings table. */
 .slot[data-slot='market'] { min-block-size: 153px; }
-.slot[data-slot='readings'][data-status='loading'] { min-block-size: 415px; }
+.slot[data-slot='readings'][data-status='loading'] { min-block-size: 529px; }
 .detailsPending { min-block-size: 480px; }
 
 .indices { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; list-style: none; }
@@ -76,7 +76,7 @@
 }
 @container (max-width: 840px) {
   .slot[data-slot='market'][data-status='loading'] { min-block-size: 387px; }
-  .slot[data-slot='readings'][data-status='loading'] { min-block-size: 632px; }
+  .slot[data-slot='readings'][data-status='loading'] { min-block-size: 830px; }
   .panel { gap: 14px; padding: 18px; }
   .indices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .indices li { padding: 12px; }
