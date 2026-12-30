@@ -40,11 +40,14 @@ function Panel({ id, title, body, action, children }: { id: string; title: strin
   </section>;
 }
 
-function FeedState({ feed, children }: { feed: Feed<unknown> & { reload: () => void }; children: ReactNode }) {
+/** Keeps the room of the finished panel while it loads, so nothing below it moves when data arrives. */
+function FeedState({ feed, slot, children }: { feed: Feed<unknown> & { reload: () => void }; slot?: 'market' | 'readings'; children: ReactNode }) {
   const { copy } = useOverviewCopy();
-  if (feed.status === 'loading') return <p className={styles.state} role="status">{copy.loading}</p>;
-  if (feed.status === 'failed') return <p className={styles.state} role="status">{copy.failed}<button type="button" onClick={feed.reload}><RefreshCw size={16} aria-hidden="true" />{copy.retry}</button></p>;
-  return children;
+  return <div className={styles.slot} data-slot={slot} data-status={feed.status}>
+    {feed.status === 'loading' ? <p className={styles.state} role="status">{copy.loading}</p>
+      : feed.status === 'failed' ? <p className={styles.state} role="status">{copy.failed}<button type="button" onClick={feed.reload}><RefreshCw size={16} aria-hidden="true" />{copy.retry}</button></p>
+        : children}
+  </div>;
 }
 
 export function MarketPanel() {
@@ -54,8 +57,8 @@ export function MarketPanel() {
     const move = feed.data?.moves.find(item => item.symbol === index.symbol);
     return move ? [{ ...move, name: index[locale] }] : [];
   });
-  return <Panel id="ai-analyst-market-title" title={copy.market} body={marketSentence(locale, moves) || undefined}>
-    <FeedState feed={feed}>
+  return <Panel id="ai-analyst-market-title" title={copy.market} body={marketSentence(locale, moves) || '\u00a0'}>
+    <FeedState feed={feed} slot="market">
       <ul className={styles.indices}>{moves.map(item => <li key={item.symbol}>
         <span>{item.name}</span><strong dir="ltr">{price(locale, item.price)}</strong><Percent locale={locale} value={item.change} />
       </li>)}</ul>
@@ -117,7 +120,7 @@ export function ReadingsPanel() {
   const current = readings.find(item => item.symbol === selected) ?? readings[0];
   return <>
     <Panel id="ai-analyst-readings-title" title={copy.readings} body={copy.readingsBody}>
-      <FeedState feed={feed}>
+      <FeedState feed={feed} slot="readings">
         <table className={styles.table}>
           <thead><tr>{[copy.asset, copy.price, copy.change, copy.trend, 'RSI', copy.risk, copy.reading].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
           <tbody>{readings.map(item => <tr key={item.symbol} data-selected={item === current || undefined}>
@@ -133,7 +136,7 @@ export function ReadingsPanel() {
         <p className={styles.footnote}>{copy.note}</p>
       </FeedState>
     </Panel>
-    {current ? <ReadingDetails item={current} /> : null}
+    {current ? <ReadingDetails item={current} /> : feed.status === 'loading' ? <div className={`${styles.panel} ${styles.detailsPending}`} aria-hidden="true" /> : null}
   </>;
 }
 
