@@ -69,6 +69,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: [
         '/',
         '/about',
+        '/faq',
         '/contact',
         '/financial-theories',
         '/ebooks',

@@ -56,6 +56,7 @@ export const publicRoutes = [
   '/fr',
   '/about',
   '/contact',
+  '/faq',
   '/ebooks',
   '/ebooks/candlestick-analysis',
   '/ebooks/savings-investment-ar',

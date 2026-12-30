@@ -29,6 +29,8 @@
   --lh-card-title: 28px;
   --fs-section: 22px;
   --lh-section: 34px;
+  --fs-hero: 48px;
+  --lh-hero: 66px;
   --fs-page: 32px;
   --lh-page: 44px;
   --fs-kpi: 28px;
@@ -222,6 +224,8 @@
 /* Phones keep the same reading sizes; only the display roles step down. */
 @media (max-width: 640px) {
   :root {
+    --fs-hero: 34px;
+    --lh-hero: 48px;
     --fs-page: 27px;
     --lh-page: 38px;
     --fs-section: 20px;

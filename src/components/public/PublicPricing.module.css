@@ -1,0 +1,37 @@
+.section { width: min(100% - 40px, 1080px); margin-inline: auto; padding-block-end: 72px; }
+.section[id] { scroll-margin-block-start: 90px; }
+.sectionHeading h2 { color: var(--foreground); font-size: var(--fs-section, 22px); line-height: var(--lh-section, 34px); font-weight: 700; font-family: var(--font-heading); }
+.sectionHeading p { margin-block-start: 14px; color: var(--foreground-muted); }
+.primaryButton, .secondaryButton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 50px; padding: 12px 24px; border: 1px solid transparent;
+  border-radius: var(--radius-control); font-size: var(--fs-label, 13px); font-weight: 600;
+  line-height: var(--lh-label, 20px); text-align: center; transition: background-color 160ms ease, border-color 160ms ease;
+}
+.primaryButton { background: var(--primary); color: var(--primary-foreground); }
+.primaryButton:hover { background: var(--primary-hover); color: var(--primary-foreground); }
+.secondaryButton { background: var(--surface); color: var(--foreground); border-color: var(--border-strong); }
+.secondaryButton:hover { background: var(--surface-hover); color: var(--foreground); }
+.pricingControls { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 16px; }
+.segments { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-secondary); }
+.segments button { min-height: 40px; padding: 8px 14px; border: 0; background: transparent; color: var(--foreground-muted); border-radius: var(--radius-sm); font-size: var(--fs-label, 13px);line-height:var(--lh-label, 20px); }
+.segments button[aria-pressed="true"] { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-xs); }
+.currency { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size:var(--fs-label, 13px);line-height:var(--lh-label, 20px); }
+.billingNote { margin-block: 20px 32px; text-align: center; color: var(--foreground-muted); font-size: var(--fs-small, 14px);line-height:var(--lh-small, 22px); }
+.pricingGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+.pricingCard { display: flex; flex-direction: column; padding: 28px; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface); }
+.featuredPlan { border: 2px solid var(--primary); box-shadow: var(--shadow-md); }
+.planTitle { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; align-items: center; min-height: 32px; }
+.planTitle h3 { font-size: var(--fs-card-title, 17px); line-height: var(--lh-card-title, 26px); font-weight: 600;font-family:var(--font-body); }
+.badge { display: inline-flex; padding: 4px 10px; border-radius: var(--radius-pill); color: var(--primary); background: var(--primary-soft); font-size: var(--fs-label, 13px); font-weight: 600;line-height:var(--lh-label, 20px); }
+.price { display: block; align-self: flex-start; margin-block-start: 24px; font-size: var(--fs-kpi, 26px); line-height: var(--lh-kpi, 32px);font-weight:600;font-family:var(--font-mono); }
+.priceMeta { color: var(--foreground-muted); font-size: var(--fs-caption, 12px);line-height:var(--lh-caption, 18px); }
+.pricingCard > p { margin-block-start: 20px; color: var(--foreground-muted); font-size: var(--fs-small, 14px); line-height: var(--lh-small, 22px); }
+.pricingCard ul { display: grid; gap: 14px; margin-block: 24px 28px; list-style: none; }
+.pricingCard li { display: flex; align-items: center; gap: 8px; font-size:var(--fs-small, 14px);line-height:var(--lh-small, 22px); }
+.pricingCard li svg { color: var(--primary); }
+.pricingCard > :is(a, button) { margin-block-start: auto; width: 100%; }
+.error { margin-block: 16px; padding: 14px; background: var(--danger-soft); color: var(--danger); border-radius: var(--radius-control); }
+@media (max-width: 900px) {
+  .pricingGrid { grid-template-columns: minmax(0, 1fr); }
+}

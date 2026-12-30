@@ -165,7 +165,7 @@ export default function ContactPage() {
 
   const navLinks = [
     { href: '/about', label: text.about },
-    { href: '/#faq', label: text.faq },
+    { href: '/faq', label: text.faq },
   ];
 
   function contactErrorMessage(code?: string) {

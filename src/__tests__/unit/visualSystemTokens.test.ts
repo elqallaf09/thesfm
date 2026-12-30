@@ -395,7 +395,7 @@ describe('central visual-system contract', () => {
     expect(landingStyles).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|\bTajawal\b|\bArial\b/i);
     expect(landingStyles).not.toContain('html.dark .landing-page');
     expect(landingStyles).not.toMatch(/(?:linear|radial|conic)-gradient\(/i);
-    expect(landingStyles.match(/background: var\(--hero-gradient\);/g)).toHaveLength(1);
+    expect(landingStyles).not.toContain('var(--hero-gradient)');
     expect(landingPage).toContain('data-financial-value="true"');
   });
 

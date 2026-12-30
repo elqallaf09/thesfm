@@ -99,6 +99,7 @@ describe('Phase 3.1 global-controls contract', () => {
       'src/app/(auth)/login/page.tsx',
       'src/app/about/page.tsx',
       'src/app/contact/page.tsx',
+      'src/app/faq/page.tsx',
       'src/app/investment-check/page.tsx',
       'src/app/page.tsx',
       'src/app/profile/page.tsx',
@@ -106,7 +107,7 @@ describe('Phase 3.1 global-controls contract', () => {
     ]);
 
     const publicRouteRegistry = read('src/config/workspaces/public-shell-routes.ts');
-    for (const route of ['/', '/login', '/reset-password', '/about', '/contact', '/investment-check']) {
+    for (const route of ['/', '/login', '/reset-password', '/about', '/contact', '/faq', '/investment-check']) {
       expect(publicRouteRegistry).toContain(`'${route}'`);
     }
 

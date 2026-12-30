@@ -79,7 +79,7 @@ describe('Phase 3.3 workspace-navigation architecture', () => {
       ['/ai-analyst/overview', 'ai-analyst'],
       ['/energy-stocks', 'energy-stocks'],
       ['/security', 'security'],
-      ['/#faq', 'support-faq'],
+      ['/faq', 'support-faq'],
     ] as const) {
       expect(findSelectedNavigationItemId(source, NAV_GROUPS, SUPPORT_LINKS), source).toBe(expected);
     }
