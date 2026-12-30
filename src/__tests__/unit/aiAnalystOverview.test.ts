@@ -9,6 +9,9 @@ import { GET } from '@/app/api/ai-analyst/readings/route';
 import { OVERVIEW_COPY, marketSentence, readingSentence } from '@/components/ai-analyst/overviewCopy';
 import { parseEvents, parseMarket, parseNews, parseReadings } from '@/components/ai-analyst/overviewFeeds';
 import { OVERVIEW_ASSETS, readingTrend, toOverviewReading } from '@/lib/ai-analyst/overviewReadings';
+import { normalizeMarketSymbolInput } from '@/lib/market/marketService';
+import { krakenPair } from '@/lib/market/providers/krakenHistory';
+import { marketProviderName } from '@/lib/market/providerNames';
 import { buildResearchEvidence } from '@/lib/trader/researchEvidence';
 import type { SfmTraderQuote } from '@/lib/trader/sfmMarketQuotes';
 
@@ -55,7 +58,9 @@ describe('asset readings', () => {
     });
     const response = await GET(new Request('http://localhost/api/ai-analyst/readings'));
     const readings = parseReadings(await response.json());
-    expect(readings?.map(item => item.symbol)).toEqual(OVERVIEW_ASSETS.map(item => item.symbol));
+    const symbols = OVERVIEW_ASSETS.map(item => item.symbol);
+    // The asset without a reading moves to the end; the others keep their order.
+    expect(readings?.map(item => item.symbol)).toEqual([...symbols.filter(symbol => symbol !== 'NVDA'), 'NVDA']);
     expect(readings?.find(item => item.symbol === 'NVDA')).toMatchObject({ price: null, tone: 'unavailable' });
     expect(readings?.[0].tone).not.toBe('unavailable');
   });
@@ -69,7 +74,28 @@ describe('asset readings', () => {
   });
 });
 
+describe('history source', () => {
+  it('names the provider that supplied the scored history, not the price provider', () => {
+    const kraken = buildResearchEvidence(history, 'kraken', 'crypto', Date.UTC(2026, 11, 30));
+    expect(toOverviewReading({ symbol: 'BTCUSD', assetType: 'CRYPTO' }, { ...quote, upstreamSource: 'Finnhub', research: kraken } as SfmTraderQuote).source).toBe('Kraken');
+    expect(marketProviderName('unknown_feed')).toBeNull();
+  });
+
+  it('can load history for every listed crypto asset without a paid key', () => {
+    for (const { symbol, assetType } of OVERVIEW_ASSETS.filter(item => item.assetType === 'CRYPTO')) {
+      const normalized = normalizeMarketSymbolInput(symbol, assetType.toLowerCase());
+      expect(krakenPair(normalized.symbol ?? symbol, { symbol: normalized.symbol ?? symbol, assetType: 'crypto' })).not.toBeNull();
+    }
+  });
+});
+
 describe('overview feeds', () => {
+  it('names United States releases in the reader language', () => {
+    const at = { country: 'US', dateTimeUtc: '2027-01-08T13:30:00.000Z' };
+    const events = parseEvents({ ok: true, items: [{ ...at, id: 'a', title: 'Employment Situation' }, { ...at, id: 'b', title: 'Consumer Price Index' }, { ...at, id: 'c', title: 'Producer Price Index' }, { ...at, id: 'd', title: 'Federal Reserve interest rate decision (FOMC)' }] });
+    expect(events?.map(item => item.kind)).toEqual(['jobs', 'cpi', 'ppi', 'fed']);
+  });
+
   it('drops prices that are missing instead of showing zero', () => {
     const market = parseMarket({ lastUpdated: 'x', prices: {
       a: { symbol: '^GSPC', price: 7393.4, changePercent: -0.34, available: true },

@@ -183,6 +183,24 @@ describe('market-news normalization and security', () => {
     expect(sanitizeExternalText('<img src=x onerror=alert(1)>Clean')).toBe('Clean');
   });
 
+  it('drops a publisher outage page without dropping news about maintenance', () => {
+    const titles = [
+      'Site Under Maintenance - | الموقع قيد الصيانة - Capital Markets Authority State of Kuwait',
+      '404 - Page not found',
+      'Kuwait refinery unit under maintenance until March',
+      '500 companies report a pricing error',
+    ];
+    const items = titles.map((title, index) => `<item><title>${title}</title><link>https://example.com/${index}</link><pubDate>Thu, 10 Jul 2026 10:00:00 GMT</pubDate></item>`).join('');
+    const parsed = parseFinancialNewsFeed(`<?xml version="1.0"?><rss><channel>${items}</channel></rss>`, {
+      providerId: 'rss-test', providerName: 'RSS Test', sourceId: 'rss-test', sourceName: 'RSS Test',
+      sourceType: 'public_rss', sourceDomain: 'example.com', sourceNetworkId: 'example.com',
+      sourceReliability: 0.7, sourcePriority: 3, isOfficial: false,
+    }, NOW);
+
+    expect(parsed.items.map(item => item.title)).toEqual(titles.slice(2));
+    expect(parsed.rejectedByReason.site_status_page).toBe(2);
+  });
+
   it('keeps a source-specific stable hash when it is the article identifier', () => {
     const xml = `<?xml version="1.0"?><rss><channel>
       <item><title>إعلان أول</title><link>https://www.boursakuwait.com.kw/ar/news/view#BK54055</link><pubDate>Sun, 27 Sep 2026 10:17:39 +0300</pubDate></item>

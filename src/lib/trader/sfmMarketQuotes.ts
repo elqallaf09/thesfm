@@ -6,6 +6,7 @@ import {
 import { isValidPrice } from '@/lib/market/quoteNormalization';
 import { buildResearchEvidence, cleanResearchHistory, type ResearchEvidence } from './researchEvidence';
 import { isCurrentSfmQuote, referenceQuote } from '@/lib/trader/quoteEvidence';
+import { marketProviderName } from '@/lib/market/providerNames';
 import { getSfmMarketHistory } from '@/lib/sfm-market/history';
 import { getSfmMarketQuote } from '@/lib/sfm-market/engine';
 import {
@@ -64,16 +65,6 @@ function sfmAssetType(value: TraderAssetType | undefined) {
 
 function traderProvider(value: string | null): TraderQuoteProvider | null {
   if (value === 'finnhub' || value === 'twelve_data' || value === 'eodhd' || value === 'marketstack' || value === 'fmp' || value === 'gold_api') return value;
-  return null;
-}
-
-function providerDisplayName(value: string | null) {
-  if (value === 'gold_api') return 'Gold API';
-  if (value === 'fmp') return 'Financial Modeling Prep';
-  if (value === 'finnhub') return 'Finnhub';
-  if (value === 'twelve_data') return 'Twelve Data';
-  if (value === 'eodhd') return 'EODHD';
-  if (value === 'marketstack' || value === 'fmp') return 'Marketstack';
   return null;
 }
 
@@ -256,7 +247,7 @@ async function loadOne(symbol: string, meta: TraderCatalogSymbol | undefined, op
   if (!quote || !isValidPrice(quote.price)) {
     const empty = unavailableQuote(symbol, meta, historyResult.ok ? 'sfm_quote_unavailable' : historyResult.reason ?? 'sfm_market_data_unavailable');
     const indicators = research.technicalSummary.indicators;
-    return { ...empty, research, history, upstreamSource: providerDisplayName(historyProvider ?? null), samples: history.length, chartAvailable: history.length >= 2,
+    return { ...empty, research, history, upstreamSource: marketProviderName(historyProvider ?? null), samples: history.length, chartAvailable: history.length >= 2,
       technicalAvailable: research.available, technicalAsOf: research.asOf, technicalSummary: research.technicalSummary,
       strategies: research.strategies, strategyAgreement: research.strategyAgreement, strategyCount: research.strategyCount,
       dataSufficiency: research.dataSufficiency, dataQualityStatus: research.dataQualityStatus,
@@ -284,7 +275,7 @@ async function loadOne(symbol: string, meta: TraderCatalogSymbol | undefined, op
   const sufficient = recommendation.dataSufficiency.sufficient && research.freshness === 'recent' && quoteAvailable && recommendation.finalRecommendation !== 'Insufficient data';
   const indicators = recommendation.technicalSummary.indicators;
   const provider = traderProvider(quote.provenance.upstreamProvider);
-  const upstreamName = quote.provenance.upstreamProviderName ?? providerDisplayName(quote.provenance.upstreamProvider);
+  const upstreamName = quote.provenance.upstreamProviderName ?? marketProviderName(quote.provenance.upstreamProvider);
   const assetType = traderAssetType(quote.assetType);
   const shariah = shariahFor(meta, quote);
   const metadataResult = normalizeTraderSymbolMetadata({

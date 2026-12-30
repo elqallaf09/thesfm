@@ -15,7 +15,7 @@ export const OVERVIEW_COPY = {
     strategy: { trend: 'اتباع الاتجاه', momentum: 'الزخم', support_resistance: 'الدعم والمقاومة', breakout: 'الاختراق مع الحجم', mean_reversion: 'العودة للمتوسط', volume_confirmation: 'تأكيد الحجم' },
     news: 'أخبار مؤثرة', newsEmpty: 'لا توجد أخبار عالية التأثير الآن.', allNews: 'كل الأخبار',
     events: 'الأحداث القادمة', eventsEmpty: 'لا توجد أحداث عالية التأثير في الأيام الثلاثين القادمة من المصادر المتاحة.', allEvents: 'التقويم كاملاً',
-    gdp: 'الناتج المحلي الشهري', cpi: 'تضخم المستهلك', ppi: 'تضخم المنتجين',
+    gdp: 'الناتج المحلي الشهري', cpi: 'تضخم المستهلك', ppi: 'تضخم المنتجين', jobs: 'تقرير الوظائف', fed: 'قرار الفائدة من الفدرالي', ecb: 'قرار الفائدة من المركزي الأوروبي',
     loading: 'جارٍ التحميل…', failed: 'تعذر تحميل البيانات. حاول مرة أخرى.', retry: 'إعادة المحاولة',
     updated: 'بيانات متأخرة · آخر تحديث', note: 'للمعلومات، وليست توصية بالشراء أو البيع.',
   },
@@ -32,7 +32,7 @@ export const OVERVIEW_COPY = {
     strategy: { trend: 'Trend following', momentum: 'Momentum', support_resistance: 'Support and resistance', breakout: 'Breakout with volume', mean_reversion: 'Mean reversion', volume_confirmation: 'Volume confirmation' },
     news: 'High-impact news', newsEmpty: 'No high-impact news right now.', allNews: 'All news',
     events: 'Coming up', eventsEmpty: 'The available sources list no high-impact events in the next 30 days.', allEvents: 'Full calendar',
-    gdp: 'Monthly GDP', cpi: 'Consumer inflation', ppi: 'Producer inflation',
+    gdp: 'Monthly GDP', cpi: 'Consumer inflation', ppi: 'Producer inflation', jobs: 'Jobs report', fed: 'Fed rate decision', ecb: 'ECB rate decision',
     loading: 'Loading…', failed: 'The data could not be loaded. Please try again.', retry: 'Try again',
     updated: 'Delayed data · updated', note: 'For information only, not advice to buy or sell.',
   },
@@ -49,7 +49,7 @@ export const OVERVIEW_COPY = {
     strategy: { trend: 'Suivi de tendance', momentum: 'Momentum', support_resistance: 'Support et résistance', breakout: 'Cassure avec volume', mean_reversion: 'Retour à la moyenne', volume_confirmation: 'Confirmation du volume' },
     news: 'Actualités à fort impact', newsEmpty: 'Aucune actualité à fort impact pour le moment.', allNews: 'Toutes les actualités',
     events: 'À venir', eventsEmpty: 'Les sources disponibles n’annoncent aucun événement à fort impact dans les 30 prochains jours.', allEvents: 'Calendrier complet',
-    gdp: 'PIB mensuel', cpi: 'Inflation à la consommation', ppi: 'Inflation à la production',
+    gdp: 'PIB mensuel', cpi: 'Inflation à la consommation', ppi: 'Inflation à la production', jobs: 'Rapport sur l’emploi', fed: 'Décision de taux de la Fed', ecb: 'Décision de taux de la BCE',
     loading: 'Chargement…', failed: 'Impossible de charger les données. Réessayez.', retry: 'Réessayer',
     updated: 'Données différées · mises à jour le', note: 'À titre d’information, pas un conseil d’achat ou de vente.',
   },
@@ -71,6 +71,8 @@ const ASSET_NAMES: Record<string, Record<AiAnalystLocale, string>> = {
   SPY: { ar: 'صندوق إس آند بي 500', en: 'S&P 500 fund', fr: 'Fonds S&P 500' },
   GLD: { ar: 'صندوق الذهب', en: 'Gold fund', fr: 'Fonds or' },
   'KFH.KW': { ar: 'بيت التمويل', en: 'Kuwait Finance House', fr: 'Kuwait Finance House' },
+  BTCUSD: { ar: 'بتكوين', en: 'Bitcoin', fr: 'Bitcoin' },
+  ETHUSD: { ar: 'إيثريوم', en: 'Ethereum', fr: 'Ethereum' },
 };
 export const assetName = (locale: AiAnalystLocale, symbol: string) => ASSET_NAMES[symbol]?.[locale] ?? symbol;
 
