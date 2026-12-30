@@ -104,6 +104,8 @@ test('phone app entry shows the whole verified news feed in a separate moving st
   await chooseTvDestination(page, 'strips');
   const market = page.locator('.tv-market-strip-track').first();
   await expect(market).toHaveAttribute('data-marquee', 'true');
+  // The strip stops under a mouse on purpose, and the last click can leave the pointer on it.
+  await page.mouse.move(0, 0);
   const offset = () => market.evaluate(el => el.firstElementChild!.getBoundingClientRect().x);
   const start = await offset();
   await expect.poll(async () => Math.abs((await offset()) - start)).toBeGreaterThan(25);
