@@ -36,6 +36,9 @@ export function buildResearchEvidence(history: RecommendationPricePoint[], provi
   const atr = analysis.technicalSummary.indicators.atr;
   const atrPercent = atr !== null && latest ? atr / latest.close * 100 : null;
   const confidence = analysis.dataSufficiency.sufficient && freshness === 'recent' ? analysis.confidence : null;
+  const riskLevel: 'low' | 'medium' | 'high' | null = annualizedVolatilityPercent === null && atrPercent === null ? null
+    : (annualizedVolatilityPercent ?? 0) >= 45 || (atrPercent ?? 0) >= 6 ? 'high'
+      : (annualizedVolatilityPercent ?? 0) >= 22 || (atrPercent ?? 0) >= 3 ? 'medium' : 'low';
   const round = (value: number | null) => value === null ? null : Number(value.toFixed(2));
   return {
     available: analysis.technicalAvailable, basis: 'daily_history' as const, asOf,
@@ -48,9 +51,7 @@ export function buildResearchEvidence(history: RecommendationPricePoint[], provi
     dataSufficiency: analysis.dataSufficiency, dataQualityStatus: analysis.dataQualityStatus,
     scoreBreakdown: analysis.scoreBreakdown,
     risk: {
-      level: annualizedVolatilityPercent === null && atrPercent === null ? null
-        : (annualizedVolatilityPercent ?? 0) >= 45 || (atrPercent ?? 0) >= 6 ? 'high'
-          : (annualizedVolatilityPercent ?? 0) >= 22 || (atrPercent ?? 0) >= 3 ? 'medium' : 'low',
+      level: riskLevel,
       atrPercent: round(atrPercent), annualizedVolatilityPercent: round(annualizedVolatilityPercent),
       annualizationDays, returnSamples: returns.length, maximumDrawdownPercent: history.length >= 20 ? round(drawdown) : null,
       drawdownSamples: Math.min(history.length, 120),
