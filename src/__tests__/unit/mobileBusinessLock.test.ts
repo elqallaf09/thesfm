@@ -40,8 +40,16 @@ describe('native iOS session boundary', () => {
     expect(session).toContain('protection.permits(ticket)');
     expect(session).toContain('protection.finishUnlock(attempt');
     expect(client).toMatch(/guard credential\.isCurrent[\s\S]*URLSession\.shared\.data[\s\S]*!credential\.isCurrent/);
-    expect(client.match(/try await perform\(request\)/g)).toHaveLength(4);
-    expect(read('Features/Investor/InvestorAdvancedAnalysisView.swift').match(/guard token\.isCurrent/g)).toHaveLength(4);
+    expect(client.match(/try await perform\(request\)/g)).toHaveLength(5);
+    expect(read('Core/Pages/SFMPageView.swift')).toContain('guard !Task.isCancelled, identity == auth.identityRevision');
+  });
+
+  it('keeps the lock off until the person asks for it, and always hides the app switcher picture', () => {
+    expect(session).toContain('UserDefaults.standard.bool(forKey: Self.lockKey)');
+    expect(session).toContain('resetAccess(locked: lockEnabled)');
+    expect(session).toContain('guard lockEnabled, isAuthenticated, pendingMfaMethod == nil else { return }');
+    expect(read('Core/Account/AccountView.swift')).toContain('@AppStorage(AuthSessionStore.lockKey) private var usesLock = false');
+    expect(gate).toContain('if phase != .active {');
   });
 
   it('includes Face ID purpose strings and the shared formatter in every phone target', () => {

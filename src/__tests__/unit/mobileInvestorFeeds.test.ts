@@ -16,26 +16,21 @@ describe('native Investor public-source feeds', () => {
     expect(activity).toContain('openInvestorSource(source)');
   });
 
-  it('keeps SwiftUI feeds native, source-linked, and without fabricated fallback rows', () => {
-    const store = read('ios-native/TheSFM/Features/Investor/InvestorMarketDirectory.swift');
-    const dashboard = read('ios-native/TheSFM/Features/Investor/InvestorDashboardView.swift');
+  it('opens the iOS calendar, Shariah list and stock pages from the website, with nothing filled in locally', () => {
+    const home = read('ios-native/TheSFM/Features/Investor/InvestorHomeView.swift');
+    const news = read('ios-native/TheSFM/Features/Investor/InvestorNewsView.swift');
+    const page = read('ios-native/TheSFM/Core/Pages/SFMPage.swift');
 
-    expect(store).toContain('enum InvestorPublicFeed');
-    expect(store).toContain('endpoint = "api/market-news"');
-    expect(store).toContain('URLQueryItem(name: "language", value: language)');
-    expect(store).toContain('endpoint = "api/economic-calendar"');
-    expect(store).toContain('URLQueryItem(name: "timezone", value: "Asia/Kuwait")');
-    expect(store).toContain('api/sharia-stocks/screening');
-    expect(dashboard).toContain('InvestorPublicFeedSection');
-    expect(dashboard).toContain('url.scheme == "https"');
-    expect(dashboard).toContain('never invents fallback items');
+    for (const id of ['markets', 'calendar', 'shariah']) expect(home).toContain(`.page("${id}", [:])`);
+    expect(home).toContain('SFMDestination.page("asset", ["symbol": instrument.id');
+    expect(news).toContain('$0.scheme == "https"');
+    expect(page).toContain('address.scheme == "https"');
+    expect(page).toContain('default: self = .unknown');
   });
 
   it('uses only recorded history and the existing technical endpoint for the native market-analysis views', () => {
     const expo = read('apps/expo-go/src/MarketsScreen.tsx');
     const android = read('apps/native-shared/android/src/main/java/com/thesfm/mobile/MobileActivity.kt');
-    const swiftStore = read('ios-native/TheSFM/Features/Investor/InvestorMarketDirectory.swift');
-    const swiftDashboard = read('ios-native/TheSFM/Features/Investor/InvestorDashboardView.swift');
 
     expect(expo).toContain('/api/sfm-market/v1/history/${encodeURIComponent(symbol)}?limit=60');
     expect(expo).toContain('/api/sfm-market/v1/trader/technical/${encodeURIComponent(symbol)}');
@@ -43,10 +38,5 @@ describe('native Investor public-source feeds', () => {
     expect(android).toContain('/api/sfm-market/v1/history/${URLEncoder.encode(symbol, "UTF-8")}?limit=60');
     expect(android).toContain('/api/sfm-market/v1/trader/technical/${URLEncoder.encode(symbol, "UTF-8")}');
     expect(android).toContain('marketAnalysisSymbol');
-    expect(swiftStore).toContain('InvestorMarketAnalysisStore');
-    expect(swiftStore).toContain('api/sfm-market/v1/history/');
-    expect(swiftStore).toContain('api/sfm-market/v1/trader/technical/');
-    expect(swiftDashboard).toContain('InvestorMarketAnalysisView');
-    expect(swiftDashboard).toContain('does not invent fallback values');
   });
 });

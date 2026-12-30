@@ -8,7 +8,6 @@ private struct BusinessRefreshKey: Hashable {
 struct BusinessRootView: View {
     @EnvironmentObject private var authSession: AuthSessionStore
     @AppStorage("sfm-language") private var language = "ar"
-    @AppStorage("sfm-theme") private var theme = "dark"
     @State private var selectedTab: BusinessTab = .home
     @State private var sectionsPath: [SFMDestination] = []
 
@@ -43,15 +42,9 @@ struct BusinessRootView: View {
                         .tag(BusinessTab.account)
                 }
             } else {
-                NavigationStack {
-                    BusinessLoginView()
-                        .sfmListGround()
-                        .navigationTitle("THE SFM Business")
-                        .navigationBarTitleDisplayMode(.inline)
-                }
+                SFMLoginView()
             }
         }
-        .sfmProductStyle(.business, theme: theme)
         .onChange(of: authSession.identityRevision) { _, _ in
             sectionsPath = []
             selectedTab = .home
@@ -92,6 +85,7 @@ private struct BusinessDestinationView: View {
                 sfmText("شنو أولوياتي مع الفواتير؟", "What should I prioritize in invoices?", "Quelles factures traiter en priorité ?"),
                 sfmText("كيف أقلل المصروفات؟", "How can I lower expenses?", "Comment réduire les charges ?"),
             ])
+        case .page(let page, let params): SFMPageView(page: page, params: params)
         case .account: SFMAccountView(product: .business)
         default: SFMSectionsView(product: .business, title: sfmText("الأعمال", "Business", "Activité"))
         }
@@ -120,54 +114,6 @@ private struct BusinessHomeView: View {
             return
         }
         await summaryStore.load(accessToken: token)
-    }
-}
-
-private struct BusinessLoginView: View {
-    @AppStorage("sfm-language") private var language = "ar"
-    private func tr(_ ar: String, _ en: String, _ fr: String) -> String {
-        language == "ar" ? ar : language == "fr" ? fr : en
-    }
-    @EnvironmentObject private var authSession: AuthSessionStore
-    @State private var email = ""
-    @State private var password = ""
-
-    var body: some View {
-        Form {
-            Section {
-                VStack(alignment: .leading, spacing: 10) {
-                    Label(tr("مساحة عملك", "Your workspace", "Votre espace de travail"), systemImage: "building.2.fill")
-                        .font(.title2.weight(.bold))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(tr("اعرض ملخص المشاريع والعملاء والفواتير والمبيعات من سجلات حسابك المحمية.", "View projects, customers, invoices and sales from your private records.", "Consultez les projets, clients, factures et ventes de votre compte."))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.leading)
-                }
-                .padding(.vertical, 8)
-            }
-            Section { LoginLanguagePicker() }
-            Section(tr("تسجيل الدخول", "Sign in", "Connexion")) {
-                TextField(tr("البريد الإلكتروني أو اسم المستخدم", "Email or username", "E-mail ou nom d’utilisateur"), text: $email)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .keyboardType(.emailAddress)
-                    .multilineTextAlignment(.leading)
-                SecureField(tr("كلمة المرور", "Password", "Mot de passe"), text: $password)
-                    .multilineTextAlignment(.leading)
-                Button(authSession.isAuthenticating ? tr("جارٍ تسجيل الدخول…", "Signing in…", "Connexion en cours…") : tr("تسجيل الدخول", "Sign in", "Connexion")) {
-                    Task { await authSession.signIn(email: email, password: password) }
-                }
-                .disabled(authSession.isAuthenticating || email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || password.isEmpty)
-            }
-            if let errorMessage = authSession.errorMessage {
-                Section { Text(errorMessage).foregroundStyle(.red) }
-            }
-            Section {
-                Text(tr("تُحفظ الجلسة في Keychain الخاص بالتطبيق؛ لا تُحفظ كلمة المرور.", "The app stores your session in Keychain and never saves your password.", "L’app conserve votre session dans le trousseau et n’enregistre jamais votre mot de passe."))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-        }
     }
 }
 
@@ -215,8 +161,8 @@ private struct BusinessDashboardView: View {
             ])
 
             VStack(alignment: .leading, spacing: 4) {
-                if let summary {
-                    Text(sfmText("آخر تحديث", "Last updated", "Dernière mise à jour") + " · \(summary.refreshedAt.formatted(.dateTime.hour().minute().locale(MoneyFormatter.locale(language))))")
+                if let updatedAt = summaryStore.updatedAt {
+                    Text(sfmText("آخر تحديث", "Last updated", "Dernière mise à jour") + " · \(updatedAt.formatted(.dateTime.hour().minute().locale(MoneyFormatter.locale(language))))")
                 }
                 Text(sfmText("يُعرض فقط ما يملكه حسابك، دون حفظ الأرقام على الجهاز.", "Only your account data appears here. Figures are not stored on the device.", "Seules les données de votre compte sont affichées. Elles ne sont pas conservées sur l’appareil."))
             }
@@ -264,6 +210,7 @@ private struct BusinessLink: Identifiable {
 @MainActor
 private final class BusinessSummaryStore: ObservableObject {
     @Published private(set) var summary: MobileBusinessSummary?
+    @Published private(set) var updatedAt: Date?
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
 
@@ -280,6 +227,7 @@ private final class BusinessSummaryStore: ObservableObject {
                 throw BusinessSummaryError.unavailable
             }
             self.summary = summary
+            updatedAt = .now
         } catch {
             guard accessToken.isCurrent else { return }
             errorMessage = sfmText("تعذر الاتصال ببيانات أعمالك. تحقق من الشبكة ثم أعد المحاولة.", "Could not load your business data. Check your connection and retry.", "Vérifiez votre connexion et réessayez de charger les données.")
@@ -317,7 +265,6 @@ private struct MobileBusinessSummary: Decodable {
     let monthlySales: Double?
     let monthlyOperatingExpenses: Double?
     let monthlyOperatingNet: Double?
-    let refreshedAt: Date
 }
 
 private enum BusinessSummaryError: Error {

@@ -90,7 +90,7 @@ struct InvestorOverviewView: View {
                 }
                 if let current { details(current) }
             }
-            NavigationLink(value: SFMDestination.analysis) {
+            NavigationLink(value: SFMDestination.page("analyst", [:])) {
                 SFMPanel(padding: 14) {
                     SFMRow(title: sfmText("حلّل أي أصل وقارن واسأل", "Analyse, compare and ask", "Analyser, comparer et demander"), icon: "sparkles", showsChevron: true)
                 }

@@ -3,7 +3,6 @@ import SwiftUI
 struct DashboardView: View {
     @EnvironmentObject private var authSession: AuthSessionStore
     @AppStorage("sfm-language") private var language = "ar"
-    @AppStorage("sfm-theme") private var theme = "dark"
     @State private var selectedTab: MainTab = .home
     @State private var summary: MobileFinanceSummary?
     @State private var isSummaryLoading = true
@@ -40,7 +39,6 @@ struct DashboardView: View {
                 .tabItem { Label(sfmText("حسابي", "Account", "Compte"), systemImage: "person") }
                 .tag(MainTab.account)
         }
-        .sfmProductStyle(.finance, theme: theme)
         .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
         .task(id: authSession.accessToken) { await loadSummary() }
         .onChange(of: selectedTab) { _, tab in
@@ -102,6 +100,7 @@ private struct FinanceDestinationView: View {
                 sfmText("حلل مصاريفي", "Analyze my expenses", "Analyse mes dépenses"),
                 sfmText("كيف أسدد ديوني أسرع؟", "How can I repay my debts faster?", "Comment rembourser plus vite mes dettes ?"),
             ])
+        case .page(let page, let params): SFMPageView(page: page, params: params)
         case .account: SFMAccountView(product: .finance)
         default: SFMSectionsView(product: .finance, title: sfmText("أموالي", "My finances", "Mes finances"))
         }

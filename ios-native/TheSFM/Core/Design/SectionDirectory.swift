@@ -8,12 +8,9 @@ enum SFMDestination: Hashable {
     case calculator(String)
     case companies(String)
     case news(String)
-    case marketDirectory
-    case calendar
-    case screening
     case analystOverview
-    case analysis
-    case symbol(String, String)
+    /// A section the website describes as data: its id and its parameters.
+    case page(String, [String: String])
     case teams
     case decisions
     case assistant
@@ -27,12 +24,16 @@ struct SFMSectionItem: Identifiable {
     let ar: String
     let en: String
     let fr: String
-    /// `nil` means the website has it and this app does not yet.
-    let destination: SFMDestination?
+    let destination: SFMDestination
 
     var title: String { sfmText(ar, en, fr) }
 
-    init(_ id: String, _ icon: String, _ ar: String, _ en: String, _ fr: String, _ destination: SFMDestination? = nil) {
+    /// Opens the website section with the same id.
+    init(page: String, _ icon: String, _ ar: String, _ en: String, _ fr: String) {
+        self.init(page, icon, ar, en, fr, .page(page, [:]))
+    }
+
+    init(_ id: String, _ icon: String, _ ar: String, _ en: String, _ fr: String, _ destination: SFMDestination) {
         self.id = id
         self.icon = icon
         self.ar = ar
@@ -56,82 +57,79 @@ struct SFMSectionGroup: Identifiable {
     var title: String { sfmText(ar, en, fr) }
 }
 
-/// Mirrors the website menu in src/components/navigationConfig.ts.
+/// Each app keeps to its own speciality. Together they cover the website menu in
+/// src/components/navigationConfig.ts, apart from monthly subscriptions.
 enum SectionDirectory {
     static func groups(for product: SFMProduct) -> [SFMSectionGroup] {
         switch product {
-        case .finance: return finance + [learning, companies, account]
-        case .investor: return investor + [learning, companies, account]
-        case .business: return business + [learning, companies, account]
+        case .finance: return finance
+        case .investor: return investor
+        case .business: return business
         }
     }
 
     private static let finance: [SFMSectionGroup] = [
         SFMSectionGroup(id: "money", ar: "المال الشخصي", en: "Personal finance", fr: "Finances personnelles", items: [
-            SFMSectionItem("month-close", "calendar", "إقفال الشهر", "Month close", "Clôture mensuelle"),
             SFMSectionItem("income", "arrow.down.circle", "الدخل", "Income", "Revenus", .resource("income")),
             SFMSectionItem("expenses", "cart", "المصاريف", "Expenses", "Dépenses", .resource("expenses")),
-            SFMSectionItem("subscriptions", "repeat", "الاشتراكات الشهرية", "Monthly subscriptions", "Abonnements mensuels"),
             SFMSectionItem("debts", "creditcard", "الديون", "Debts", "Dettes", .resource("debts")),
             SFMSectionItem("savings", "banknote", "المدخرات", "Savings", "Épargne", .resource("savings")),
             SFMSectionItem("goals", "target", "الأهداف المالية", "Financial goals", "Objectifs financiers", .resource("goals")),
-            SFMSectionItem("holdings", "chart.pie", "الاستثمارات", "Investments", "Investissements", .resource("holdings")),
-        ]),
-        SFMSectionGroup(id: "intelligence", ar: "الذكاء المالي", en: "Financial intelligence", fr: "Intelligence financière", items: [
-            SFMSectionItem("assistant", "sparkles", "مساعدي الذكي", "Smart assistant", "Assistant intelligent", .assistant),
-            SFMSectionItem("advisors", "person.3", "المستشارون العشرة", "Ten advisors", "Dix conseillers"),
-            SFMSectionItem("simulator", "slider.horizontal.3", "مختبر المحاكاة", "Simulation lab", "Laboratoire de simulation"),
-            SFMSectionItem("decisions", "scale.3d", "محلل القرارات", "Decision analyzer", "Analyseur de décisions"),
-        ]),
-        SFMSectionGroup(id: "giving", ar: "الزكاة والأعمال الخيرية", en: "Zakat and charity", fr: "Zakat et charité", items: giving),
-        SFMSectionGroup(id: "work", ar: "إدارة العمل", en: "Work management", fr: "Gestion du travail", items: [
+            SFMSectionItem(page: "month-close", "calendar", "إقفال الشهر", "Month close", "Clôture mensuelle"),
             SFMSectionItem("reports", "chart.bar.doc.horizontal", "مركز التقارير", "Reports center", "Centre des rapports", .reports),
-            SFMSectionItem("documents", "folder", "مركز المستندات", "Documents center", "Centre des documents"),
-            SFMSectionItem("tasks", "checklist", "مركز المهام", "Tasks center", "Centre des tâches"),
         ]),
-        SFMSectionGroup(id: "calculators", ar: "الحاسبات", en: "Calculators", fr: "Calculatrices", items: [
+        SFMSectionGroup(id: "intelligence", ar: "المساعدة والتخطيط", en: "Help and planning", fr: "Aide et planification", items: [
+            SFMSectionItem("assistant", "sparkles", "مساعدي الذكي", "Smart assistant", "Assistant intelligent", .assistant),
+            SFMSectionItem(page: "advisors", "person.3", "المستشارون العشرة", "Ten advisors", "Dix conseillers"),
             SFMSectionItem("compound", "chart.line.uptrend.xyaxis", "النمو المركب", "Compound growth", "Croissance composée", .calculator("compound")),
             SFMSectionItem("loan", "percent", "حاسبة القروض", "Loan calculator", "Calculateur de prêt", .calculator("loan")),
+        ]),
+        SFMSectionGroup(id: "giving", ar: "الزكاة والأعمال الخيرية", en: "Zakat and charity", fr: "Zakat et charité", items: giving),
+        SFMSectionGroup(id: "learning", ar: "التعلّم والمراجع", en: "Learning", fr: "Apprentissage", items: [
+            SFMSectionItem(page: "theories", "book", "النظريات المالية", "Financial theories", "Théories financières"),
+            SFMSectionItem(page: "ebooks", "books.vertical", "كتب إلكترونية", "E-books", "Livres numériques"),
         ]),
     ]
 
     static let giving: [SFMSectionItem] = [
         SFMSectionItem("zakat", "hand.raised", "الزكاة", "Zakat", "Zakat", .calculator("zakat")),
-        SFMSectionItem("khums", "building.columns", "الخمس", "Khums", "Khoums"),
-        SFMSectionItem("charity", "heart", "الأعمال الخيرية", "Charity", "Œuvres caritatives"),
-        SFMSectionItem("charity-projects", "hands.sparkles", "المشاريع الخيرية", "Charity projects", "Projets caritatifs"),
+        SFMSectionItem(page: "khums", "building.columns", "الخمس", "Khums", "Khoums"),
+        SFMSectionItem(page: "charity", "heart", "الأعمال الخيرية", "Charity", "Œuvres caritatives"),
+        SFMSectionItem(page: "charity-projects", "hands.sparkles", "المشاريع الخيرية", "Charity projects", "Projets caritatifs"),
     ]
 
     private static let investor: [SFMSectionGroup] = [
-        SFMSectionGroup(id: "market", ar: "الاستثمار والسوق", en: "Investing and markets", fr: "Investissement et marchés", items: [
+        SFMSectionGroup(id: "market", ar: "الأسواق والتحليل", en: "Markets and analysis", fr: "Marchés et analyse", items: [
             SFMSectionItem("analyst", "sparkles", "المحلل الذكي", "Smart analyst", "Analyste intelligent", .analystOverview),
-            SFMSectionItem("directory", "globe", "مركز الأسواق العالمية", "Global markets", "Marchés mondiaux", .marketDirectory),
-            SFMSectionItem("holdings", "chart.pie", "الاستثمارات", "Investments", "Investissements", .resource("holdings")),
-            SFMSectionItem("advisors", "person.3", "المستشارون العشرة", "Ten advisors", "Dix conseillers"),
-            SFMSectionItem("simulator", "slider.horizontal.3", "مختبر المحاكاة", "Simulation lab", "Laboratoire de simulation"),
-            SFMSectionItem("sfmer", "bubble.left.and.bubble.right", "SFMer", "SFMer", "SFMer"),
-            SFMSectionItem("real-estate", "building.2", "مركز السوق العقاري", "Real estate market", "Marché immobilier"),
+            SFMSectionItem(page: "markets", "globe", "دليل الأسواق", "Market directory", "Répertoire des marchés"),
+            SFMSectionItem(page: "shariah", "checkmark.shield", "الأسهم الشرعية", "Shariah stocks", "Actions charia"),
+            SFMSectionItem(page: "gold", "circle.hexagongrid", "توقعات الذهب", "Gold forecast", "Prévision de l’or"),
+            SFMSectionItem(page: "oil", "drop", "توقعات النفط", "Oil forecast", "Prévision du pétrole"),
+            SFMSectionItem(page: "real-estate", "building.2", "السوق العقاري", "Real estate market", "Marché immobilier"),
+            SFMSectionItem(page: "simulator", "slider.horizontal.3", "مختبر المحاكاة", "Simulation lab", "Laboratoire de simulation"),
         ]),
-        SFMSectionGroup(id: "forecast", ar: "محركات التوقعات", en: "Forecast engines", fr: "Moteurs de prévision", items: [
-            SFMSectionItem("gold", "circle.hexagongrid", "محرك توقعات الذهب", "Gold forecast engine", "Moteur de prévision de l’or"),
-            SFMSectionItem("oil", "drop", "محرك توقعات النفط", "Oil forecast engine", "Moteur de prévision du pétrole"),
+        SFMSectionGroup(id: "follow", ar: "المتابعة", en: "Follow", fr: "Suivi", items: [
+            SFMSectionItem("holdings", "chart.pie", "الاستثمارات", "Investments", "Investissements", .resource("holdings")),
+            SFMSectionItem("watchlist", "eye", "قائمة المتابعة", "Watchlist", "Liste de suivi", .resource("watchlist")),
+            SFMSectionItem("alerts", "bell", "التنبيهات", "Alerts", "Alertes", .resource("alerts")),
+            SFMSectionItem(page: "calendar", "calendar", "التقويم الاقتصادي", "Economic calendar", "Calendrier économique"),
+        ]),
+        SFMSectionGroup(id: "trading", ar: "التداول", en: "Trading", fr: "Trading", items: [
+            SFMSectionItem(page: "recommendations", "scope", "التوصيات", "Recommendations", "Recommandations"),
+            SFMSectionItem(page: "performance", "chart.xyaxis.line", "أداء الصفقات", "Trade performance", "Performance des transactions"),
+            SFMSectionItem(page: "command", "gauge", "القيادة", "Command", "Commande"),
+            SFMSectionItem(page: "scanner", "dot.radiowaves.left.and.right", "ماسح الذكاء", "AI scanner", "Scanner IA"),
         ]),
         SFMSectionGroup(id: "news", ar: "أخبار الأسواق", en: "Market news", fr: "Actualités des marchés", items: [
             SFMSectionItem("news-regions", "map", "الأسواق والمناطق", "Markets and regions", "Marchés et régions", .news("regions")),
             SFMSectionItem("news-ipo", "bell.badge", "الاكتتابات", "IPOs", "Introductions en bourse", .news("ipo")),
             SFMSectionItem("news-sectors", "square.grid.2x2", "القطاعات والاستراتيجيات", "Sectors and strategies", "Secteurs et stratégies", .news("sectors")),
         ]),
-        SFMSectionGroup(id: "follow", ar: "المتابعة", en: "Follow", fr: "Suivi", items: [
-            SFMSectionItem("watchlist", "eye", "قائمة المتابعة", "Watchlist", "Liste de suivi", .resource("watchlist")),
-            SFMSectionItem("alerts", "bell", "التنبيهات", "Alerts", "Alertes", .resource("alerts")),
-            SFMSectionItem("calendar", "calendar", "التقويم الاقتصادي", "Economic calendar", "Calendrier économique", .calendar),
-            SFMSectionItem("sharia", "checkmark.shield", "الأسهم الشرعية", "Shariah stocks", "Actions charia", .screening),
-            SFMSectionItem("recommendations", "scope", "التوصيات", "Recommendations", "Recommandations"),
-            SFMSectionItem("performance", "chart.xyaxis.line", "أداء الصفقات", "Trade performance", "Performance des transactions"),
-        ]),
-        SFMSectionGroup(id: "trading", ar: "التداول", en: "Trading", fr: "Trading", items: [
-            SFMSectionItem("command", "gauge", "القيادة", "Command", "Commande"),
-            SFMSectionItem("scanner", "dot.radiowaves.left.and.right", "ماسح الذكاء", "AI scanner", "Scanner IA"),
+        SFMSectionGroup(id: "community", ar: "المجتمع والشركات", en: "Community and companies", fr: "Communauté et entreprises", items: [
+            SFMSectionItem(page: "sfmer", "bubble.left.and.bubble.right", "SFMer", "SFMer", "SFMer"),
+            SFMSectionItem("c-investment", "building.columns", "شركات الاستثمار", "Investment firms", "Sociétés d’investissement", .companies("investment")),
+            SFMSectionItem("c-trading", "chart.line.uptrend.xyaxis", "شركات التداول", "Trading companies", "Sociétés de trading", .companies("trading")),
+            SFMSectionItem(page: "integrations", "link", "التكاملات", "Integrations", "Intégrations"),
         ]),
     ]
 
@@ -139,10 +137,9 @@ enum SectionDirectory {
         SFMSectionGroup(id: "business", ar: "الأعمال والمشاريع", en: "Business and projects", fr: "Entreprise et projets", items: [
             SFMSectionItem("projects", "folder", "مشاريعي", "My projects", "Mes projets", .resource("projects")),
             SFMSectionItem("teams", "person.3", "فرق العمل", "Teams", "Équipes", .teams),
-            SFMSectionItem("offers", "rectangle.on.rectangle", "العروض الاستثمارية", "Investment offers", "Offres d’investissement"),
-            SFMSectionItem("client-subscriptions", "repeat", "العملاء والاشتراكات", "Clients and subscriptions", "Clients et abonnements"),
-            SFMSectionItem("companies-mine", "building.2", "شركاتي", "My companies", "Mes entreprises"),
-            SFMSectionItem("company-submit", "plus.rectangle", "إضافة شركة", "Add a company", "Ajouter une entreprise"),
+            SFMSectionItem(page: "clients", "repeat", "العملاء والاشتراكات", "Clients and subscriptions", "Clients et abonnements"),
+            SFMSectionItem(page: "offers", "rectangle.on.rectangle", "العروض الاستثمارية", "Investment offers", "Offres d’investissement"),
+            SFMSectionItem(page: "companies", "building.2", "شركاتي وإضافة شركة", "My companies", "Mes entreprises"),
         ]),
         SFMSectionGroup(id: "operations", ar: "لوحة الإدارة", en: "Operations", fr: "Gestion", items: [
             SFMSectionItem("customers", "person.2", "العملاء", "Customers", "Clients", .resource("customers")),
@@ -153,49 +150,26 @@ enum SectionDirectory {
             SFMSectionItem("operating-expenses", "arrow.up.circle", "المصروفات التشغيلية", "Operating expenses", "Charges d’exploitation", .resource("operating-expenses")),
         ]),
         SFMSectionGroup(id: "work", ar: "إدارة العمل", en: "Work management", fr: "Gestion du travail", items: [
-            SFMSectionItem("decisions", "scale.3d", "محلل القرارات", "Decision analyzer", "Analyseur de décisions", .decisions),
-            SFMSectionItem("reports", "chart.bar.doc.horizontal", "مركز التقارير", "Reports center", "Centre des rapports", .reports),
-            SFMSectionItem("documents", "folder.badge.person.crop", "مركز المستندات", "Documents center", "Centre des documents", .resource("documents")),
             SFMSectionItem("tasks", "checklist", "مركز المهام", "Tasks center", "Centre des tâches", .resource("tasks")),
+            SFMSectionItem("documents", "folder.badge.person.crop", "مركز المستندات", "Documents center", "Centre des documents", .resource("documents")),
+            SFMSectionItem("reports", "chart.bar.doc.horizontal", "مركز التقارير", "Reports center", "Centre des rapports", .reports),
+            SFMSectionItem("decisions", "scale.3d", "محلل القرارات", "Decision analyzer", "Analyseur de décisions", .decisions),
+            SFMSectionItem("assistant", "sparkles", "مساعد الأعمال", "Business assistant", "Assistant d’affaires", .assistant),
         ]),
-        SFMSectionGroup(id: "intelligence", ar: "الذكاء المالي", en: "Financial intelligence", fr: "Intelligence financière", items: [
-            SFMSectionItem("assistant", "sparkles", "مساعدي الذكي", "Smart assistant", "Assistant intelligent", .assistant),
-            SFMSectionItem("advisors", "person.3.sequence", "المستشارون العشرة", "Ten advisors", "Dix conseillers"),
-            SFMSectionItem("simulator", "slider.horizontal.3", "مختبر المحاكاة", "Simulation lab", "Laboratoire de simulation"),
+        SFMSectionGroup(id: "companies", ar: "خدمات للشركات", en: "Business services", fr: "Services aux entreprises", items: [
+            SFMSectionItem("c-accounting", "function", "شركات المحاسبة", "Accounting firms", "Cabinets comptables", .companies("accounting")),
+            SFMSectionItem("c-feasibility", "doc.text.magnifyingglass", "شركات دراسة الجدوى", "Feasibility firms", "Études de faisabilité", .companies("feasibility")),
+            SFMSectionItem("c-consulting", "briefcase", "شركات الاستشارات المالية", "Financial consulting", "Conseil financier", .companies("financial_consulting")),
         ]),
     ]
-
-    private static let learning = SFMSectionGroup(id: "learning", ar: "التعلّم والمراجع", en: "Learning", fr: "Apprentissage", items: [
-        SFMSectionItem("theories", "book", "النظريات المالية", "Financial theories", "Théories financières"),
-        SFMSectionItem("ebooks", "books.vertical", "كتب إلكترونية", "E-books", "Livres numériques"),
-    ])
-
-    private static let companies = SFMSectionGroup(id: "companies", ar: "الشركات والخدمات", en: "Companies and services", fr: "Entreprises et services", items: [
-        SFMSectionItem("c-investment", "building.columns", "شركات الاستثمار", "Investment firms", "Sociétés d’investissement", .companies("investment")),
-        SFMSectionItem("c-trading", "chart.line.uptrend.xyaxis", "شركات التداول", "Trading companies", "Sociétés de trading", .companies("trading")),
-        SFMSectionItem("c-accounting", "function", "شركات المحاسبة", "Accounting firms", "Cabinets comptables", .companies("accounting")),
-        SFMSectionItem("c-feasibility", "doc.text.magnifyingglass", "شركات دراسة الجدوى", "Feasibility firms", "Études de faisabilité", .companies("feasibility")),
-        SFMSectionItem("c-consulting", "briefcase", "شركات الاستشارات المالية", "Financial consulting", "Conseil financier", .companies("financial_consulting")),
-    ])
-
-    private static let account = SFMSectionGroup(id: "account", ar: "الحساب", en: "Account", fr: "Compte", items: [
-        SFMSectionItem("account", "person.crop.circle", "حسابي", "My account", "Mon compte", .account),
-        SFMSectionItem("integrations", "link", "التكاملات", "Integrations", "Intégrations"),
-    ])
 }
 
 struct SFMSectionLink: View {
     let item: SFMSectionItem
 
     var body: some View {
-        if let destination = item.destination {
-            NavigationLink(value: destination) { SFMRow(title: item.title, icon: item.icon, showsChevron: true) }
-                .buttonStyle(.plain)
-        } else {
-            SFMRow(title: item.title, icon: item.icon, badge: sfmText("قريباً", "Soon", "Bientôt"))
-                .opacity(0.7)
-                .accessibilityElement(children: .combine)
-        }
+        NavigationLink(value: item.destination) { SFMRow(title: item.title, icon: item.icon, showsChevron: true) }
+            .buttonStyle(.plain)
     }
 }
 

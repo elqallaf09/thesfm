@@ -41,8 +41,8 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 swiftc TheSFM/Core/Auth/ProtectionState.swift TheSFM/Core/Formatting/MoneyFormatter.swift \
-  Tests/NativePolicyTests.swift -o "$work/native-policy-tests"
-"$work/native-policy-tests"
+  TheSFM/Core/Pages/SFMPage.swift Tests/NativePolicyTests.swift -o "$work/native-policy-tests"
+"$work/native-policy-tests" Tests/page-sample.json
 schemes=(TheSFM TheSFMInvestor TheSFMBusiness)
 if [[ $# -gt 0 ]]; then schemes=("$@"); fi
 for scheme in "${schemes[@]}"; do

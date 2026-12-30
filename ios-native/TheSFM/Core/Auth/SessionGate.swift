@@ -15,6 +15,7 @@ struct SessionGate<Content: View>: View {
     @EnvironmentObject private var auth: AuthSessionStore
     @Environment(\.scenePhase) private var phase
     @AppStorage("sfm-language") private var language = "ar"
+    @AppStorage("sfm-theme") private var theme = "dark"
     var keepDrafts = false
     @ViewBuilder let content: () -> Content
 
@@ -35,9 +36,13 @@ struct SessionGate<Content: View>: View {
                 if auth.isDeviceLocked { UnlockScreen() }
             }
             if phase != .active {
-                Color(uiColor: .systemBackground).ignoresSafeArea().accessibilityHidden(true)
+                SFMPalette.ground.ignoresSafeArea().accessibilityHidden(true)
             }
         }
+        .background(SFMPalette.ground.ignoresSafeArea())
+        // One colour and one appearance for every screen, sign-in and lock included.
+        .tint(SFMPalette.accent)
+        .preferredColorScheme(SFMTheme.scheme(theme))
         .environment(\.locale, MoneyFormatter.locale(language))
         .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
         .background(WindowPrivacyCover())
@@ -45,19 +50,6 @@ struct SessionGate<Content: View>: View {
             if phase == .background { auth.enterBackground() }
             else if phase != .active { auth.lock() }
         }
-    }
-}
-
-struct LoginLanguagePicker: View {
-    @AppStorage("sfm-language") private var language = "ar"
-
-    var body: some View {
-        Picker(sfmText("اللغة", "Language", "Langue"), selection: $language) {
-            Text("العربية").tag("ar")
-            Text("English").tag("en")
-            Text("Français").tag("fr")
-        }
-        .pickerStyle(.menu)
     }
 }
 
@@ -104,7 +96,7 @@ private struct WindowPrivacyCover: UIViewRepresentable {
             window.endEditing(true)
             cover.frame = window.bounds
             cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-            cover.backgroundColor = .systemBackground
+            cover.backgroundColor = UIColor(SFMPalette.ground)
             cover.accessibilityViewIsModal = true
             window.addSubview(cover)
         }

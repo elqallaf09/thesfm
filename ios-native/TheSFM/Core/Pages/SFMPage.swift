@@ -1,0 +1,184 @@
+import Foundation
+
+/// Screens the website describes as data (src/lib/mobile/pageContract.ts). The
+/// text and figures arrive finished, in the reader's language.
+struct SFMPage: Decodable {
+    let title: String
+    let message: String?
+    let blocks: [SFMPageBlock]
+}
+
+enum SFMPageTone: String, Decodable {
+    case rise, fall, muted
+}
+
+struct SFMPageLink: Decodable, Hashable {
+    let page: String
+    let params: [String: String]?
+}
+
+struct SFMPageAction: Decodable {
+    let action: String
+    let id: String?
+    let label: String
+    let destructive: Bool?
+    let confirm: String?
+    let prompt: String?
+}
+
+struct SFMPageFigure: Decodable {
+    let label: String
+    let value: String
+    let detail: String?
+    let tone: SFMPageTone?
+}
+
+struct SFMPageRow: Decodable {
+    let id: String
+    let title: String
+    let detail: String?
+    let value: String?
+    let valueDetail: String?
+    let tone: SFMPageTone?
+    let link: SFMPageLink?
+    let url: String?
+    let actions: [SFMPageAction]?
+
+    var website: URL? {
+        guard let url, let address = URL(string: url), address.scheme == "https", address.host != nil else { return nil }
+        return address
+    }
+}
+
+struct SFMPageBar: Decodable {
+    let label: String
+    let value: String
+    let share: Double
+    let tone: SFMPageTone?
+}
+
+struct SFMPageSignal: Decodable {
+    let id: String
+    let symbol: String
+    let side: String
+    let sideLabel: String
+    let confidence: String
+    let price: String
+    let target: String
+    let targetChange: String
+    let stop: String
+    let stopChange: String
+    let position: Double
+    let reasons: [String]
+    let action: SFMPageAction?
+}
+
+struct SFMPageOption: Decodable {
+    let value: String
+    let label: String
+}
+
+struct SFMPageField: Decodable {
+    let key: String
+    let label: String
+    let type: String
+    let value: String?
+    let placeholder: String?
+    let required: Bool?
+    let options: [SFMPageOption]?
+}
+
+struct SFMPageForm: Decodable {
+    let title: String?
+    let note: String?
+    let method: String
+    let action: String?
+    let id: String?
+    let submit: String
+    let confirm: String?
+    let fields: [SFMPageField]
+}
+
+struct SFMPagePoint: Decodable {
+    let date: String
+    let label: String
+    let value: Double
+    let text: String
+}
+
+struct SFMPageRange: Decodable {
+    let days: Int
+    let label: String
+}
+
+struct SFMPageText: Decodable { let title: String?; let body: String; let muted: Bool? }
+struct SFMPageHeadline: Decodable { let label: String; let value: String; let detail: String?; let tone: SFMPageTone?; let share: Double? }
+struct SFMPageAsset: Decodable { let symbol: String; let name: String; let logo: String; let price: String; let change: String?; let detail: String?; let tone: SFMPageTone? }
+struct SFMPageChart: Decodable { let title: String?; let points: [SFMPagePoint]; let ranges: [SFMPageRange] }
+struct SFMPageFigures: Decodable { let title: String?; let note: String?; let items: [SFMPageFigure] }
+struct SFMPageRows: Decodable { let title: String?; let note: String?; let empty: String?; let items: [SFMPageRow] }
+struct SFMPageBars: Decodable { let title: String?; let items: [SFMPageBar] }
+struct SFMPageSignals: Decodable { let title: String?; let empty: String?; let items: [SFMPageSignal] }
+
+enum SFMPageBlock: Decodable {
+    case text(SFMPageText)
+    case headline(SFMPageHeadline)
+    case asset(SFMPageAsset)
+    case chart(SFMPageChart)
+    case figures(SFMPageFigures)
+    case rows(SFMPageRows)
+    case bars(SFMPageBars)
+    case signals(SFMPageSignals)
+    case form(SFMPageForm)
+    /// A kind added to the website after this app was released. It is skipped.
+    case unknown
+
+    private enum CodingKeys: String, CodingKey { case kind }
+
+    init(from decoder: Decoder) throws {
+        switch try decoder.container(keyedBy: CodingKeys.self).decode(String.self, forKey: .kind) {
+        case "text": self = .text(try SFMPageText(from: decoder))
+        case "headline": self = .headline(try SFMPageHeadline(from: decoder))
+        case "asset": self = .asset(try SFMPageAsset(from: decoder))
+        case "chart": self = .chart(try SFMPageChart(from: decoder))
+        case "figures": self = .figures(try SFMPageFigures(from: decoder))
+        case "rows": self = .rows(try SFMPageRows(from: decoder))
+        case "bars": self = .bars(try SFMPageBars(from: decoder))
+        case "signals": self = .signals(try SFMPageSignals(from: decoder))
+        case "form": self = .form(try SFMPageForm(from: decoder))
+        default: self = .unknown
+        }
+    }
+}
+
+struct SFMPageAnswer: Decodable {
+    let ok: Bool
+    let screen: SFMPage?
+    let code: String?
+    let message: String?
+}
+
+/// Why a page did not open, in words the website wrote for the reader.
+struct SFMPageProblem: Error {
+    let code: String
+    let message: String?
+}
+
+struct SFMPageRequest: Encodable {
+    let action: String
+    let id: String?
+    let reason: String?
+    let values: [String: String]?
+}
+
+extension SFMPage {
+    /// `/api/mobile/pages/{page}` with the page's own parameters.
+    static func path(_ page: String, params: [String: String], language: String) -> String {
+        var components = URLComponents()
+        components.path = "/api/mobile/pages/\(page)"
+        components.queryItems = params.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) } + [URLQueryItem(name: "lang", value: language)]
+        // A plus sign would reach the server as a space.
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        return components.string ?? "/api/mobile/pages/\(page)"
+    }
+}

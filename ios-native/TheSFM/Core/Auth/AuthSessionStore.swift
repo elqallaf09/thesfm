@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Combine
 import Foundation
 import LocalAuthentication
@@ -18,6 +19,10 @@ final class AuthSessionStore: ObservableObject {
     var isDeviceLocked: Bool { protection.locked }
     private var localAuthentication: LAContext?
     private var signInInterrupted = false
+
+    /// Off unless the person turns it on in the account tab.
+    static let lockKey = "sfm-app-lock"
+    private var lockEnabled: Bool { UserDefaults.standard.bool(forKey: Self.lockKey) }
 
     private func resetAccess(locked: Bool = false) {
         localAuthentication?.invalidate()
@@ -55,10 +60,10 @@ final class AuthSessionStore: ObservableObject {
             return
         }
 
-        // Token refresh, MFA checks and private reads wait for local authentication.
         accessToken = storedSession.accessToken
         isAuthenticated = true
-        resetAccess(locked: true)
+        // With the lock on, token refresh, MFA checks and private reads wait for local authentication.
+        resetAccess(locked: lockEnabled)
     }
 
     func signIn(email: String, password: String) async {
@@ -72,6 +77,38 @@ final class AuthSessionStore: ObservableObject {
             return
         }
 
+        await establish { [self] in
+            try await requestSession(grantType: "password", body: ["email": normalizedEmail, "password": password])
+        }
+    }
+
+    /// Google opens in the system's own sign-in sheet. The website hands back a
+    /// one-time code that only this attempt's verifier can redeem.
+    func signInWithGoogle() async {
+        guard !isAuthenticating else { return }
+        await establish { [self] in
+            let verifier = ProviderSignIn.randomText()
+            guard let address = ProviderSignIn.googleAddress(verifier: verifier) else { throw AuthenticationError.missingConfiguration }
+            guard let code = try await ProviderSignIn.code(from: address) else { throw CancellationError() }
+            return try await requestSession(grantType: "pkce", body: ["auth_code": code, "code_verifier": verifier])
+        }
+    }
+
+    func signInWithApple(_ result: Result<ASAuthorization, Error>, nonce: String) async {
+        guard !isAuthenticating else { return }
+        await establish { [self] in
+            guard let credential = try result.get().credential as? ASAuthorizationAppleIDCredential,
+                  let token = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) }) else { throw AuthenticationError.unavailable }
+            return try await requestSession(grantType: "id_token", body: ["provider": "apple", "id_token": token, "nonce": nonce])
+        }
+    }
+
+    /// Every way in passes the same security check before anything is stored.
+    private func establish(_ request: () async throws -> StoredSession) async {
+        guard SupabaseConfig.isConfigured else {
+            errorMessage = AuthenticationError.missingConfiguration.errorDescription
+            return
+        }
         resetForCredentialChange()
         signInInterrupted = false
         let generation = sessionGeneration
@@ -81,10 +118,7 @@ final class AuthSessionStore: ObservableObject {
         defer { isAuthenticating = false }
 
         do {
-            let session = try await requestSession(
-                grantType: "password",
-                body: ["email": normalizedEmail, "password": password]
-            )
+            let session = try await request()
             guard generation == sessionGeneration else { return }
             do {
                 try await assertSessionSecurity(session.accessToken)
@@ -95,8 +129,8 @@ final class AuthSessionStore: ObservableObject {
             guard generation == sessionGeneration else { return }
             save(session)
         } catch {
-            guard generation == sessionGeneration else { return }
-            errorMessage = error.localizedDescription
+            guard generation == sessionGeneration, !ProviderSignIn.wasCancelled(error) else { return }
+            errorMessage = (error as? AuthenticationError)?.errorDescription ?? AuthenticationError.unavailable.errorDescription
         }
     }
 
@@ -204,7 +238,7 @@ final class AuthSessionStore: ObservableObject {
 
     func lock() {
         if isAuthenticating { signInInterrupted = true }
-        guard isAuthenticated, pendingMfaMethod == nil else { return }
+        guard lockEnabled, isAuthenticated, pendingMfaMethod == nil else { return }
         protection.lock()
         errorMessage = nil
     }
@@ -457,7 +491,7 @@ final class AuthSessionStore: ObservableObject {
             errorMessage = sfmText("تعذر حفظ جلسة تسجيل الدخول بأمان.", "Could not securely save your session.", "Impossible d’enregistrer votre session en toute sécurité.")
             return
         }
-        if !isAuthenticated && signInInterrupted { resetAccess(locked: true) }
+        if lockEnabled && !isAuthenticated && signInInterrupted { resetAccess(locked: true) }
         accessToken = session.accessToken
         isAuthenticated = true
     }
@@ -524,7 +558,7 @@ private enum AuthenticationError: LocalizedError {
         case .unavailable:
             return sfmText("تعذر الاتصال بخدمة تسجيل الدخول. حاول مرة أخرى.", "Could not reach the sign-in service. Try again.", "Service de connexion inaccessible. Réessayez.")
         case .invalidCredentials:
-            return sfmText("البريد الإلكتروني أو كلمة المرور غير صحيحين.", "Incorrect email or password.", "E-mail ou mot de passe incorrect.")
+            return sfmText("بيانات الدخول غير صحيحة.", "Incorrect sign-in details.", "Identifiants incorrects.")
         case .mfaRequired(_):
             return sfmText("يلزم تحقق إضافي قبل عرض البيانات الخاصة.", "Additional account verification is required before private data can be displayed.", "Une vérification supplémentaire est nécessaire pour afficher les données privées.")
         case .invalidCode:
@@ -551,7 +585,7 @@ struct MfaVerificationView: View {
     var body: some View {
         let method = auth.pendingMfaMethod
         ZStack {
-            Color(uiColor: .systemBackground).ignoresSafeArea()
+            SFMPalette.ground.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     Image(systemName: "lock.shield.fill")
@@ -580,7 +614,7 @@ struct MfaVerificationView: View {
                         .font(.title2.monospacedDigit())
                         .onChange(of: code) { _, value in code = MoneyFormatter.verificationDigits(value) }
                         .padding()
-                        .background(Color(uiColor: .secondarySystemBackground))
+                        .background(SFMPalette.surface)
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     Button {
                         Task { await auth.verifyMfa(code: code) }

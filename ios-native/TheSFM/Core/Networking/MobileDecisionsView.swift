@@ -35,7 +35,7 @@ struct MobileDecisionsView: View {
     private var statusLabel: String { switch analysis?.status { case "initially_suitable": return tr("مناسب مبدئيًا", "Initially suitable", "Adaptée initialement"); case "high_risk": return tr("مخاطر مرتفعة", "High risk", "Risque élevé"); case "needs_review": return tr("تحتاج مراجعة", "Needs review", "À examiner"); default: return tr("بيانات غير كافية", "Insufficient data", "Données insuffisantes") } }
 
     var body: some View {
-        Group { Form {
+        Group { Form { Group {
             Section { Text(tr("يدخل القرار فقط من هاتفك؛ بيانات الحساب الحية تُحلل في الخادم المحمي ولا تحفظ في الجهاز.", "Only the decision leaves your phone; live account data is analyzed on the protected server.", "Seule la décision quitte le téléphone ; les données du compte sont analysées sur le serveur protégé.")).font(.footnote) } header: { Text(tr("مركز القرارات", "Decision center", "Centre de décisions")) }
             if failed { ContentUnavailableView(tr("تعذر تحميل القرارات", "Could not load decisions", "Impossible de charger les décisions"), systemImage: "wifi.exclamationmark") }
             if page?.canWrite == true { Section(tr("حلل قرارًا", "Analyze a decision", "Analyser une décision")) {
@@ -77,7 +77,7 @@ struct MobileDecisionsView: View {
                 }
             }
             if loading { Section { ProgressView() } }
-        }.navigationTitle(tr("القرارات", "Decisions", "Décisions")).task(id: auth.isDeviceLocked) {
+        }.listRowBackground(SFMPalette.surface) }.navigationTitle(tr("القرارات", "Decisions", "Décisions")).task(id: auth.isDeviceLocked) {
             if auth.isDeviceLocked {
                 requestID = UUID()
                 deleteCandidate = nil

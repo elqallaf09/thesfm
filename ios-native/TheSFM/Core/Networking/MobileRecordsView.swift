@@ -169,7 +169,7 @@ struct MobileReportsView: View {
     private var resourceIDs: [String] { product == "finance" ? ["income", "expenses", "savings", "debts", "goals"] : ["projects", "customers", "suppliers", "sales", "invoices", "employees", "operating-expenses"] }
 
     var body: some View {
-        List {
+        List { Group {
             Section {
                 Text(tr("يعتمد هذا التقرير على سجلات حسابك المحمّلة فقط، ولا يجمع بين العملات.", "This report uses only loaded records from your account and never combines currencies.", "Ce rapport utilise uniquement les enregistrements chargés depuis votre compte et ne combine jamais les devises."))
                     .font(.footnote).foregroundStyle(.secondary)
@@ -204,7 +204,7 @@ struct MobileReportsView: View {
                     if let exportURL { ShareLink(item: exportURL, preview: SharePreview("THE SFM \(product.capitalized) \(period)")) { Label(tr("مشاركة PDF", "Share PDF", "Partager le PDF"), systemImage: "square.and.arrow.up") } }
                 }
             }
-        }
+        }.listRowBackground(SFMPalette.surface) }
         .navigationTitle(product == "finance" ? tr("مركز التقارير", "Reports Center", "Centre des rapports") : tr("عمليات الأعمال", "Business operations", "Opérations d’affaires"))
         .task(id: period) { await load() }
         .onChange(of: auth.identityRevision) { _, _ in clearReport() }
@@ -374,7 +374,7 @@ private struct MobileRecordList: View {
     private var index: Int { language == "ar" ? 0 : language == "fr" ? 2 : 1 }
     private func tr(_ ar: String, _ en: String, _ fr: String) -> String { [ar, en, fr][index] }
     var body: some View {
-        List {
+        List { Group {
             if auth.isDeviceLocked { Text(tr("الحساب مقفل", "Account locked", "Compte verrouillé")) }
             else {
                 if failed { Text(tr("تعذر الطلب. أعد المحاولة.", "Request failed. Retry.", "Échec de la requête. Réessayez.")).foregroundStyle(.red) }
@@ -404,7 +404,7 @@ private struct MobileRecordList: View {
                 }
                 if let cursor { Button(tr("تحميل المزيد", "Load more", "Charger la suite")) { Task { await load(cursor) } }.disabled(busy) }
             }
-        }
+        }.listRowBackground(SFMPalette.surface) }
         .navigationTitle(resource.label[index])
         .toolbar {
             if !auth.isDeviceLocked && product == "business" && resource.id == "documents" {
@@ -533,7 +533,7 @@ private struct MobileBusinessDocumentUpload: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            Form { Group {
                 if loading { ProgressView() }
                 if projects.isEmpty && !loading { Text(tr("لا توجد مشاريع. أنشئ مشروعاً من حساب الموقع أولاً.", "No projects are available. Create a project in your website account first.", "Aucun projet disponible. Créez d'abord un projet dans votre compte web.")) }
                 else { Picker(tr("المشروع", "Project", "Projet"), selection: $projectId) { ForEach(projects, id: \.id) { Text($0.name).tag($0.id) } } }
@@ -542,7 +542,7 @@ private struct MobileBusinessDocumentUpload: View {
                 TextField(tr("ملاحظات", "Notes", "Notes"), text: $notes, axis: .vertical).lineLimit(2...5)
                 Button(fileURL == nil ? tr("اختيار ملف", "Choose file", "Choisir un fichier") : fileURL!.lastPathComponent, systemImage: "doc") { importing = true }.disabled(loading)
                 if failed { Text(tr("تعذر رفع المستند. تحقق من الملف والصلاحية وحاول مجدداً.", "The document could not be uploaded. Check the file and permissions, then try again.", "Impossible de téléverser le document. Vérifiez le fichier et les droits puis réessayez.")).foregroundStyle(.red) }
-            }
+            }.listRowBackground(SFMPalette.surface) }
             .navigationTitle(tr("رفع مستند", "Upload document", "Téléverser un document"))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button(tr("رفع", "Upload", "Téléverser")) { Task { await upload() } }.disabled(loading || projectId.isEmpty || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || fileURL == nil) }
@@ -607,14 +607,14 @@ struct MobileFinancialCalculatorsView: View {
         guard let contribution = number(monthly), contribution >= 0 else { return nil }
         return monthlyRate == 0 ? value + contribution * months : value * pow(1 + monthlyRate, months) + contribution * (pow(1 + monthlyRate, months) - 1) / monthlyRate
     }
-    var body: some View { Form {
+    var body: some View { Form { Group {
         Section { Picker(tr("الأداة", "Tool", "Outil"), selection: $kind) { Text(tr("الزكاة", "Zakat", "Zakat")).tag("zakat"); Text(tr("نمو مركب", "Compound growth", "Croissance composée")).tag("compound"); Text(tr("قرض", "Loan", "Prêt")).tag("loan") }.pickerStyle(.segmented) }
         Section { TextField(kind == "zakat" ? tr("الأصول المؤهلة بعد الالتزامات", "Eligible assets after liabilities", "Actifs éligibles après dettes") : tr("المبلغ الأساسي", "Principal", "Capital initial"), text: $principal).keyboardType(.decimalPad)
             if kind == "zakat" { TextField(tr("النصاب بالعملة نفسها", "Nisab in the same currency", "Nisab dans la même devise"), text: $nisab).keyboardType(.decimalPad); Text(tr("أدخل نصابًا موثقًا لتاريخ الحساب؛ يفترض حولًا قمريًا كاملًا بنسبة 2.5٪.", "Enter a verified nisab for the calculation date; this assumes a full lunar year at 2.5%.", "Saisissez un nisab vérifié à la date du calcul ; une année lunaire complète à 2,5 % est supposée.")).font(.footnote).foregroundStyle(.secondary) }
             else { TextField(tr("المعدل السنوي %", "Annual rate %", "Taux annuel %"), text: $rate).keyboardType(.decimalPad); TextField(tr("السنوات", "Years", "Années"), text: $years).keyboardType(.decimalPad); if kind == "compound" { TextField(tr("الإضافة الشهرية", "Monthly contribution", "Versement mensuel"), text: $monthly).keyboardType(.decimalPad) } }
         }
         Section(tr("النتيجة", "Result", "Résultat")) { Text(result.map { MoneyFormatter.number($0, language: language, digits: 2...3) } ?? "–").font(.title2.bold()); Text(tr("لا تنشئ هذه الحاسبة سجلًا أو توصية مالية تلقائيًا.", "This calculator does not create a record or financial recommendation.", "Cette calculatrice ne crée ni enregistrement ni recommandation financière.")).font(.footnote).foregroundStyle(.secondary) }
-    }.navigationTitle(tr("الحاسبات المالية", "Financial calculators", "Calculateurs financiers")) }
+    }.listRowBackground(SFMPalette.surface) }.navigationTitle(tr("الحاسبات المالية", "Financial calculators", "Calculateurs financiers")) }
 }
 private struct MobileRecordEditor: View {
     let resource: MobileResource
@@ -627,7 +627,7 @@ private struct MobileRecordEditor: View {
     @State private var busy = false
     private var index: Int { language == "ar" ? 0 : language == "fr" ? 2 : 1 }
     var body: some View {
-        NavigationStack { Form {
+        NavigationStack { Form { Group {
             ForEach(resource.fields) { field in
                 let binding = Binding(get: { values[field.key] ?? "" }, set: { values[field.key] = $0 })
                 if field.type == "choice" { Picker(field.label[index], selection: binding) { ForEach(field.options ?? [], id: \.self) { Text($0).tag($0) } } }
@@ -637,7 +637,7 @@ private struct MobileRecordEditor: View {
             if failed { Text(["تحقق من القيم والاتصال.", "Check values and connection.", "Vérifiez les valeurs et la connexion."][index]).foregroundStyle(.red) }
             Button(["حفظ", "Save", "Enregistrer"][index]) { Task { await submit() } }.disabled(busy)
             Button(["إلغاء", "Cancel", "Annuler"][index]) { dismiss() }.disabled(busy)
-        }.navigationTitle(resource.label[index]) }.onAppear { if values.isEmpty { values = Dictionary(uniqueKeysWithValues: resource.fields.map { field in (field.key, row[field.key]?.editableText ?? field.options?.first ?? "") }) } }
+        }.listRowBackground(SFMPalette.surface) }.navigationTitle(resource.label[index]) }.onAppear { if values.isEmpty { values = Dictionary(uniqueKeysWithValues: resource.fields.map { field in (field.key, row[field.key]?.editableText ?? field.options?.first ?? "") }) } }
     }
     @MainActor private func submit() async {
         var body: [String: MobileValue] = [:]; failed = false

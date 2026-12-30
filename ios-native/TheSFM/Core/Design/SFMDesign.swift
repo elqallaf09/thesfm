@@ -1,17 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// The three phone products share one design. Only the accent changes.
+/// The three phone products share one design, one accent and one ground.
 enum SFMProduct: String {
     case finance, investor, business
-
-    var accent: Color {
-        switch self {
-        case .finance: return SFMPalette.adaptive(light: 0x087F75, dark: 0x5EEAD4)
-        case .investor: return SFMPalette.adaptive(light: 0x0369A1, dark: 0x38BDF8)
-        case .business: return SFMPalette.adaptive(light: 0x6D28D9, dark: 0xA78BFA)
-        }
-    }
 }
 
 enum SFMPalette {
@@ -22,7 +14,8 @@ enum SFMPalette {
     static let divider = adaptive(light: 0xDDE4EC, dark: 0x323C4C)
     static let text = adaptive(light: 0x101828, dark: 0xEAF1FB)
     static let muted = adaptive(light: 0x475569, dark: 0xA8B4CA)
-    static let onAccent = adaptive(light: 0xFFFFFF, dark: 0x0B0D12)
+    static let accent = adaptive(light: 0x4F46E5, dark: 0x8B93FA)
+    static let onAccent = adaptive(light: 0xFFFFFF, dark: 0x0B1130)
     static let rise = adaptive(light: 0x0369A1, dark: 0x7DD3FC)
     static let fall = adaptive(light: 0xB45309, dark: 0xFDBA74)
 
@@ -225,13 +218,8 @@ struct SFMNotice: View {
 }
 
 extension View {
-    /// Applied once around each product so every tab shares colours and theme.
-    func sfmProductStyle(_ product: SFMProduct, theme: String) -> some View {
-        tint(product.accent)
-            .preferredColorScheme(SFMTheme.scheme(theme))
-    }
-
-    /// Existing List and Form screens keep native behaviour on the new ground.
+    /// Existing List and Form screens keep native behaviour on the shared ground.
+    /// Their rows take `SFMPalette.surface` where they are declared.
     func sfmListGround() -> some View {
         scrollContentBackground(.hidden).background(SFMPalette.ground.ignoresSafeArea())
     }

@@ -100,13 +100,16 @@ private enum StripRegion: String, CaseIterable {
 struct InvestorRootView: View {
     @EnvironmentObject private var auth: AuthSessionStore
     @AppStorage("sfm-language") private var language = "ar"
-    @AppStorage("sfm-theme") private var theme = "dark"
 
     var body: some View {
         #if DEBUG
         // Lets the build script photograph this screen. Not compiled into a release.
         if UserDefaults.standard.string(forKey: "sfm-screen") == "analyst" {
-            stack { InvestorOverviewView() }.sfmProductStyle(.investor, theme: theme)
+            stack { InvestorOverviewView() }
+        } else if let page = UserDefaults.standard.string(forKey: "sfm-page") {
+            stack { SFMPageView(page: page, params: ["symbol": UserDefaults.standard.string(forKey: "sfm-symbol") ?? "KFH.KW"]) }
+        } else if UserDefaults.standard.string(forKey: "sfm-screen") == "login" {
+            SFMLoginView()
         } else { tabs }
         #else
         tabs
@@ -126,7 +129,6 @@ struct InvestorRootView: View {
             stack { SFMAccountView(product: .investor) }
                 .tabItem { Label(sfmText("حسابي", "Account", "Compte"), systemImage: "person") }
         }
-        .sfmProductStyle(.investor, theme: theme)
     }
 
     private func stack<Root: View>(@ViewBuilder _ root: @escaping () -> Root) -> some View {
@@ -144,12 +146,8 @@ private struct InvestorDestinationView: View {
         case .resource(let id): privateArea { MobileResourceView(product: "investor", resourceID: id) }
         case .addResource(let id): privateArea { MobileResourceView(product: "investor", resourceID: id, startsAdding: true) }
         case .analystOverview: InvestorOverviewView()
-        case .analysis: privateArea { InvestorAdvancedAnalysisView().sfmListGround() }
-        case .marketDirectory: InvestorDashboardView(feed: .markets)
-        case .calendar: InvestorDashboardView(feed: .calendar)
-        case .screening: InvestorDashboardView(feed: .screening)
         case .news(let section): InvestorNewsView(section: section)
-        case .symbol(let code, let name): InvestorMarketAnalysisView(instrument: InvestorInstrument(code: code, name: name), language: language).sfmListGround()
+        case .page(let page, let params): SFMPageView(page: page, params: params)
         case .companies(let category): CompanyDirectoryView(category: category)
         case .account: SFMAccountView(product: .investor)
         default: SFMSectionsView(product: .investor, title: sfmText("كل الأقسام", "All sections", "Toutes les rubriques"))
@@ -160,7 +158,7 @@ private struct InvestorDestinationView: View {
         if auth.isAuthenticated {
             content()
         } else {
-            SFMSignInView().navigationTitle(sfmText("تسجيل الدخول", "Sign in", "Connexion"))
+            SFMLoginView()
         }
     }
 }
@@ -176,9 +174,9 @@ private struct InvestorHomeScreen: View {
     private var shortcuts: [(SFMDestination, String, String)] {
         [
             (.analystOverview, sfmText("المحلل الذكي", "Smart analyst", "Analyste intelligent"), "sparkles"),
-            (.marketDirectory, sfmText("دليل الأسواق", "Market directory", "Répertoire des marchés"), "magnifyingglass"),
-            (.calendar, sfmText("التقويم الاقتصادي", "Economic calendar", "Calendrier économique"), "calendar"),
-            (.screening, sfmText("الأسهم الشرعية", "Shariah stocks", "Actions charia"), "checkmark.shield"),
+            (.page("markets", [:]), sfmText("دليل الأسواق", "Market directory", "Répertoire des marchés"), "magnifyingglass"),
+            (.page("calendar", [:]), sfmText("التقويم الاقتصادي", "Economic calendar", "Calendrier économique"), "calendar"),
+            (.page("shariah", [:]), sfmText("الأسهم الشرعية", "Shariah stocks", "Actions charia"), "checkmark.shield"),
         ]
     }
 
@@ -193,7 +191,7 @@ private struct InvestorHomeScreen: View {
                 )
             }
             SFMRowGroup(items: selected.instruments) { instrument in
-                NavigationLink(value: SFMDestination.symbol(instrument.id, instrument.title)) { row(instrument) }.buttonStyle(.plain)
+                NavigationLink(value: SFMDestination.page("asset", ["symbol": instrument.id, "name": instrument.title])) { row(instrument) }.buttonStyle(.plain)
             }
             .overlay(alignment: .topTrailing) { if isLoading { ProgressView().padding(12) } }
             Text(sfmText("قد تكون الأسعار متأخرة، وهي للمعلومات وليست توصية.", "Prices may be delayed. For information only, not advice.", "Les cours peuvent être différés. À titre d’information uniquement."))
@@ -225,12 +223,15 @@ private struct InvestorHomeScreen: View {
         let usable = quote?.available == true
         let change = usable ? quote?.changePercent : nil
         let price = usable ? quote?.price : nil
-        return SFMRow(
-            title: instrument.title,
-            detail: price.map { priceText($0, symbol: instrument.id) },
-            value: change.map { ($0 > 0 ? "+" : "") + MoneyFormatter.number($0, language: "en", digits: 2...2) + "%" } ?? "—",
-            valueColor: change.map { $0 > 0 ? SFMPalette.rise : $0 < 0 ? SFMPalette.fall : SFMPalette.text } ?? SFMPalette.muted
-        )
+        return HStack(spacing: 12) {
+            SFMAssetLogo(symbol: instrument.id, name: instrument.title)
+            SFMRow(
+                title: instrument.title,
+                detail: price.map { priceText($0, symbol: instrument.id) },
+                value: change.map { ($0 > 0 ? "+" : "") + MoneyFormatter.number($0, language: "en", digits: 2...2) + "%" } ?? "—",
+                valueColor: change.map { $0 > 0 ? SFMPalette.rise : $0 < 0 ? SFMPalette.fall : SFMPalette.text } ?? SFMPalette.muted
+            )
+        }
     }
 
     @MainActor private func load() async {

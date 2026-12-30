@@ -4,13 +4,10 @@ struct AppRouter: View {
     @EnvironmentObject private var authSession: AuthSessionStore
 
     var body: some View {
-        Group {
-            if authSession.isAuthenticated {
-                DashboardView()
-            } else {
-                LoginView()
-            }
+        if authSession.isAuthenticated {
+            DashboardView()
+        } else {
+            SFMLoginView()
         }
-        .tint(AppTheme.Colors.accent)
     }
 }

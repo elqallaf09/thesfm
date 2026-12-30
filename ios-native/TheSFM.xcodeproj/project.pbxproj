@@ -20,15 +20,10 @@
 		1A0001030000000000000003 /* AuthSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000030000000000000003 /* AuthSessionStore.swift */; };
 		1A0001040000000000000004 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000040000000000000004 /* APIClient.swift */; };
 		1A0001050000000000000005 /* SupabaseConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000050000000000000005 /* SupabaseConfig.swift */; };
-		1A0001060000000000000006 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000060000000000000006 /* AppTheme.swift */; };
 		1A0001070000000000000007 /* MoneyFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000070000000000000007 /* MoneyFormatter.swift */; };
-		1A0001080000000000000008 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000080000000000000008 /* LoginView.swift */; };
 		1A0001090000000000000009 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000090000000000000009 /* DashboardView.swift */; };
 		1A0001100000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1A0000100000000000000010 /* Assets.xcassets */; };
 		1B0001010000000000000001 /* TheSFMInvestorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0000010000000000000001 /* TheSFMInvestorApp.swift */; };
-		1B0001020000000000000002 /* InvestorMarketDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0000020000000000000002 /* InvestorMarketDirectory.swift */; };
-		1B0001030000000000000003 /* InvestorDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0000030000000000000003 /* InvestorDashboardView.swift */; };
-		1B0001050000000000000005 /* InvestorAdvancedAnalysisView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0000050000000000000005 /* InvestorAdvancedAnalysisView.swift */; };
 		1B0001040000000000000004 /* SupabaseConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000050000000000000005 /* SupabaseConfig.swift */; };
 		1B0001100000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1A0000100000000000000010 /* Assets.xcassets */; };
 		1C0001010000000000000001 /* TheSFMBusinessApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0000010000000000000001 /* TheSFMBusinessApp.swift */; };
@@ -56,6 +51,24 @@
 		9A0001230000000000000023 /* ProtectionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A0000020000000000000002 /* ProtectionState.swift */; };
 		9A0001320000000000000032 /* MoneyFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000070000000000000007 /* MoneyFormatter.swift */; };
 		9A0001330000000000000033 /* MoneyFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000070000000000000007 /* MoneyFormatter.swift */; };
+		9BA109100000000000000000 /* SFMPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009100000000000091 /* SFMPage.swift */; };
+		9BB109100000000000000000 /* SFMPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009100000000000091 /* SFMPage.swift */; };
+		9BC109100000000000000000 /* SFMPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009100000000000091 /* SFMPage.swift */; };
+		9BA109200000000000000000 /* SFMPageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009200000000000092 /* SFMPageView.swift */; };
+		9BB109200000000000000000 /* SFMPageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009200000000000092 /* SFMPageView.swift */; };
+		9BC109200000000000000000 /* SFMPageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009200000000000092 /* SFMPageView.swift */; };
+		9BA109300000000000000000 /* SFMPageBlocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009300000000000093 /* SFMPageBlocks.swift */; };
+		9BB109300000000000000000 /* SFMPageBlocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009300000000000093 /* SFMPageBlocks.swift */; };
+		9BC109300000000000000000 /* SFMPageBlocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009300000000000093 /* SFMPageBlocks.swift */; };
+		9BA109400000000000000000 /* SFMPageFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009400000000000094 /* SFMPageFormView.swift */; };
+		9BB109400000000000000000 /* SFMPageFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009400000000000094 /* SFMPageFormView.swift */; };
+		9BC109400000000000000000 /* SFMPageFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009400000000000094 /* SFMPageFormView.swift */; };
+		9BA109500000000000000000 /* ProviderSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009500000000000095 /* ProviderSignIn.swift */; };
+		9BB109500000000000000000 /* ProviderSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009500000000000095 /* ProviderSignIn.swift */; };
+		9BC109500000000000000000 /* ProviderSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009500000000000095 /* ProviderSignIn.swift */; };
+		9BA109600000000000000000 /* SFMLoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009600000000000096 /* SFMLoginView.swift */; };
+		9BB109600000000000000000 /* SFMLoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009600000000000096 /* SFMLoginView.swift */; };
+		9BC109600000000000000000 /* SFMLoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009600000000000096 /* SFMLoginView.swift */; };
 		9BA110000000000000000000 /* SFMDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000010000000000000010 /* SFMDesign.swift */; };
 		9BB110000000000000000000 /* SFMDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000010000000000000010 /* SFMDesign.swift */; };
 		9BC110000000000000000000 /* SFMDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000010000000000000010 /* SFMDesign.swift */; };
@@ -87,16 +100,11 @@
 		1A0000030000000000000003 /* AuthSessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSessionStore.swift; sourceTree = "<group>"; };
 		1A0000040000000000000004 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
 		1A0000050000000000000005 /* SupabaseConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseConfig.swift; sourceTree = "<group>"; };
-		1A0000060000000000000006 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		1A0000070000000000000007 /* MoneyFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyFormatter.swift; sourceTree = "<group>"; };
-		1A0000080000000000000008 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
 		1A0000090000000000000009 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		1A0000100000000000000010 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1A0000110000000000000011 /* TheSFM.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TheSFM.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1B0000010000000000000001 /* TheSFMInvestorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TheSFMInvestorApp.swift; sourceTree = "<group>"; };
-		1B0000020000000000000002 /* InvestorMarketDirectory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestorMarketDirectory.swift; sourceTree = "<group>"; };
-		1B0000030000000000000003 /* InvestorDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestorDashboardView.swift; sourceTree = "<group>"; };
-		1B0000050000000000000005 /* InvestorAdvancedAnalysisView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestorAdvancedAnalysisView.swift; sourceTree = "<group>"; };
 		1B0000110000000000000011 /* TheSFMInvestor.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TheSFMInvestor.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1C0000010000000000000001 /* TheSFMBusinessApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TheSFMBusinessApp.swift; sourceTree = "<group>"; };
 		1C0000020000000000000002 /* BusinessHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusinessHomeView.swift; sourceTree = "<group>"; };
@@ -109,6 +117,12 @@
 		1F0000020000000000000002 /* MobileDecisionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileDecisionsView.swift; sourceTree = "<group>"; };
 		9A0000010000000000000001 /* SessionGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionGate.swift; sourceTree = "<group>"; };
 		9A0000020000000000000002 /* ProtectionState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtectionState.swift; sourceTree = "<group>"; };
+		9B0000009100000000000091 /* SFMPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SFMPage.swift; path = ../Pages/SFMPage.swift; sourceTree = "<group>"; };
+		9B0000009200000000000092 /* SFMPageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SFMPageView.swift; path = ../Pages/SFMPageView.swift; sourceTree = "<group>"; };
+		9B0000009300000000000093 /* SFMPageBlocks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SFMPageBlocks.swift; path = ../Pages/SFMPageBlocks.swift; sourceTree = "<group>"; };
+		9B0000009400000000000094 /* SFMPageFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SFMPageFormView.swift; path = ../Pages/SFMPageFormView.swift; sourceTree = "<group>"; };
+		9B0000009500000000000095 /* ProviderSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ProviderSignIn.swift; path = ../Auth/ProviderSignIn.swift; sourceTree = "<group>"; };
+		9B0000009600000000000096 /* SFMLoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SFMLoginView.swift; path = ../Account/SFMLoginView.swift; sourceTree = "<group>"; };
 		9B0000010000000000000010 /* SFMDesign.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFMDesign.swift; sourceTree = "<group>"; };
 		9B0000020000000000000020 /* SectionDirectory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SectionDirectory.swift; sourceTree = "<group>"; };
 		9B0000030000000000000030 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
@@ -195,7 +209,6 @@
 				1A0003080000000000000008 /* Auth */,
 				1A0003090000000000000009 /* Networking */,
 				1A0003100000000000000010 /* Supabase */,
-				1A0003110000000000000011 /* Theme */,
 				1A0003120000000000000012 /* Formatting */,
 			);
 			path = Core;
@@ -204,7 +217,6 @@
 		1A0003060000000000000006 /* Features */ = {
 			isa = PBXGroup;
 			children = (
-				1A0003130000000000000013 /* Login */,
 				1A0003140000000000000014 /* Dashboard */,
 				1B0003140000000000000014 /* Investor */,
 				1C0003140000000000000014 /* Business */,
@@ -254,28 +266,12 @@
 			path = Supabase;
 			sourceTree = "<group>";
 		};
-		1A0003110000000000000011 /* Theme */ = {
-			isa = PBXGroup;
-			children = (
-				1A0000060000000000000006 /* AppTheme.swift */,
-			);
-			path = Theme;
-			sourceTree = "<group>";
-		};
 		1A0003120000000000000012 /* Formatting */ = {
 			isa = PBXGroup;
 			children = (
 				1A0000070000000000000007 /* MoneyFormatter.swift */,
 			);
 			path = Formatting;
-			sourceTree = "<group>";
-		};
-		1A0003130000000000000013 /* Login */ = {
-			isa = PBXGroup;
-			children = (
-				1A0000080000000000000008 /* LoginView.swift */,
-			);
-			path = Login;
 			sourceTree = "<group>";
 		};
 		1A0003140000000000000014 /* Dashboard */ = {
@@ -293,9 +289,6 @@
 				9B0000060000000000000060 /* InvestorHomeView.swift */,
 				9B0000080000000000000080 /* InvestorOverviewView.swift */,
 				1B0000010000000000000001 /* TheSFMInvestorApp.swift */,
-				1B0000020000000000000002 /* InvestorMarketDirectory.swift */,
-				1B0000030000000000000003 /* InvestorDashboardView.swift */,
-				1B0000050000000000000005 /* InvestorAdvancedAnalysisView.swift */,
 			);
 			path = Investor;
 			sourceTree = "<group>";
@@ -326,6 +319,12 @@
 			children = (
 				9B0000020000000000000020 /* SectionDirectory.swift */,
 				9B0000010000000000000010 /* SFMDesign.swift */,
+				9B0000009600000000000096 /* SFMLoginView.swift */,
+				9B0000009500000000000095 /* ProviderSignIn.swift */,
+				9B0000009400000000000094 /* SFMPageFormView.swift */,
+				9B0000009300000000000093 /* SFMPageBlocks.swift */,
+				9B0000009200000000000092 /* SFMPageView.swift */,
+				9B0000009100000000000091 /* SFMPage.swift */,
 			);
 			path = Design;
 			sourceTree = "<group>";
@@ -501,14 +500,18 @@
 				9BA130000000000000000000 /* AccountView.swift in Sources */,
 				9BA120000000000000000000 /* SectionDirectory.swift in Sources */,
 				9BA110000000000000000000 /* SFMDesign.swift in Sources */,
+				9BA109600000000000000000 /* SFMLoginView.swift in Sources */,
+				9BA109500000000000000000 /* ProviderSignIn.swift in Sources */,
+				9BA109400000000000000000 /* SFMPageFormView.swift in Sources */,
+				9BA109300000000000000000 /* SFMPageBlocks.swift in Sources */,
+				9BA109200000000000000000 /* SFMPageView.swift in Sources */,
+				9BA109100000000000000000 /* SFMPage.swift in Sources */,
 				1A0001010000000000000001 /* TheSFMApp.swift in Sources */,
 				1A0001020000000000000002 /* AppRouter.swift in Sources */,
 				1A0001030000000000000003 /* AuthSessionStore.swift in Sources */,
 				1A0001040000000000000004 /* APIClient.swift in Sources */,
 				1A0001050000000000000005 /* SupabaseConfig.swift in Sources */,
-				1A0001060000000000000006 /* AppTheme.swift in Sources */,
 				1A0001070000000000000007 /* MoneyFormatter.swift in Sources */,
-				1A0001080000000000000008 /* LoginView.swift in Sources */,
 				1A0001090000000000000009 /* DashboardView.swift in Sources */,
 				1E0001010000000000000001 /* MobileRecordsView.swift in Sources */,
 				9A0001210000000000000021 /* ProtectionState.swift in Sources */,
@@ -528,10 +531,13 @@
 				9BB130000000000000000000 /* AccountView.swift in Sources */,
 				9BB120000000000000000000 /* SectionDirectory.swift in Sources */,
 				9BB110000000000000000000 /* SFMDesign.swift in Sources */,
+				9BB109600000000000000000 /* SFMLoginView.swift in Sources */,
+				9BB109500000000000000000 /* ProviderSignIn.swift in Sources */,
+				9BB109400000000000000000 /* SFMPageFormView.swift in Sources */,
+				9BB109300000000000000000 /* SFMPageBlocks.swift in Sources */,
+				9BB109200000000000000000 /* SFMPageView.swift in Sources */,
+				9BB109100000000000000000 /* SFMPage.swift in Sources */,
 				1B0001010000000000000001 /* TheSFMInvestorApp.swift in Sources */,
-				1B0001020000000000000002 /* InvestorMarketDirectory.swift in Sources */,
-				1B0001030000000000000003 /* InvestorDashboardView.swift in Sources */,
-				1B0001050000000000000005 /* InvestorAdvancedAnalysisView.swift in Sources */,
 				1B0001040000000000000004 /* SupabaseConfig.swift in Sources */,
 				1E0001050000000000000005 /* APIClient.swift in Sources */,
 				1E0001040000000000000004 /* AuthSessionStore.swift in Sources */,
@@ -551,6 +557,12 @@
 				9BC130000000000000000000 /* AccountView.swift in Sources */,
 				9BC120000000000000000000 /* SectionDirectory.swift in Sources */,
 				9BC110000000000000000000 /* SFMDesign.swift in Sources */,
+				9BC109600000000000000000 /* SFMLoginView.swift in Sources */,
+				9BC109500000000000000000 /* ProviderSignIn.swift in Sources */,
+				9BC109400000000000000000 /* SFMPageFormView.swift in Sources */,
+				9BC109300000000000000000 /* SFMPageBlocks.swift in Sources */,
+				9BC109200000000000000000 /* SFMPageView.swift in Sources */,
+				9BC109100000000000000000 /* SFMPage.swift in Sources */,
 				1C0001010000000000000001 /* TheSFMBusinessApp.swift in Sources */,
 				1C0001020000000000000002 /* BusinessHomeView.swift in Sources */,
 				1C0001030000000000000003 /* AuthSessionStore.swift in Sources */,
@@ -706,6 +718,7 @@
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
+				CODE_SIGN_ENTITLEMENTS = TheSFM/App/SignInWithApple.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -747,6 +760,7 @@
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
+				CODE_SIGN_ENTITLEMENTS = TheSFM/App/SignInWithApple.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -786,6 +800,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
+				CODE_SIGN_ENTITLEMENTS = TheSFM/App/SignInWithApple.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -825,6 +840,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
+				CODE_SIGN_ENTITLEMENTS = TheSFM/App/SignInWithApple.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -864,6 +880,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
+				CODE_SIGN_ENTITLEMENTS = TheSFM/App/SignInWithApple.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -900,6 +917,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
+				CODE_SIGN_ENTITLEMENTS = TheSFM/App/SignInWithApple.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;

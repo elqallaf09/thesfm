@@ -69,6 +69,22 @@ struct APIClient {
         return try JSONDecoder().decode(Response.self, from: data)
     }
 
+    /// Reads a section the website describes as data, or performs one of its
+    /// actions. A refusal carries the website's own sentence for the reader.
+    func page(_ path: String, body: Data?) async throws -> SFMPage {
+        guard let url = URL(string: path, relativeTo: baseURL)?.absoluteURL, url.host == baseURL.host, url.scheme == "https" else { throw APIClientError.invalidResponse }
+        // Live prices and analysis can take the website most of a minute.
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 65)
+        request.httpMethod = body == nil ? "GET" : "POST"
+        request.httpBody = body
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        let (data, _) = try await perform(request)
+        let answer = try JSONDecoder().decode(SFMPageAnswer.self, from: data)
+        guard answer.ok, let screen = answer.screen else { throw SFMPageProblem(code: answer.code ?? "UNAVAILABLE", message: answer.message) }
+        return screen
+    }
+
     /// Small private attachments only. The caller validates the chosen file and
     /// the server independently enforces ownership, MIME type and the 10 MB cap.
     func upload(_ path: String, fields: [String: String], file: MultipartFile) async throws {

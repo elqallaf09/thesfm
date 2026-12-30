@@ -20,23 +20,17 @@ describe('THE SFM Investor iOS foundation', () => {
 
   it('uses a native RTL market directory and does not embed credentials', () => {
     const app = read('ios-native/TheSFM/Features/Investor/TheSFMInvestorApp.swift');
-    const directory = read('ios-native/TheSFM/Features/Investor/InvestorMarketDirectory.swift');
-    const view = read('ios-native/TheSFM/Features/Investor/InvestorDashboardView.swift');
     const expo = read('apps/expo-go/src/MarketsScreen.tsx');
     const android = read('apps/native-shared/android/src/main/java/com/thesfm/mobile/MobileActivity.kt');
 
     expect(app).toContain('@main');
     expect(app).toContain('SessionGate');
     expect(read('ios-native/TheSFM/Core/Auth/SessionGate.swift')).toContain('language == "ar" ? .rightToLeft : .leftToRight');
-    expect(directory).toContain('api/markets');
-    expect(directory).not.toContain('service_role');
+    expect(read('ios-native/TheSFM/Core/Design/SectionDirectory.swift')).toContain('SFMSectionItem(page: "markets"');
+    expect(read('ios-native/TheSFM/Core/Pages/SFMPage.swift')).not.toContain('service_role');
     // The directory is pushed inside the stack that each tab owns.
     expect(read('ios-native/TheSFM/Core/Design/SFMDesign.swift')).toContain('NavigationStack');
     expect(read('ios-native/TheSFM/Features/Investor/InvestorHomeView.swift')).toContain('SFMTabStack');
-    expect(view).toContain('List');
-    expect(view).toContain('.searchable');
-    expect(directory).toContain('limit", value: "60"');
-    expect(view).toContain('Picker(sfmText("فئة الأصل", "Asset class", "Classe d’actifs")');
     expect(expo).toContain('ابحث بالاسم أو الرمز');
     expect(expo).toContain('selected={category === id}');
     expect(android).toContain('OutlinedTextField');

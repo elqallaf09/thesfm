@@ -53,6 +53,12 @@ struct NativePolicyTests {
                 precondition(String(rendered.filter { $0.isNumber }) == digits, "\(language) \(code) \(rendered)")
             }
         }
+        // The sample holds every kind of block the website can send, and one it cannot yet.
+        let sample = FileManager.default.contents(atPath: CommandLine.arguments[1])!
+        let blocks = try! JSONDecoder().decode(SFMPageAnswer.self, from: sample).screen!.blocks
+        precondition(blocks.count == 10)
+        precondition(blocks.filter { if case .unknown = $0 { return true } else { return false } }.count == 1)
+        precondition(SFMPage.path("asset", params: ["symbol": "BTC+USD", "name": "a&b"], language: "ar") == "/api/mobile/pages/asset?name=a%26b&symbol=BTC%2BUSD&lang=ar")
         print("Native protection, MFA, amount parsing and currency checks passed")
     }
 }

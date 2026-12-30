@@ -154,3 +154,66 @@ struct InvestorNewsView: View {
         isLoading = false
     }
 }
+
+/// One story as the website sends it. Nothing is filled in when a field is missing.
+struct InvestorPublicFeedItem: Decodable, Identifiable {
+    private let stableID: String?
+    private let fallbackID: String
+    let title: String?
+    let summary: String?
+    let symbol: String?
+    let source: String?
+    let date: String?
+    let country: String?
+    let currency: String?
+    let status: String?
+    let actual: InvestorFeedScalar?
+    let forecast: InvestorFeedScalar?
+    let previous: InvestorFeedScalar?
+    let originalURL: String?
+
+    var id: String { stableID ?? symbol ?? title ?? fallbackID }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, headline, translatedTitle, eventName, name, displayName, summary, translatedSummary
+        case symbol, displaySymbol, source, sourceName, provider, screeningSource, publishedAt, dateTimeUtc, dateTime, lastScreenedAt
+        case country, currency, shariahStatus, actual, forecast, previous, originalUrl, canonicalUrl, url, sourceUrl
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        func text(_ keys: [CodingKeys]) -> String? {
+            for key in keys {
+                if let value = try? values.decode(String.self, forKey: key), !value.isEmpty { return value }
+                if let value = try? values.decode(InvestorFeedScalar.self, forKey: key), !value.text.isEmpty { return value.text }
+            }
+            return nil
+        }
+        stableID = text([.id])
+        title = text([.translatedTitle, .title, .headline, .eventName, .displayName, .name])
+        summary = text([.translatedSummary, .summary])
+        symbol = text([.displaySymbol, .symbol])
+        source = text([.sourceName, .source, .provider, .screeningSource])
+        date = text([.publishedAt, .dateTimeUtc, .dateTime, .lastScreenedAt])
+        country = text([.country])
+        currency = text([.currency])
+        status = text([.shariahStatus])
+        actual = try? values.decode(InvestorFeedScalar.self, forKey: .actual)
+        forecast = try? values.decode(InvestorFeedScalar.self, forKey: .forecast)
+        previous = try? values.decode(InvestorFeedScalar.self, forKey: .previous)
+        originalURL = text([.originalUrl, .canonicalUrl, .url, .sourceUrl])
+        fallbackID = UUID().uuidString
+    }
+}
+
+struct InvestorFeedScalar: Decodable {
+    let text: String
+    init(from decoder: Decoder) throws {
+        let value = try decoder.singleValueContainer()
+        if value.decodeNil() { text = "" }
+        else if let string = try? value.decode(String.self) { text = string }
+        else if let number = try? value.decode(Double.self) { text = MoneyFormatter.number(number, language: "en", digits: 0...10) }
+        else if let boolean = try? value.decode(Bool.self) { text = boolean ? "true" : "false" }
+        else { text = "" }
+    }
+}

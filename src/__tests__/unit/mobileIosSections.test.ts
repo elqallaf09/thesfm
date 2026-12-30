@@ -20,7 +20,7 @@ describe('native iOS section directory', () => {
     const blocks = {
       finance: directory.slice(start('finance'), start('investor')),
       investor: directory.slice(start('investor'), start('business')),
-      business: directory.slice(start('business'), directory.indexOf('private static let learning')),
+      business: directory.slice(start('business'), directory.indexOf('struct SFMSectionLink')),
     };
     for (const [product, block] of Object.entries(blocks)) {
       const ids = all(block, /\.resource\("([^"]+)"\)/g);
@@ -32,9 +32,17 @@ describe('native iOS section directory', () => {
     }
   });
 
-  it('labels sections that are not in the app yet instead of opening a dead end', () => {
-    expect(directory).toContain('if let destination = item.destination');
-    expect(directory).toContain('sfmText("قريباً", "Soon", "Bientôt")');
+  it('leaves no section without a destination and gives each app its own speciality', () => {
+    expect(directory).toContain('let destination: SFMDestination\n');
+    expect(directory).not.toContain('قريباً');
+    const ids = all(directory, /SFMSectionItem\((?:page: )?"([^"]+)"/g);
+    expect(new Set(ids).size - new Set(['reports', 'assistant']).size).toBe(ids.length - 4);
+  });
+
+  it('shares one sign-in screen, accent and appearance across the phone apps', () => {
+    for (const file of ['App/AppRouter.swift', 'Features/Investor/InvestorHomeView.swift', 'Features/Business/BusinessHomeView.swift']) expect(read(file)).toContain('SFMLoginView()');
+    expect(read('Core/Auth/SessionGate.swift')).toContain('.tint(SFMPalette.accent)');
+    expect(read('Core/Auth/ProviderSignIn.swift')).toContain('"code_challenge_method", value: "s256"');
   });
 
   it('uses company categories, news topics and market symbols that the server knows', () => {
@@ -69,7 +77,7 @@ describe('native iOS section directory', () => {
 
   it('compiles the shared design into every phone app', () => {
     const project = read('../TheSFM.xcodeproj/project.pbxproj');
-    for (const file of ['SFMDesign', 'SectionDirectory', 'AccountView', 'AdvisorChatView', 'CompanyDirectoryView']) {
+    for (const file of ['SFMDesign', 'SectionDirectory', 'AccountView', 'AdvisorChatView', 'CompanyDirectoryView', 'SFMPage', 'SFMPageView', 'SFMPageBlocks', 'SFMPageFormView', 'ProviderSignIn', 'SFMLoginView']) {
       expect(project.match(new RegExp(`${file}\\.swift in Sources \\*/,`, 'g')), file).toHaveLength(3);
     }
   });
