@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { GET as loadHistory } from '@/app/api/market/history/route';
 import { fetchAssetProfile } from '@/lib/market/fetchAssetProfile';
 import type { MobileScreen, PageBlock, PageFigure } from '@/lib/mobile/pageContract';
+import { shariahBlock } from './analysis';
 import { change, day, invalid, money, plain, say, toneOf, unavailable, type PageContext, type PageLang } from './context';
 
 const SYMBOL = /^[A-Za-z0-9.^=-]{1,24}$/;
@@ -66,9 +67,10 @@ export async function assetPage(context: PageContext): Promise<MobileScreen> {
   const url = new URL('/api/market/history', request.url);
   url.searchParams.set('symbol', symbol); url.searchParams.set('range', '1y');
   const profileTimeout = new Promise<null>(resolve => { setTimeout(resolve, 6000, null); });
-  const [response, profile] = await Promise.all([
+  const [response, profile, shariah] = await Promise.all([
     loadHistory(new NextRequest(url, { headers: { 'x-forwarded-for': request.headers.get('x-forwarded-for') ?? '' } })),
     Promise.race([fetchAssetProfile({ symbol, providerSymbol: symbol, language: lang }).then(result => result.profile).catch(() => null), profileTimeout]),
+    shariahBlock(symbol, lang),
   ]);
   const history = await response.json().catch(() => null) as { points?: Candle[]; currency?: string | null } | null;
   const candles = tradingDays((history?.points ?? []).filter(candle => Number.isFinite(candle.close) && candle.close > 0));
@@ -87,6 +89,7 @@ export async function assetPage(context: PageContext): Promise<MobileScreen> {
     title: symbol.replace(/\.KW$/, ''),
     blocks: [
       { kind: 'asset', symbol, name, logo: `/api/mobile/logo/${encodeURIComponent(symbol)}`, price: price(last.close), change: change(move, lang, 2), tone: toneOf(move), detail: say(lang, `إغلاق ${day(last.time, lang)}`, `Close of ${day(last.time, lang)}`, `Clôture du ${day(last.time, lang)}`) },
+      ...shariah,
       { kind: 'chart', points: candles.map(candle => ({ date: candle.time.slice(0, 10), label: day(candle.time, lang), value: candle.close, text: price(candle.close) })), ranges: [[30, 'شهر', '1M', '1M'], [91, '3 أشهر', '3M', '3M'], [182, '6 أشهر', '6M', '6M'], [366, 'سنة', '1Y', '1A']].map(([days, ar, en, fr]) => ({ days: Number(days), label: say(lang, String(ar), String(en), String(fr)) })) },
       { kind: 'figures', title: say(lang, 'أداء السعر', 'Price performance', 'Performance du cours'), items: returnFigures(candles, lang) },
       { kind: 'figures', title: say(lang, 'أرقام مهمة', 'Key figures', 'Chiffres clés'), items: [

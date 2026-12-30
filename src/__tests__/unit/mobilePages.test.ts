@@ -33,6 +33,16 @@ const createClient = vi.hoisted(() => () => ({
 vi.mock('@supabase/supabase-js', () => ({ createClient: vi.fn(createClient) }));
 vi.mock('@/lib/server/adminAccess', () => ({ createServerSupabaseAdmin: createClient, getUserFromBearerToken: async () => ({ id: state.user }), getCurrentUserFromRequest: async () => ({ id: state.user }) }));
 
+const history = vi.hoisted(() => ({ body: {} as unknown, status: 200, analyses: [] as Array<{ status: number; body: unknown }>, asked: [] as unknown[] }));
+vi.mock('@/app/api/market/history/route', () => ({ GET: async () => Response.json(history.body, { status: history.status }) }));
+vi.mock('@/lib/market/fetchAssetProfile', () => ({ fetchAssetProfile: async () => ({ profile: null }) }));
+vi.mock('@/app/api/intelligence/analyze/route', () => ({ POST: async (request: Request) => { history.asked.push(await request.json()); const next = history.analyses.shift()!; return Response.json(next.body, { status: next.status }); } }));
+vi.mock('@/app/api/intelligence/chat/route', () => ({ POST: async () => Response.json({ ok: true, text: 'answer' }) }));
+vi.mock('@/lib/server/shariahPublicCatalog', () => ({ loadShariahPublicCatalog: async () => ({ items: [
+  { symbol: 'KFH', name: 'Kuwait Finance House', providerSymbol: 'KFH.KW', canonicalSecurityId: 'KFH', shariahStatus: 'compliant', screeningSource: 'Boubyan Capital', lastScreenedAt: '2026-10-03T21:28:24.000Z' },
+  { symbol: 'GLD', name: 'SPDR Gold Shares', providerSymbol: 'GLD', canonicalSecurityId: 'GLD', shariahStatus: 'needs_review', screeningSource: 'SFM', lastScreenedAt: null },
+] }) }));
+
 import { handleMobilePage, MOBILE_PAGES } from '@/lib/server/mobilePages';
 import type { MobileScreen, PageBlock } from '@/lib/mobile/pageContract';
 import { assetPrice, relativeStrength, tradingDays } from '@/lib/server/mobilePages/asset';
@@ -67,7 +77,7 @@ beforeEach(() => {
 });
 
 /** Pages that read live prices or a separate engine are covered by those engines' own tests. */
-const LIVE = new Set(['gold', 'oil', 'performance', 'asset']);
+const LIVE = new Set(['gold', 'oil', 'performance', 'asset', 'analysis', 'analyst']);
 const QUERY: Record<string, string> = { theory: 'personal-budgeting' };
 
 describe('phone pages', () => {
@@ -166,9 +176,6 @@ describe('records written from phone pages', () => {
 });
 
 describe('stock page', () => {
-  const history = vi.hoisted(() => ({ body: {} as unknown, status: 200 }));
-  vi.mock('@/app/api/market/history/route', () => ({ GET: async () => Response.json(history.body, { status: history.status }) }));
-  vi.mock('@/lib/market/fetchAssetProfile', () => ({ fetchAssetProfile: async () => ({ profile: null }) }));
   const candle = (index: number, close: number, volume = 1000) => ({ time: new Date(Date.UTC(2026, 0, 1 + index)).toISOString(), high: close, low: close, close, volume });
 
   it('shows Boursa Kuwait in fils with the change from the last real session', async () => {
@@ -176,6 +183,7 @@ describe('stock page', () => {
     const { status, json } = await call('asset', { query: '?symbol=KFH.KW&name=KFH&lang=en' });
     expect(status).toBe(200);
     expect(block(json.screen, 'asset')[0]).toMatchObject({ name: 'KFH', price: '770 fils', change: '+10.00%', tone: 'rise', logo: '/api/mobile/logo/KFH.KW' });
+    expect(block(json.screen, 'rows')[0].items[0]).toMatchObject({ value: '✓ Shariah compliant', tone: 'rise', detail: expect.stringContaining('Boubyan Capital · October') });
     expect(block(json.screen, 'chart')[0].points).toHaveLength(251);
     expect(JSON.stringify(json.screen)).not.toMatch(/undefined|NaN/);
   });
@@ -190,5 +198,29 @@ describe('stock page', () => {
     expect(relativeStrength([1, 2])).toBeNull();
     expect(assetPrice(0.772, 'KFH.KW', 'KWD', 'ar')).toBe('772 فلس');
     expect(assetPrice(6900.5, '^GSPC', 'USD', 'en')).toBe('6,900.5');
+  });
+});
+
+describe('analysis and Shariah pages', () => {
+  const reading = { recommendation: 'WAIT', confidence: 64, risk: 'LOW', factors: [{ factor: 'TECHNICAL', availability: 'AVAILABLE', directionalBias: 'BEARISH' }], marketPrice: { available: true, value: 3532.4, currency: 'USD', observedAt: '2026-12-30T20:04:00Z' }, dataCompleteness: { percentage: 87 }, asset: { name: 'Gold / US Dollar' } };
+  it('asks again once when the price source is slow, and sends only what the site sends', async () => {
+    history.asked = []; history.analyses = [{ status: 504, body: { ok: false, error: { code: 'PROVIDER_TIMEOUT' } } }, { status: 200, body: { ok: true, result: reading } }];
+    const { status, json } = await call('analysis', { query: '?symbol=XAUUSD&type=COMMODITY&lang=en' });
+    expect(status).toBe(200);
+    expect(block(json.screen, 'headline')[0]).toMatchObject({ value: 'Wait', share: 0.64 });
+    expect(block(json.screen, 'rows')[0].items[0]).toMatchObject({ title: 'Technical trend', value: 'Down', tone: 'fall' });
+    expect(history.asked).toHaveLength(2);
+    expect(history.asked[0]).toMatchObject({ asset: { symbol: 'XAUUSD', assetType: 'COMMODITY' } });
+  });
+  it('explains a failure instead of blaming the connection', async () => {
+    history.analyses = [{ status: 422, body: { ok: false, error: { code: 'INSUFFICIENT_MARKET_DATA' } } }];
+    const { status, json } = await call('analysis', { query: '?symbol=ZZZ' });
+    expect(status).toBe(400);
+    expect(json.message).toContain('أسعار كافية');
+  });
+  it('says plainly whether a stock is compliant, and never treats missing data as a verdict', async () => {
+    const { json } = await call('shariah');
+    expect(block(json.screen, 'rows')[0].items.map(item => item.value)).toEqual(['✓ متوافق مع الشريعة', 'لم يُحسم']);
+    expect(block((await call('shariah', { query: '?q=kfh' })).json.screen, 'rows')[0].items).toHaveLength(1);
   });
 });
