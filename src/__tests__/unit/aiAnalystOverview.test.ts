@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ load: vi.fn() }));
 vi.mock('next/cache', () => ({ unstable_cache: (run: () => unknown) => run }));
@@ -26,11 +26,7 @@ const quote = {
 } as unknown as SfmTraderQuote;
 const apple = { symbol: 'AAPL', assetType: 'STOCK' } as const;
 
-beforeEach(() => {
-  mocks.load.mockReset();
-  vi.stubEnv('VERCEL_ENV', 'preview');
-});
-afterEach(() => { vi.unstubAllEnvs(); });
+beforeEach(() => { mocks.load.mockReset(); });
 
 describe('asset readings', () => {
   it('carries the engine numbers through and leaves evidence grades out of the strategies', () => {
