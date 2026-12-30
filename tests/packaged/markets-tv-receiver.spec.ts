@@ -254,3 +254,17 @@ for (const channel of [...TV_NEWS_TOPICS, 'kuwait'] as const) {
     await expect(board.getByText('لا توجد بيانات مؤكدة', { exact: true })).toHaveCount(4);
   });
 }
+
+test('Boursa Kuwait prices stay whole beside their change at every common screen size', async ({ page }) => {
+  await open(page);
+  await chooseTvBroadcast(page, 'kuwait');
+  for (const [width, height] of [[1040,992],[1280,960],[1366,768],[1440,900],[1536,1009],[1920,1080]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.locator('.tv-receiver-quotes .tv-market-strip-item[data-priced=true]').evaluateAll(cards => cards.filter(card => {
+      const price = document.createRange(); price.selectNodeContents(card.querySelector('.tv-strip-price')!);
+      const a = price.getBoundingClientRect(), b = card.querySelector('.tv-strip-change')!.getBoundingClientRect();
+      const across = Math.min(a.right, b.right) - Math.max(a.left, b.left), down = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      return across > 0 && down > 12;
+    }).length), { message: `${width}x${height}` }).toBe(0);
+  }
+});

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { TvLanguage, TvNews } from '@/lib/markets-tv/types';
 import { tvOrigin } from '@/lib/markets-tv/client';
 import { tvQuoteTime } from '@/lib/markets-tv/i18n';
-import { tvNewsPhotoPath, tvNewsPhotoUrl } from '@/lib/markets-tv/newsPhoto';
+import { tvNewsPhotoPath, tvNewsPhotoUrl, tvNewsTitle } from '@/lib/markets-tv/newsPhoto';
 import { receiverText } from '@/lib/markets-tv/receiver';
 import './news-cards.css';
 
@@ -51,7 +51,7 @@ export function TvNewsCard({ story, language, now, onStory, hall = false }: {
   return <button className={`tv-news-card${hall ? ' tv-headline-story' : ''}`} onClick={() => onStory(story)}
     data-tv-focus-key={`${hall ? 'hall-story' : 'story'}:${story.id}`} title={story.title} data-news-screened={Boolean(story.screening)}>
     <TvNewsThumbnail story={story}/>
-    <span className="tv-news-title" dir="auto">{story.title}</span>
+    <span className="tv-news-title" dir="auto">{tvNewsTitle(story.title)}</span>
     <TvNewsEvidence story={story} language={language} now={now} compact/>
   </button>;
 }
