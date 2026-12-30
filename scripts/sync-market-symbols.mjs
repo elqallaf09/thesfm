@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DFM_SECURITIES_URL, normalizeDfmRows } from './lib/dfm-symbols.mjs';
 
@@ -61,7 +61,13 @@ function boursaSectorName(typeCode) {
   return sectors[String(typeCode)] ?? null;
 }
 
-function parseBoursaRows(payload) {
+/** The English feed has no Arabic names, so a sync keeps the reviewed ones already in the file. */
+async function reviewedArabicNames() {
+  const saved = JSON.parse(await readFile(path.join(OUT_DIR, 'boursa-kuwait.json'), 'utf8').catch(() => '[]'));
+  return new Map(saved.filter(row => row.company_name_ar).map(row => [row.symbol, row.company_name_ar]));
+}
+
+function parseBoursaRows(payload, savedArabicNames) {
   const rows = Array.isArray(payload?.DAT?.WL?.TD) ? payload.DAT.WL.TD : [];
   const bySymbol = new Map();
 
@@ -86,7 +92,7 @@ function parseBoursaRows(payload) {
       display_symbol: displaySymbol,
       provider_symbol: `${displaySymbol}.KW`,
       name: companyNameEn,
-      company_name_ar: ARABIC_NAME_OVERRIDES[displaySymbol] ?? null,
+      company_name_ar: ARABIC_NAME_OVERRIDES[displaySymbol] ?? savedArabicNames.get(displaySymbol) ?? null,
       company_name_en: companyNameEn,
       asset_type: 'stock',
       sector: boursaSectorName(parts[4]),
@@ -169,7 +175,7 @@ async function main() {
     syncBoursaOnly ? Promise.resolve([]) : fetchDfmRows(),
   ]);
 
-  const boursa = parseBoursaRows(boursaPayload);
+  const boursa = parseBoursaRows(boursaPayload, await reviewedArabicNames());
   const dfm = syncBoursaOnly ? [] : normalizeDfmRows(dfmRows, SYNCED_AT);
   const all = syncBoursaOnly ? boursa : [...boursa, ...dfm];
 

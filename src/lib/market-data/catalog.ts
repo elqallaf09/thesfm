@@ -22,6 +22,7 @@ export const MARKET_DATA_PROVIDERS = {
   marketstack: { name: 'Marketstack', kind: 'provider', termsUrl: 'https://marketstack.com/agreement', termsReviewedAt: '2026-10-14' },
   yahoo: { name: 'Yahoo Finance', kind: 'provider', termsUrl: null, termsReviewedAt: null },
   gold_api: { name: 'Gold API', kind: 'provider', termsUrl: null, termsReviewedAt: null },
+  kraken: { name: 'Kraken', kind: 'provider', termsUrl: null, termsReviewedAt: null },
   myfxbook: { name: 'Myfxbook', kind: 'provider', termsUrl: null, termsReviewedAt: null },
   alphavantage: { name: 'Alpha Vantage', kind: 'provider', termsUrl: null, termsReviewedAt: null },
   tradingeconomics: { name: 'Trading Economics', kind: 'provider', termsUrl: null, termsReviewedAt: null },

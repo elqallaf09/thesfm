@@ -48,7 +48,7 @@ export default function SavingsEducationPage() {
         .savings-data-page{min-height:100vh;background:var(--background);color:var(--foreground);font-family:var(--font-ui)}
         .savings-wrap{width:100%;max-width:none;min-width:0;margin:0;display:grid;gap:18px}
         .savings-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-        .savings-back{min-height:44px;border:1px solid var(--border);border-radius:var(--radius-control);background:var(--surface);color:var(--foreground);padding:10px 15px;font:600 13px/1.5 var(--font-ui);cursor:pointer}
+        .savings-back{min-height:44px;border:1px solid var(--border);border-radius:var(--radius-control);background:var(--surface);color:var(--foreground);padding:10px 15px;font:600 var(--fs-caption)/1.5 var(--font-ui);cursor:pointer}
         .savings-back:hover{background:var(--surface-hover);border-color:var(--border-strong)}
         .savings-back:focus-visible,.savings-actions button:focus-visible,.savings-card button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
         .savings-hero{background:var(--hero-gradient);border-radius:var(--radius-panel);padding:clamp(24px,5vw,54px);color:var(--hero-foreground);box-shadow:var(--shadow-md)}

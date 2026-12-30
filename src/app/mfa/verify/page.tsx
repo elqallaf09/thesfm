@@ -233,7 +233,7 @@ export default function MfaVerifyPage() {
           color: var(--foreground);
           font: 600 20px var(--font-data);
           text-align: center;
-          letter-spacing: 5px;
+          letter-spacing: 0;
         }
         .mfa-card select {
           min-height: var(--control-h-lg);
@@ -251,7 +251,7 @@ export default function MfaVerifyPage() {
           border-radius: var(--radius-card);
           background: var(--primary);
           color: var(--primary-foreground);
-          font: 600 14px var(--font-ui);
+          font: 600 var(--fs-caption) var(--font-ui);
           cursor: pointer;
           transition: background .18s ease, border-color .18s ease;
         }
@@ -274,7 +274,7 @@ export default function MfaVerifyPage() {
           border-radius: var(--radius-control);
           background: transparent;
           color: var(--primary);
-          font: 500 13px var(--font-ui);
+          font: 500 var(--fs-caption) var(--font-ui);
           cursor: pointer;
         }
         .mfa-link:hover { background: var(--primary-soft); color: var(--primary-hover); }

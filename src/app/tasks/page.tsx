@@ -424,7 +424,7 @@ export default function TasksCenterPage() {
           border-radius: var(--radius-pill);
           padding: 0 16px;
           text-decoration: none;
-          font: 600 13px var(--font-ui);
+          font: 600 var(--fs-caption) var(--font-ui);
           white-space: nowrap;
         }
         .sfm-primary-link {

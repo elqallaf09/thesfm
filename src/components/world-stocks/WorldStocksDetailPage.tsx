@@ -191,7 +191,7 @@ export function WorldStocksDetailPage({ symbol, region }: WorldStocksDetailPageP
   const formatTimestamp = (value: string | null) => {
     if (!value) return null;
     const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return null;
+    if (!date.getTime()) return null;
     return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
   };
 

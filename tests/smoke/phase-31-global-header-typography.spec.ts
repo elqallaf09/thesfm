@@ -127,9 +127,9 @@ test.describe('Phase 3.1 global header and typography', () => {
       expectUiFont(typography.family);
     }
     expect(bodyTypography.size).toBeGreaterThanOrEqual(15);
-    expect(workspaceTypography.size).toBe(13);
+    expect(workspaceTypography.size).toBe(14);
     expect(sidebarTypography.size).toBeGreaterThanOrEqual(14);
-    expect(languageTypography.size).toBe(13);
+    expect(languageTypography.size).toBe(14);
     expect(accountTypography.size).toBeGreaterThanOrEqual(14);
     expect(workspaceTypography.weight).toBeGreaterThanOrEqual(500);
     expect(workspaceTypography.weight).toBeLessThanOrEqual(600);
@@ -175,7 +175,7 @@ test.describe('Phase 3.1 global header and typography', () => {
       expectUiFont(typography.family);
     }
     expect(navTypography.size).toBeGreaterThanOrEqual(14);
-    expect(drawerLanguageTypography.size).toBe(13);
+    expect(drawerLanguageTypography.size).toBe(14);
     expect(drawerAccountTypography.size).toBeGreaterThanOrEqual(14);
 
     const mobileGeometry = await page.evaluate(() => {

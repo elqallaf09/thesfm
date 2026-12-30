@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Cairo, IBM_Plex_Mono, IBM_Plex_Sans_Arabic } from 'next/font/google';
+import { IBM_Plex_Sans_Arabic } from 'next/font/google';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { DensityProvider } from '@/hooks/useDensity';
 import { AuthProvider } from '@/hooks/useAuth';
@@ -21,20 +21,6 @@ const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
   variable: '--font-body',
   subsets: ['arabic', 'latin'],
   weight: ['400', '500', '600', '700'],
-  display: 'swap',
-});
-
-const cairo = Cairo({
-  variable: '--font-heading',
-  subsets: ['arabic', 'latin'],
-  weight: ['600', '700'],
-  display: 'swap',
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  variable: '--font-mono',
-  subsets: ['latin'],
-  weight: ['500', '600'],
   display: 'swap',
 });
 
@@ -64,7 +50,7 @@ export default function RootLayout({
       lang="ar"
       dir="rtl"
       data-scroll-behavior="smooth"
-      className={`${ibmPlexSansArabic.variable} ${cairo.variable} ${ibmPlexMono.variable}`}
+      className={ibmPlexSansArabic.variable}
       suppressHydrationWarning
     >
       <head>

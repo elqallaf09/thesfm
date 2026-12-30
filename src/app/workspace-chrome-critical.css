@@ -38,7 +38,7 @@
   /* Reserve the same 2px accent rule before streamed AppHeader styles arrive.
      Fixed mobile rows total 92px; a late border otherwise changes 92px to 94px. */
   border: 0;
-  border-block-end: 2px solid var(--accent);
+  border-block-end: 2px solid var(--hero-accent);
   box-sizing: border-box;
 }
 
@@ -547,6 +547,6 @@
   }
 
   .sfm-global-brand strong {
-    font-size: 13px;
+    font-size: var(--fs-caption);
   }
 }

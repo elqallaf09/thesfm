@@ -27,7 +27,7 @@
 .tv-portfolio-positions { display:flex; flex-direction:column; }
 .tv-portfolio .tv-broadcast-heading { gap:.6em; }
 .tv-portfolio-positions > header { flex:none; min-height:2em; margin-bottom:.25em; }
-.tv-portfolio-positions h2 bdi { margin-inline-start:.25em; color:var(--tv-muted); font:500 .8em var(--font-data); }
+.tv-portfolio-positions h2 bdi { margin-inline-start:.25em; color:var(--tv-muted); font:500 .8em/1.3 var(--font-data); }
 .tv-portfolio-range { display:flex; align-items:center; gap:.4em; }
 .tv-portfolio-range bdi { font:500 max(13px,.65em)/1.3 var(--font-data); color:var(--tv-muted); }
 .tv-screen .tv-portfolio-range button { min-height:2em; min-width:2em; padding:.2em; font-size:.8em; }

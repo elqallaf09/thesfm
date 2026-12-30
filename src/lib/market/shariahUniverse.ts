@@ -316,7 +316,7 @@ export function buildShariahScreening(item: ShariahUniverseItem): ShariahScreeni
   const reviewRequiredReason = {
     ar: 'تتوفر بيانات أولية لهذا الرمز، لكنها لا تكفي لإصدار تصنيف شرعي نهائي. يحتاج إلى مراجعة شرعية موثوقة.',
     en: 'Preliminary data exists for this symbol, but it is not enough for a final Shariah classification. A trusted review is required.',
-    fr: 'Des donnees preliminaires existent pour ce symbole, mais elles ne suffisent pas pour une classification charia definitive.',
+    fr: 'Des données préliminaires existent pour ce symbole, mais elles ne suffisent pas pour une classification charia définitive.',
   };
   if (!data) {
     return {

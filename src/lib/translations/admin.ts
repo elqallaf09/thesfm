@@ -164,7 +164,7 @@ export const TR_ADMIN: Record<string, TranslationEntry> = {
   admin_module_home: { ar:'الرئيسية', en:'Home', fr:'Accueil' },
   admin_module_income: { ar:'الدخل', en:'Income', fr:'Revenus' },
   admin_module_expenses: { ar:'المصروفات', en:'Expenses', fr:'Dépenses' },
-  admin_module_savings: { ar:'الإدخار', en:'Savings', fr:'Épargne' },
+  admin_module_savings: { ar:'الادخار', en:'Savings', fr:'Épargne' },
   admin_module_goals: { ar:'الأهداف', en:'Goals', fr:'Objectifs' },
   admin_module_projects: { ar:'المشاريع', en:'Projects', fr:'Projets' },
   admin_module_reports: { ar:'التقارير', en:'Reports', fr:'Rapports' },

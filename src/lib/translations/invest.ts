@@ -89,7 +89,7 @@ export const TR_INVEST: Record<string, TranslationEntry> = {
   invest_entry_title: { ar:'استثمار', en:'Investment', fr:'Investissement' },
   invest_hero_title: { ar:'الاستثمار', en:'Investments', fr:'Investissements' },
   invest_hero_subtitle: { ar:'تابع محفظتك الاستثمارية، قيّم المخاطر، وحسّن مساهماتك الشهرية بذكاء.', en:'Track your portfolio, assess risk, and optimize monthly contributions intelligently.', fr:'Suivez votre portefeuille, évaluez les risques et optimisez vos contributions mensuelles intelligemment.' },
-  invest_hero_addCta: { ar:'+ إضافة استثمار', en:'+ Add Investment', fr:'+ Ajouter un investissement' },
+  invest_hero_addCta: { ar:'إضافة استثمار', en:'Add Investment', fr:'Ajouter un investissement' },
   invest_hero_aiCta: { ar:'تحليل المحفظة بالذكاء الاصطناعي', en:'Analyze with AI', fr:"Analyser avec l'IA" },
   invest_hero_activeBadge: { ar:'مسار نشط', en:'Active track', fr:'Suivi actif' },
   invest_summary_portfolioValue: { ar:'قيمة المحفظة', en:'Portfolio Value', fr:'Valeur du portefeuille' },

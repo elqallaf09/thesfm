@@ -381,7 +381,7 @@ function localeFor(lang: string) {
 
 function minutesAgo(value: string) {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
+  if (!(date.getTime() > 0)) return null;
   return Math.max(0, Math.floor((Date.now() - date.getTime()) / 60000));
 }
 
@@ -460,7 +460,7 @@ function itemMatchesSearch(item: CryptoNewsItem, query: string) {
 function timeMatches(item: CryptoNewsItem, filter: TimeFilter) {
   if (filter === 'all') return true;
   const date = new Date(item.publishedAt);
-  if (Number.isNaN(date.getTime())) return false;
+  if (!date.getTime()) return false;
   const diffHours = (Date.now() - date.getTime()) / 3_600_000;
   if (filter === 'hour') return diffHours <= 1;
   if (filter === 'day') return diffHours <= 24;
@@ -526,7 +526,7 @@ function formatPercent(value: number | null, locale: string) {
 
 function formatDateTime(value: string, locale: string) {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
+  if (!date.getTime()) return '—';
   return new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -998,7 +998,7 @@ export function CryptoNewsPage() {
         .crypto-hero-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px}
         .crypto-hero-meta span{border:1px solid var(--border);background:var(--background-overlay);color:var(--hero-foreground-muted)}
         .crypto-hero-meta span.ok{color:var(--hero-foreground-muted)}
-        .crypto-hero-meta span.warn{color:var(--warning)}
+        .crypto-hero-meta span.warn{color:var(--hero-foreground)}
         .crypto-coverage-notice{display:flex;align-items:flex-start;gap:9px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-control);background:var(--warning-soft);color:var(--warning);font-size:var(--fs-label, 13px);font-weight:400;line-height:var(--lh-label, 20px)}
         .crypto-coverage-notice svg{margin-top:2px;flex:none}
 

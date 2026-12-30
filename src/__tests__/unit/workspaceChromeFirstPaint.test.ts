@@ -36,7 +36,7 @@ describe('workspace chrome first-paint contract', () => {
     const criticalRule = criticalCss.match(/\.sfm-global-header\s*\{([^}]+)\}/)?.[1] ?? '';
     const liveRule = header.match(/\.sfm-global-header\s*\{([^}]+)\}/)?.[1] ?? '';
     const border = (rule: string) => rule.match(/border-block-end:\s*([^;]+);/)?.[1];
-    expect(border(criticalRule)).toBe('2px solid var(--accent)');
+    expect(border(criticalRule)).toBe('2px solid var(--hero-accent)');
     expect(border(criticalRule)).toBe(border(liveRule));
     expect(criticalRule).toMatch(/border:\s*0;/);
   });

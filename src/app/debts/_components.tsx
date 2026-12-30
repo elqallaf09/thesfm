@@ -692,7 +692,7 @@ export function DebtStyles() {
       .debt-detail-group h4 {
         margin: 0;
         color: var(--foreground);
-        font-size: 14px;
+        font-size: var(--fs-caption);
         font-weight: 600;
       }
 
@@ -940,7 +940,7 @@ export function DebtStyles() {
         color: var(--foreground-muted);
         background: color-mix(in srgb, var(--accent) 8%, transparent);
         border: 1px solid color-mix(in srgb, var(--accent) 15%, transparent);
-        font-size: 13px;
+        font-size: var(--fs-caption);
         font-weight: 600;
         line-height: 1.75;
       }
@@ -959,7 +959,7 @@ export function DebtStyles() {
 
       .payment-row span {
         color: var(--foreground);
-        font-size: 13px;
+        font-size: var(--fs-caption);
         font-weight: 600;
       }
 
@@ -1159,7 +1159,7 @@ export function DebtStyles() {
       .debt-save-alert strong {
         display: block;
         color: var(--danger);
-        font-size: 13px;
+        font-size: var(--fs-caption);
         font-weight: 600;
       }
 
@@ -1178,7 +1178,7 @@ export function DebtStyles() {
 
       .debt-validation-panel strong {
         display: block;
-        font-size: 13px;
+        font-size: var(--fs-caption);
         font-weight: 600;
       }
 
@@ -1219,7 +1219,7 @@ export function DebtStyles() {
 
       .debt-form-section span {
         color: var(--foreground);
-        font-size: 13px;
+        font-size: var(--fs-caption);
         font-weight: 600;
       }
 
@@ -1322,7 +1322,7 @@ export function DebtStyles() {
         font-style: normal;
         font-size: var(--fs-label);line-height:var(--lh-label);
         font-weight: 600;
-        letter-spacing: .02em;
+        letter-spacing: 0;
       }
 
       .affix-input input {
@@ -1625,7 +1625,7 @@ export function DebtStyles() {
         background: color-mix(in srgb, var(--warning) 10%, transparent);
         color: var(--warning);
         padding: 12px 14px;
-        font-size: 13px;
+        font-size: var(--fs-caption);
         font-weight: 600;
         line-height: 1.7;
       }
@@ -1640,7 +1640,7 @@ export function DebtStyles() {
         flex: 0 0 auto;
         color: var(--primary-foreground);
         background: var(--warning);
-        font-size: 13px;
+        font-size: var(--fs-caption);
         font-weight: 600;
       }
 
@@ -1805,7 +1805,7 @@ export function DebtStyles() {
       .strategy-debt-name {
         flex: 1;
         color: var(--foreground);
-        font-size: 13px;
+        font-size: var(--fs-caption);
         font-weight: 600;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -1821,7 +1821,7 @@ export function DebtStyles() {
 
       .strategy-debt-detail b {
         color: var(--foreground);
-        font-size: 13px;
+        font-size: var(--fs-caption);
         font-weight: 600;
       }
 
@@ -1840,7 +1840,7 @@ export function DebtStyles() {
         background: color-mix(in srgb, var(--success) 9%, transparent);
         border: 1px solid color-mix(in srgb, var(--success) 24%, transparent);
         color: var(--success);
-        font-size: 13px;
+        font-size: var(--fs-caption);
         font-weight: 600;
         line-height: 1.65;
       }

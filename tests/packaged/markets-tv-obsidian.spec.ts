@@ -1,7 +1,5 @@
-import { openTvMenu, closeTvMenu, chooseTvDestination } from './packageHarness';
+import { openAndroidTvPackage, openTvMenu, closeTvMenu, chooseTvDestination } from './packageHarness';
 import { expect, test, type Page } from '@playwright/test';
-import { pathToFileURL } from 'node:url';
-import { resolve } from 'node:path';
 import type { TvLanguage, TvQuote } from '../../src/lib/markets-tv/types';
 const now='2026-11-06T15:00:00Z';
 const symbols=['^GSPC','^DJI','^NDX','^FTSE','^GDAXI','^N225'];
@@ -12,7 +10,7 @@ async function open(page:Page,language:TvLanguage){
   await page.route('**/api/tv/snapshot?*',r=>r.fulfill({json:{group:'global',scene:'overview',summary:quotes(),quotes:[],available:0,total:0,selectionTotal:6,generatedAt:now}}));
   await page.route('**/api/tv/news?*',r=>r.fulfill({json:{stories:[{id:'qa',title:'خبر اختبار عن الأسواق العالمية / Market news fixture',source:'QA',publishedAt:now,url:'https://example.com/news'}]}}));
   await page.route('**/api/tv/history',r=>r.fulfill({json:{symbol:'^GSPC',sessionDate:'2026-11-06',source:'QA source',fetchedAt:now,points:[{at:'2026-11-06T14:30:00Z',price:5999},{at:'2026-11-06T14:35:00Z',price:6002},{at:'2026-11-06T14:40:00Z',price:6000}]}}));
-  await page.goto(pathToFileURL(resolve('.tv-build/web/index.html')).href);await closeTvMenu(page);
+  await openAndroidTvPackage(page);
   await expect(page.locator('.tv-hall-row')).toHaveCount(6);
   await page.evaluate(()=>document.fonts.ready);
 }

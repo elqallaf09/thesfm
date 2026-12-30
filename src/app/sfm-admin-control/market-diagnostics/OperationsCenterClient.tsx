@@ -106,7 +106,7 @@ function OperationsCenterContent() {
         .market-diagnostics-hero h1 { color: var(--foreground); font-size: var(--fs-page); line-height: var(--lh-page); font-weight: 700; margin: 0; }
         .market-diagnostics-hero p { margin: 6px 0 0; color: var(--foreground-muted); font-size: var(--fs-small);line-height:var(--lh-small); }
         .ops-center-tab-panel { min-width: 0; display: grid; gap: 16px; }
-        .ops-center-loading { margin: 0; padding: 20px; text-align: center; color: var(--foreground-muted); font-size: 13px; }
+        .ops-center-loading { margin: 0; padding: 20px; text-align: center; color: var(--foreground-muted); font-size: var(--fs-caption); }
         .ops-tab-section { display: grid; gap: 14px; min-width: 0; }
         .ops-section-title { margin: 0; color: var(--foreground); font-size: var(--fs-section);line-height:var(--lh-section); font-weight: 700; }
         .ops-empty-note { margin: 0; padding: 16px; text-align: center; color: var(--foreground-muted); font-size: var(--fs-small);line-height:var(--lh-small); border: 1px dashed var(--border); border-radius: var(--radius-control); }

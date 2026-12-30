@@ -46,7 +46,7 @@ function formatPercent(value: unknown, language: string) {
 function formatDate(value: unknown, language: string) {
   if (typeof value !== 'string' || !value.trim()) return null;
   const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return value;
+  if (!date.getTime()) return value;
   return normalizeDigits(new Intl.DateTimeFormat(language === 'ar' ? 'ar-KW-u-nu-latn' : language === 'fr' ? 'fr-FR-u-nu-latn' : 'en-US-u-nu-latn', {
     numberingSystem: 'latn',
     year: 'numeric',

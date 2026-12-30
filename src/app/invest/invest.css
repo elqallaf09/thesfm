@@ -1000,7 +1000,7 @@
   font-family: var(--font-data);
   font-size: var(--fs-caption);line-height:var(--lh-caption);
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
 }
 
 .invest-platform-logo:not([data-fallback="true"]) .invest-platform-monogram {
@@ -1174,8 +1174,7 @@
 }
 
 .invest-holding-metric > em {
-  color: currentColor;
-  font-family: var(--font-data);
+  color: currentColor;font-family: var(--font-data);
   font-size: var(--fs-small);line-height:var(--lh-small);
   font-style: normal;
   font-weight: 600;
@@ -2932,14 +2931,9 @@
   }
 }
 
-@container (max-width: 28rem) {
-  .invest-holding-metric strong {
-    font-size: var(--fs-title);font-family:var(--font-mono);font-weight:600;line-height:var(--lh-title);
-  }
-}
-
 /* Very narrow cards: tighter metric blocks and a balanced full-width P/L row. */
 @container (max-width: 28rem) {
+  .invest-holding-metric strong { font-size: var(--fs-caption); line-height: var(--lh-caption); white-space: nowrap; }
   .invest-holding-metric {
     min-height: 3.25rem;
     padding: 0.4375rem 0.625rem;

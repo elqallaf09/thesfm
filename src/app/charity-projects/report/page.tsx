@@ -721,7 +721,7 @@ function ReportContent() {
         .cover { background: var(--hero-gradient); color: var(--hero-foreground); padding: clamp(24px, 5vw, 40px); }
         .brand { display: flex; align-items: center; gap: 12px; }
         .brand img { border-radius: var(--radius-card); background: color-mix(in srgb, var(--hero-foreground) 94%, transparent); }
-        .brand strong { display: block; color: var(--hero-foreground-muted); font-size: 18px; letter-spacing: .04em; }
+        .brand strong { display: block; color: var(--hero-foreground-muted); font-size: 18px; letter-spacing: 0; }
         .brand span { display: block; color: color-mix(in srgb, var(--hero-foreground) 76%, transparent); font-size: var(--fs-label);line-height:var(--lh-label); margin-top: 2px; }
         .cover h1 { margin: 28px 0 10px; max-width: 760px; color: var(--hero-foreground); font-size: var(--fs-page);font-weight:700; line-height: var(--lh-page); }
         .boundary { max-width: 780px; margin: 0 0 18px; display: flex; align-items: flex-start; gap: 8px; color: color-mix(in srgb, var(--hero-foreground) 86%, transparent); line-height: 1.7; }

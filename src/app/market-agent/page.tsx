@@ -991,7 +991,7 @@ function LegacyMarketAgentWorkspace() {
           color: var(--hero-foreground);
           font-size: var(--fs-label);line-height:var(--lh-label);
           font-weight: 600;
-          letter-spacing: .04em;
+          letter-spacing: 0;
         }
 
         .agent-page-header h1 {
@@ -1446,7 +1446,7 @@ function LegacyMarketAgentWorkspace() {
           align-items: center;
           gap: 7px;
           color: var(--foreground);
-          font-size: 14px;
+          font-size: var(--fs-caption);
           font-weight: 600;
         }
 

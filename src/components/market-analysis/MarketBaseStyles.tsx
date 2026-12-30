@@ -357,7 +357,7 @@ export function MarketBaseStyles() {
         color: var(--foreground);
         font-size: var(--fs-body, 15px);
         font-weight: 700;
-        letter-spacing: .02em;
+        letter-spacing: 0;
         line-height: var(--lh-body, 24px);
         overflow-wrap: anywhere;
       }

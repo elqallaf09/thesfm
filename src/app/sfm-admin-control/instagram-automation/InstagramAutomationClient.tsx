@@ -263,54 +263,54 @@ const COPY: Record<Lang, Copy> = {
       'Gérez en une seule vue la création, la révision, le suivi des statuts et la publication approuvée.',
     newDraft: 'Nouveau brouillon',
     saveDraft: 'Enregistrer',
-    updateDraft: 'Mettre Ã  jour',
+    updateDraft: 'Mettre à jour',
     sendApproval: 'Envoyer pour revue',
     approve: 'Approuver',
     reject: 'Refuser',
-    publish: 'Publier aprÃ¨s approbation',
-    preview: 'AperÃ§u',
-    drafts: 'Brouillons et tÃ¢ches',
+    publish: 'Publier après approbation',
+    preview: 'Aperçu',
+    drafts: 'Brouillons et tâches',
     deleteDraft: 'Supprimer',
     noDraftsYet: 'Aucun brouillon',
-    noDraftsBody: 'CrÃ©ez un brouillon rÃ©el lorsque le contenu est prÃªt.',
+    noDraftsBody: 'Créez un brouillon réel lorsque le contenu est prêt.',
     topic: 'Sujet',
     contentType: 'Type',
     titleField: 'Titre',
     prompt: 'Invite visuelle',
-    caption: 'LÃ©gende',
+    caption: 'Légende',
     description: 'Description',
     hashtags: 'Hashtags',
     cta: 'CTA',
-    assetUrl: 'Lien mÃ©dia/source',
+    assetUrl: 'Lien média/source',
     thumbnailUrl: 'Miniature',
-    templateProvider: 'Fournisseur de modÃ¨le',
+    templateProvider: 'Fournisseur de modèle',
     platform: 'Plateforme',
     language: 'Langue',
     notes: 'Notes de revue',
     timeline: 'Journal',
-    noEvents: 'Aucune activitÃ© pour ce brouillon.',
-    providerMissing: 'Le fournisseur de publication ou de validation nâ€™est pas configurÃ©.',
-    loadFailed: 'Impossible de charger les donnÃ©es.',
-    saved: 'Brouillon enregistrÃ©.',
+    noEvents: 'Aucune activité pour ce brouillon.',
+    providerMissing: 'Le fournisseur de publication ou de validation n’est pas configuré.',
+    loadFailed: 'Impossible de charger les données.',
+    saved: 'Brouillon enregistré.',
     statusDraft: 'Brouillon',
     statusPending: 'En attente',
-    statusApproved: 'ApprouvÃ©',
-    statusPublished: 'PubliÃ©',
-    statusFailed: 'Ã‰chec',
-    statusRejected: 'RefusÃ©',
+    statusApproved: 'Approuvé',
+    statusPublished: 'Publié',
+    statusFailed: 'Échec',
+    statusRejected: 'Refusé',
     statusPublishing: 'Publication',
     permissionMessage:
-      'Impossible de vÃ©rifier les droits administrateur. Veuillez vous reconnecter ou rafraîchir la page.',
-    adminCodeTitle: 'VÃ©rifier l\'accÃ¨s administrateur',
-    adminCodeDesc: 'Saisissez le code administrateur pour dÃ©bloquer les actions aprÃ¨s validation cÃ´tÃ© serveur.',
+      'Impossible de vérifier les droits administrateur. Veuillez vous reconnecter ou rafraîchir la page.',
+    adminCodeTitle: 'Vérifier l\'accès administrateur',
+    adminCodeDesc: 'Saisissez le code administrateur pour débloquer les actions après validation côté serveur.',
     adminCodeLabel: 'Code administrateur',
     adminCodeSubmit: 'Activer',
     adminCodeRetry: 'Activation...',
-    adminCodeLocked: 'Trop de tentatives. RÃ©essayez plus tard.',
-    adminCodeMissingConfig: 'Le code administrateur nâ€™est pas configurÃ©.',
+    adminCodeLocked: 'Trop de tentatives. Réessayez plus tard.',
+    adminCodeMissingConfig: 'Le code administrateur n’est pas configuré.',
     adminCodeInvalid: 'Code invalide.',
-    adminCodeHelp: 'La vÃ©rification se fait uniquement côté serveur via un cookie de session httpOnly.',
-    languages: { ar: 'Arabe', en: 'Anglais', fr: 'FranÃ§ais' },
+    adminCodeHelp: 'La vérification se fait uniquement côté serveur via un cookie de session httpOnly.',
+    languages: { ar: 'Arabe', en: 'Anglais', fr: 'Français' },
     contentTypes: { reel: 'Reel', post: 'Post', story: 'Story' },
     refresh: 'Actualiser',
     languageVersion: 'Version du texte par langue',
@@ -380,7 +380,7 @@ function resolveErrorMessage(code: string, copy: Copy) {
   if (code === 'NOT_CONFIGURED' || code === 'TELEGRAM_NOT_CONFIGURED' || code === 'INSTAGRAM_NOT_CONFIGURED') return copy.providerMissing;
   if (code === 'INVALID_URL') return 'صيغة الرابط غير صحيحة.';
   if (code === 'VALIDATION_ERROR') return 'يرجى استكمال الحقول الأساسية.';
-  if (code === 'PUBLISHED_POST_LOCKED') return 'لا يمكن تعديل أو حذف منشور منشور بالفعل.';
+  if (code === 'PUBLISHED_POST_LOCKED') return 'لا يمكن تعديل أو حذف منشور سبق نشره.';
   if (code === 'NOT_FOUND') return 'السجل غير موجود.';
   if (code === 'DELETE_FAILED') return 'تعذر حذف المسودة.';
   if (code === 'REQUEST_FAILED') return 'تعذر تنفيذ العملية.';
@@ -737,7 +737,7 @@ export default function InstagramAutomationClient({
           display:grid;
           gap:6px;
           font-weight:500;
-          font-size:13px;
+          font-size:var(--fs-caption);
           min-width:0;
         }
         .ig-banner.ok{background:var(--success-soft);color:var(--success);border:1px solid var(--success)}
@@ -820,7 +820,7 @@ export default function InstagramAutomationClient({
         .ig-item{display:grid;gap:8px;border:1px solid var(--border);background:var(--surface-muted);border-radius:var(--radius-control);padding:10px;text-align:start;min-width:0;color:var(--foreground)}
         .ig-item:hover{border-color:var(--border-strong);background:var(--surface-hover)}
         .ig-item:focus-visible{outline:none;box-shadow:var(--focus-shadow)}.ig-item.active{border-color:var(--primary);box-shadow:var(--active-indicator-shadow);background:var(--primary-soft)}
-        .ig-item strong{font-size:14px;display:block;overflow-wrap:anywhere;color:var(--foreground);font-weight:600}
+        .ig-item strong{font-size:var(--fs-caption);display:block;overflow-wrap:anywhere;color:var(--foreground);font-weight:600}
         .ig-item small{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--foreground-muted);font-weight:400}
         .ig-item .ig-item-top{display:flex;gap:8px;align-items:center;justify-content:space-between;min-width:0}
         .ig-item .ig-item-top .left{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden}

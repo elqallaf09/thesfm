@@ -146,7 +146,7 @@ export function EuropeNewsPage() {
 
   const formatDateTime = (value: string) => {
     const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return '-';
+    if (!date.getTime()) return '-';
     return new Intl.DateTimeFormat(locale, {
       dateStyle: 'medium',
       timeStyle: 'medium',

@@ -2,10 +2,12 @@ import { createHash } from 'node:crypto';
 import type { EconomicCalendarEvent, EconomicCalendarProviderName } from './types';
 
 export const OFFICIAL_CALENDAR_SOURCES = [
-  { provider: 'bea', name: 'U.S. Bureau of Economic Analysis', country: 'US', currency: 'USD', timezone: 'America/New_York', url: 'https://www.bea.gov/news/schedule', format: 'bea' },
+  { provider: 'bea', name: 'U.S. Bureau of Economic Analysis', country: 'US', currency: 'USD', timezone: 'America/New_York', url: 'https://www.bea.gov/news/schedule/ics/online-calendar-subscription.ics', page: 'https://www.bea.gov/news/schedule', format: 'ics' },
   { provider: 'boc', name: 'Bank of Canada', country: 'CA', currency: 'CAD', timezone: 'America/Toronto', url: 'https://www.bankofcanada.ca/press/upcoming-events/', format: 'boc' },
   { provider: 'bls', name: 'U.S. Bureau of Labor Statistics', country: 'US', currency: 'USD', timezone: 'America/New_York', url: 'https://www.bls.gov/schedule/news_release/bls.ics', format: 'ics' },
   { provider: 'ons', name: 'Office for National Statistics', country: 'GB', currency: 'GBP', timezone: 'Europe/London', url: 'https://www.ons.gov.uk/calendar/releasecalendar?release-type=type-upcoming&limit=100', format: 'ics' },
+  { provider: 'fomc', name: 'Federal Reserve', country: 'US', currency: 'USD', timezone: 'America/New_York', url: 'https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm', format: 'fomc' },
+  { provider: 'ecb', name: 'European Central Bank', country: 'EU', currency: 'EUR', timezone: 'Europe/Berlin', url: 'https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html', format: 'ecb' },
 ] as const;
 export type OfficialCalendarSource = typeof OFFICIAL_CALENDAR_SOURCES[number];
 
@@ -35,13 +37,17 @@ function plain(value: string) {
   return value.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&nbsp;|&#160;/g, ' ').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
 }
 
-function makeEvent(title: string, at: string, source: OfficialCalendarSource, url: string = source.url): EconomicCalendarEvent {
+const pageUrl = (source: OfficialCalendarSource): string => 'page' in source ? source.page : source.url;
+// Methodology notes, series updates and sub-national breakdowns are not the headline release.
+const SECONDARY = /methodolog|time series|\bdata ?sets?\b|quality and|user guide|\bby (?:county|state|region|metropolitan)|\bregional\b|\bexperimental\b|\bdevelopments in\b|\btransformation of\b/i;
+
+function makeEvent(title: string, at: string, source: OfficialCalendarSource, url: string = pageUrl(source)): EconomicCalendarEvent {
   const id = createHash('sha256').update(`${source.provider}|${at}|${title}`).digest('hex').slice(0, 24);
   // Impact is our documented classification, not a value claimed by the publisher.
-  const impact = /consumer price|inflation|employment situation|\bgdp\b|gross domestic product|personal income and outlays|interest rate|policy rate|monetary policy report/i.test(title) ? 'high'
+  const impact = SECONDARY.test(title) ? 'unknown' : /consumer price|inflation|employment situation|\bgdp\b|gross domestic product|personal income and outlays|interest rate|policy rate|monetary policy report/i.test(title) ? 'high'
     : /producer price|retail sales|labour market|labor market|trade|job openings|business outlook/i.test(title) ? 'medium' : 'unknown';
   return { id: `sfm-${id}`, title: title.slice(0, 500), country: source.country, currency: source.currency, dateTimeUtc: at,
-    impact, impactMethod: 'sfm-title-rule-v1', actual: null, forecast: null, previous: null, unit: null,
+    impact, impactMethod: 'sfm-title-rule-v2', actual: null, forecast: null, previous: null, unit: null,
     source: source.name, provider: source.provider, sourceUrl: url };
 }
 
@@ -57,32 +63,45 @@ export function parseOfficialIcs(text: string, source: OfficialCalendarSource): 
     const at = date ? officialCalendarTime(date[2].trim(), zone) : null;
     if (!title || !at) continue;
     const rawUrl = section.match(/^URL(?:;[^:\r\n]+)?:([^\r\n]+)/m)?.[1].trim();
-    let url: string = source.url;
+    let url: string = pageUrl(source);
     try { if (rawUrl && new URL(rawUrl).protocol === 'https:') url = rawUrl; } catch { /* Publisher URL remains available. */ }
     events.push(makeEvent(title, at, source, url));
   }
   return events;
 }
 
-export function parseBeaSchedule(text: string, source: OfficialCalendarSource): EconomicCalendarEvent[] {
-  const tables = [...text.matchAll(/<table\b[^>]*>[\s\S]*?<\/table>/gi)].map(match => match[0]).filter(table => table.includes('release-schedule-table'));
-  if (!tables.length) throw new Error('invalid_bea_schedule');
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const wallClock = (year: string, month: number, day: string, time: string) => `${year}${String(month).padStart(2, '0')}${day.padStart(2, '0')}T${time}00`;
+
+/** The Fed announces its decision at 14:00 Eastern on the second day; strategy-only meetings have none. */
+export function parseFomcSchedule(text: string, source: OfficialCalendarSource): EconomicCalendarEvent[] {
   const events: EconomicCalendarEvent[] = [];
-  const months = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
-  for (const table of tables) {
-    const year = table.match(/Year\s+(\d{4})/)?.[1];
-    if (!year) continue;
-    for (const row of table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
-      const cells = [...row[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(cell => plain(cell[1]));
-      const date = cells[0]?.match(/^(\w+)\s+(\d{1,2})\s+(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-      if (!date || !cells[2]) continue;
-      const month = months.indexOf(date[1].toLowerCase()) + 1;
-      const hour = Number(date[3]) % 12 + (date[5].toUpperCase() === 'PM' ? 12 : 0);
-      const at = officialCalendarTime(`${year}${String(month).padStart(2, '0')}${date[2].padStart(2, '0')}T${String(hour).padStart(2, '0')}${date[4]}00`, source.timezone);
-      if (at) events.push(makeEvent(cells[2], at, source));
-    }
+  const sections = plain(text).split(/(?=\b20\d{2} FOMC Meetings\b)/).filter(section => /^20\d{2} FOMC Meetings/.test(section));
+  const meeting = /\b(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov)\/)?(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec|May)\s+(\d{1,2})\s*[-–]\s*(\d{1,2})(?!\d)/g;
+  for (const section of sections) {
+    const year = section.slice(0, 4);
+    const matches = [...section.matchAll(meeting)];
+    matches.forEach((match, index) => {
+      const detail = section.slice(match.index + match[0].length, matches[index + 1]?.index);
+      if (/Monetary Policy Strategy Meeting/i.test(detail)) return;
+      const at = officialCalendarTime(wallClock(year, MONTHS.indexOf(match[1].slice(0, 3).toLowerCase()) + 1, match[3], '1400'), source.timezone);
+      if (at) events.push(makeEvent('Federal Reserve interest rate decision (FOMC)', at, source));
+    });
   }
-  if (!events.length) throw new Error('invalid_bea_schedule');
+  if (!events.length) throw new Error('invalid_fomc_schedule');
+  return events;
+}
+
+/** The ECB publishes its decision at 14:15 Frankfurt time on day 2 of each monetary policy meeting. */
+export function parseEcbSchedule(text: string, source: OfficialCalendarSource): EconomicCalendarEvent[] {
+  const events: EconomicCalendarEvent[] = [];
+  for (const entry of plain(text).split(/(?=\b\d{2}\/\d{2}\/\d{4}\b)/)) {
+    const date = entry.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (!date || /non-monetary/i.test(entry) || !/monetary policy meeting/i.test(entry) || !/\(Day 2\)/i.test(entry)) continue;
+    const at = officialCalendarTime(wallClock(date[3], Number(date[2]), date[1], '1415'), source.timezone);
+    if (at) events.push(makeEvent('European Central Bank interest rate decision', at, source));
+  }
+  if (!events.length) throw new Error('invalid_ecb_schedule');
   return events;
 }
 
@@ -106,13 +125,15 @@ export function parseBocSchedule(text: string, source: OfficialCalendarSource): 
 }
 
 export async function fetchOfficialCalendar(source: OfficialCalendarSource, force = false): Promise<EconomicCalendarEvent[]> {
-  const response = await fetch(source.url, { ...(force ? { cache: 'no-store' as const } : { next: { revalidate: 1800 } }), signal: AbortSignal.timeout(4000), headers: { accept: 'text/calendar,text/html;q=0.9' } });
+  const response = await fetch(source.url, { ...(force ? { cache: 'no-store' as const } : { next: { revalidate: 1800 } }), signal: AbortSignal.timeout(4000), headers: { accept: 'text/calendar,text/html;q=0.9', 'user-agent': 'THE-SFM/1.0 (+https://www.the-sfm.com)' } });
   if (!response.ok) throw new Error(`http_${response.status}`);
   const text = await response.text();
   if (text.length > 2_000_000) throw new Error('calendar_too_large');
-  return source.format === 'bea' ? parseBeaSchedule(text, source) : source.format === 'boc' ? parseBocSchedule(text, source) : parseOfficialIcs(text, source);
+  const parse = { ics: parseOfficialIcs, boc: parseBocSchedule, fomc: parseFomcSchedule, ecb: parseEcbSchedule }[source.format];
+  return parse(text, source);
 }
 
 export function officialSourceUrl(provider: EconomicCalendarProviderName) {
-  return OFFICIAL_CALENDAR_SOURCES.find(source => source.provider === provider)?.url ?? null;
+  const source = OFFICIAL_CALENDAR_SOURCES.find(item => item.provider === provider);
+  return source ? pageUrl(source) : null;
 }

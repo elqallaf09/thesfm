@@ -949,7 +949,7 @@ function formatPercent(value: number | null | undefined, locale: string) {
 function formatDateTime(value: string | null | undefined, locale: string) {
   if (!value) return locale.startsWith('ar') ? 'غير متاح' : 'Unavailable';
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return locale.startsWith('ar') ? 'غير متاح' : 'Unavailable';
+  if (!date.getTime()) return locale.startsWith('ar') ? 'غير متاح' : 'Unavailable';
   return new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -959,14 +959,14 @@ function formatDateTime(value: string | null | undefined, locale: string) {
 function formatDate(value: string | null | undefined, locale: string) {
   if (!value) return locale.startsWith('ar') ? 'غير متاح' : 'Unavailable';
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return locale.startsWith('ar') ? 'غير متاح' : 'Unavailable';
+  if (!date.getTime()) return locale.startsWith('ar') ? 'غير متاح' : 'Unavailable';
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date);
 }
 
 function relativeDate(value: string | null | undefined, locale: string) {
   if (!value) return locale.startsWith('ar') ? 'غير متاح' : 'Unavailable';
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return formatDate(value, locale);
+  if (!date.getTime()) return formatDate(value, locale);
   const diffMs = date.getTime() - Date.now();
   const abs = Math.abs(diffMs);
   const formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
@@ -1125,7 +1125,7 @@ function itemMatchesNewsCategory(item: EnergyNewsItem, category: NewsCategory) {
 function itemMatchesTime(item: EnergyNewsItem, period: TimeFilter) {
   if (period === 'all') return true;
   const date = new Date(item.publishedAt);
-  if (Number.isNaN(date.getTime())) return false;
+  if (!date.getTime()) return false;
   const age = Date.now() - date.getTime();
   if (period === 'today') return age <= 24 * 60 * 60 * 1000;
   if (period === 'week') return age <= 7 * 24 * 60 * 60 * 1000;
@@ -1215,7 +1215,7 @@ function impactLabel(impact: CalendarImpact, text: TextBundle) {
 
 function calendarStatus(dateTime: string): 'upcoming' | 'recent' {
   const date = new Date(dateTime);
-  if (!Number.isNaN(date.getTime()) && date.getTime() >= Date.now()) return 'upcoming';
+  if (date.getTime() && date.getTime() >= Date.now()) return 'upcoming';
   return 'recent';
 }
 

@@ -375,7 +375,8 @@
 }
 
 /* ── 2. Reset ── */
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+/* In the base layer so spacing utilities can still set their own values. */
+@layer base{*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}}
 
 html {
   font-size:16px;
@@ -728,12 +729,12 @@ p{font-size:var(--type-body-size);font-weight:var(--type-body-weight);line-heigh
   border-radius:var(--radius-control);
   display:flex;align-items:center;justify-content:center;
   font-family: var(--font-ui);
-  font-weight:700;font-size:14px;color:var(--primary-hover);
+  font-weight:700;font-size:var(--fs-caption);color:var(--primary-hover);
   margin-bottom:10px;
   box-shadow: var(--shadow-xs);
-  letter-spacing:-0.5px;
+  letter-spacing:0;
 }
-.sfm-logo-name{font-family: var(--font-ui);font-size:14px;font-weight:700;color:var(--sidebar-foreground);line-height:1.3}
+.sfm-logo-name{font-family: var(--font-ui);font-size:var(--fs-caption);font-weight:700;color:var(--sidebar-foreground);line-height:1.3}
 .sfm-logo-sub{font-size:var(--fs-label);color:var(--sidebar-muted); line-height: var(--lh-label);margin-top:2px}
 
 .sfm-brand-mark{
@@ -768,8 +769,8 @@ p{font-size:var(--type-body-size);font-weight:var(--type-body-weight);line-heigh
 }
 .sfm-nav-item:hover{background:var(--sidebar-hover);color:var(--sidebar-foreground)}
 .sfm-nav-item.active{
-  background: var(--sidebar-active);
-  color:var(--sidebar-active-foreground);
+  background: var(--sidebar-item-bg-active);
+  color:var(--sidebar-item-text-active);
   font-weight:700;
   border: 1px solid color-mix(in srgb, var(--primary) 36%, var(--border));
 }
@@ -798,7 +799,7 @@ p{font-size:var(--type-body-size);font-weight:var(--type-body-weight);line-heigh
   display:flex;align-items:center;justify-content:center;
   font-size:var(--fs-caption);font-weight:700;color:var(--foreground);flex-shrink:0; line-height: var(--lh-caption);
 }
-.sfm-user-name{font-family: var(--font-ui);font-size:13px;font-weight:700;color:var(--foreground-inverse);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sfm-user-name{font-family: var(--font-ui);font-size:var(--fs-caption);font-weight:700;color:var(--foreground-inverse);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sfm-user-role{font-size:var(--fs-label);color:var(--hero-foreground-muted); line-height: var(--lh-label);margin-top:1px}
 .sfm-lang-row{display:flex;gap:4px;padding:8px 4px 0}
 .sfm-lang-btn{
@@ -1081,7 +1082,7 @@ table{font-family: var(--font-ui);width:100%;border-collapse:collapse}
 th{
   font-family: var(--font-ui);
   font-size:var(--type-table-header-size);font-weight:var(--type-table-header-weight);line-height:var(--type-table-header-leading);text-transform:uppercase;
-  color:var(--foreground-muted);letter-spacing:0.04em;
+  color:var(--foreground-muted);letter-spacing:0;
   background:var(--table-header);
   padding:10px 14px;text-align:right;
   border-bottom:2px solid var(--table-border);
@@ -1167,7 +1168,7 @@ tbody tr[data-state="selected"] td{background:var(--table-row-selected)}
   .sfm-dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sfm-dashboard-goals{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sfm-donut-layout{grid-template-columns:200px 1fr}
-  input,select{height:48px;font-size:16px !important}
+  input:not(:where([type="checkbox"], [type="radio"], [type="range"])),select{height:48px;font-size:16px !important}
   button,[role="button"]{min-height:44px}
 }
 
@@ -1186,7 +1187,7 @@ tbody tr[data-state="selected"] td{background:var(--table-row-selected)}
   .sfm-donut-layout{grid-template-columns:1fr}
   .sfm-chart-box{height:210px}
   .sfm-achievement{align-items:flex-start;flex-direction:column}
-  input,select,textarea{height:48px !important;font-size:16px !important;border-radius:var(--radius-control) !important}
+  input:not(:where([type="checkbox"], [type="radio"], [type="range"])),select,textarea{height:48px !important;font-size:16px !important;border-radius:var(--radius-control) !important}
   textarea{height:auto !important}
   button,[role="button"]{min-height:44px}
 }
@@ -1263,7 +1264,7 @@ tbody tr[data-state="selected"] td{background:var(--table-row-selected)}
   font-size: 240px;
   font-weight: 700;
   color: var(--foreground);
-  letter-spacing: -8px;
+  letter-spacing: 0;
   top: 50%; left: 50%;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -1292,13 +1293,13 @@ tbody tr[data-state="selected"] td{background:var(--table-row-selected)}
 .auth-logo-text {
   font-family: var(--font-ui);
   font-size: 19px; font-weight: 700;
-  color: var(--primary); letter-spacing: -0.5px;
+  color: var(--primary); letter-spacing: 0;
 }
 .auth-brand-name {
   font-family: var(--font-ui);
   font-size: 20px; font-weight: 700;
   color: var(--foreground); margin-bottom: 5px;
-  letter-spacing: -0.3px;
+  letter-spacing: 0;
 }
 .auth-brand-sub {
   font-family: var(--font-ui);
@@ -1342,7 +1343,7 @@ tbody tr[data-state="selected"] td{background:var(--table-row-selected)}
   border-radius: var(--radius-card) !important;
   padding: 0 44px 0 42px !important;
   font-family: var(--font-ui) !important;
-  font-size: 15px !important;
+  font-size: var(--fs-small) !important;
   color: var(--foreground) !important;
   -webkit-text-fill-color: var(--foreground) !important;
   outline: none !important;
@@ -1352,7 +1353,7 @@ tbody tr[data-state="selected"] td{background:var(--table-row-selected)}
 .auth-input::placeholder {
   color: var(--foreground-muted) !important;
   -webkit-text-fill-color: var(--foreground-muted) !important;
-  font-size: 14px !important;
+  font-size: var(--fs-caption) !important;
 }
 .auth-input:focus {
   border-color: var(--primary) !important;
@@ -1369,7 +1370,7 @@ tbody tr[data-state="selected"] td{background:var(--table-row-selected)}
   font-family: var(--font-ui);
   font-size: var(--fs-label); font-weight: 700;
   color: var(--primary-foreground); cursor: pointer;
-  letter-spacing: 0.2px;
+  letter-spacing: 0;
   box-shadow: var(--shadow-xs);
   transition: all 0.18s cubic-bezier(0.4,0,0.2,1);
   display: flex; align-items: center; justify-content: center; gap: 8px; line-height: var(--lh-label);
@@ -3858,7 +3859,7 @@ body:has(:where(.sfm-modal-overlay, .modal-backdrop, .entry-overlay, .documents-
         .energySectorRow strong {
           display: block;
           color: var(--foreground);
-          font-size: 13px;
+          font-size: var(--fs-caption);
           font-weight: 700;
         }
         .energySectorRow span {
@@ -4021,7 +4022,7 @@ body:has(:where(.sfm-modal-overlay, .modal-backdrop, .entry-overlay, .documents-
         }
         .energyMethodology strong {
           color: var(--foreground);
-          font-size: 13px;
+          font-size: var(--fs-caption);
           font-weight: 700;
         }
         .energyMethodology p {
@@ -4182,7 +4183,7 @@ body:has(:where(.sfm-modal-overlay, .modal-backdrop, .entry-overlay, .documents-
         }
         .energyCompanyCell strong {
           color: var(--foreground);
-          font-size: 14px;
+          font-size: var(--fs-caption);
           font-weight: 700;
         }
         .energyCompanyCell small {
@@ -4339,7 +4340,7 @@ body:has(:where(.sfm-modal-overlay, .modal-backdrop, .entry-overlay, .documents-
         }
         .energyCalendarDate strong {
           color: var(--foreground);
-          font-size: 13px;
+          font-size: var(--fs-caption);
           font-weight: 700;
         }
         .energyCalendarDate span,
@@ -5561,8 +5562,11 @@ body:has(:where(.sfm-modal-overlay, .modal-backdrop, .entry-overlay, .documents-
 
 /* Central semantic component layer — applies equally to light and dark mode. */
 
-/* Financial and market data opt into mono after every legacy UI font rule, so
-   equal-specificity input and component declarations cannot override it. */
+/* Financial and market data take the data role after every legacy UI font rule,
+   so equal-specificity input and component declarations cannot override it.
+   `plaintext` picks each value's own direction: a bare figure reads left to
+   right (-1.30%, $3,556.20) while a value written in Arabic stays right to
+   left. */
 body :is(
   .num,
   .font-mono,
@@ -5584,7 +5588,30 @@ body :is(
   font-family: var(--font-data) !important;
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1, "lnum" 1;
-  unicode-bidi: isolate;
+  unicode-bidi: plaintext;
+}
+
+/* An empty `dir="auto"` field has no text to read a direction from and falls
+   back to left to right, which scrambles an Arabic placeholder. */
+:root[dir="rtl"] :where(input, textarea)[dir="auto"]:placeholder-shown { direction: rtl; }
+
+/* `plaintext` would otherwise also flip `start` alignment, so data values keep
+   the alignment of the card or row that holds them. */
+:where([data-bare-figure]) { unicode-bidi: plaintext; }
+
+:where(
+  [data-bare-figure],
+  [data-financial-value],
+  [data-market-value],
+  [data-numeric="true"],
+  .financial-value,
+  .numeric-value,
+  .metric-value,
+  .kpi-value,
+  .price-value
+) {
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
 }
 
 /* Numbers are always Latin digits, formatted by <Num/> (Intl.NumberFormat
@@ -5627,7 +5654,6 @@ body :is(
   box-shadow: var(--shadow-xs);
 }
 
-:where(h1, h2, .sfm-page-title) { --font-ui: var(--font-heading); font-family: var(--font-ui); }
 :where(h1, h2, h3, h4, h5, h6) {
   font-family: var(--font-ui);
   color: inherit;
@@ -6103,7 +6129,7 @@ body :is(
     --layout-card-gap: 12px;
   }
 
-  :where(button, a[role="button"], input, select, textarea, [role="combobox"]) {
+  :where(button, a[role="button"], input:not([type="checkbox"], [type="radio"]), select, textarea, [role="combobox"]) {
     min-height: 44px;
   }
 
@@ -6153,7 +6179,7 @@ body :is(
 
 .market-status-body small {
   color: var(--foreground);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 700;
 }
 
@@ -6644,7 +6670,7 @@ body :is(
 /*
  * Tablet workspace contract: tablets use the persistent workspace sidebar,
  * while phones alone use the modal drawer. This final layer intentionally
- * follows page-local responsive rules so a 768â€“1024px viewport never keeps
+ * follows page-local responsive rules so a 768–1024px viewport never keeps
  * a hidden-sidebar offset or lets content slide beneath the visible sidebar.
  */
 @media (min-width: 768px) and (max-width: 1024px) {

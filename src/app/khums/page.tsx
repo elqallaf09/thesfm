@@ -1267,7 +1267,7 @@ export default function KhumsPage() {
         .khums-page{min-height:100vh;background:var(--surface);color:var(--foreground);font-family:var(--font-ui);overflow-x:hidden}
         .khums-loading{min-height:100vh;display:grid;place-items:center;align-content:center;gap:14px;background:var(--background)}
         .khums-loading div{width:46px;height:46px;border-radius:var(--radius-pill);border:3px solid color-mix(in srgb, var(--info) 14%, transparent);border-top-color:var(--primary);animation:spin 1s linear infinite}
-        .khums-loading span{color:var(--foreground-secondary);font-size:14px;font-weight:600}
+        .khums-loading span{color:var(--foreground-secondary);font-size:var(--fs-caption);font-weight:600}
         @keyframes spin{to{transform:rotate(360deg)}}
         .khums-content{display:grid;gap:18px;width:100%;max-inline-size:none;margin-inline:0;min-width:0}
         .khums-content > *,.khums-tab-panel > *,.overview-grid > *,.two-column > *,.reports-layout > *,.form-grid > *,.khums-stat-grid > *{min-width:0}

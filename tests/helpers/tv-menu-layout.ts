@@ -1,10 +1,12 @@
 import { expect, type Page } from '@playwright/test';
-import { TV_EXTRA_NEWS_CHANNELS } from '../../src/lib/markets-tv/newsReceiver';
+import { TV_NEWS_GROUPS } from '../../src/lib/markets-tv/newsReceiver';
 
-const destinations = ['hall', 'brief', 'map', 'sessions', 'allStocks', 'kuwait', 'gulf', 'world', 'assets', 'crypto', 'forex', 'strips', 'news', 'technology', ...TV_EXTRA_NEWS_CHANNELS, 'watchlist', 'investments'];
+const menu = (keys: string[]) => keys.map(key => `menu:${key}`);
 export const TV_MENU_KEYS = [
-  'menu-close', 'sections', ...destinations.map(key => `menu:${key}`),
-  'customize', 'settings', 'account',
+  'menu-close', ...menu(['hall', 'brief', 'map', 'sessions', 'strips']),
+  ...menu(['kuwait', 'gulf', 'world', 'assets', 'crypto', 'forex', 'allStocks']),
+  'menu:news', ...TV_NEWS_GROUPS.map(group => `group:${group.id}`),
+  ...menu(['watchlist', 'investments']), 'customize', 'settings', 'account',
 ];
 
 /** Check the clipped viewport of the scrollable list, not only the document viewport. */

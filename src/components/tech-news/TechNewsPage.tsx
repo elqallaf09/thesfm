@@ -347,13 +347,13 @@ function copyFor(lang: string) {
 
 function minutesAgo(value: string) {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
+  if (!(date.getTime() > 0)) return null;
   return Math.max(0, Math.floor((Date.now() - date.getTime()) / 60000));
 }
 
 function buildUpdateLabel(prefix: string, value: string, locale: string, unavailable: string) {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return `${prefix}: ${unavailable}`;
+  if (!date.getTime()) return `${prefix}: ${unavailable}`;
   return `${prefix}: ${new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date)}`;
 }
 
@@ -477,7 +477,7 @@ export function TechNewsPage() {
 
   const formatDateTime = (value: string) => {
     const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return ui.unavailable;
+    if (!date.getTime()) return ui.unavailable;
     return new Intl.DateTimeFormat(locale, {
       dateStyle: 'medium',
       timeStyle: 'short',

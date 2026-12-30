@@ -1,6 +1,6 @@
 import type { ProviderApiResponse } from '../shared';
 
-export type EconomicCalendarProviderName = 'finnhub' | 'tradingeconomics' | 'fmp' | 'bls' | 'bea' | 'ons' | 'boc';
+export type EconomicCalendarProviderName = 'finnhub' | 'tradingeconomics' | 'fmp' | 'bls' | 'bea' | 'ons' | 'boc' | 'fomc' | 'ecb';
 
 export type EconomicCalendarQuery = {
   from: string;
@@ -29,7 +29,7 @@ export type EconomicCalendarEvent = {
   sourceUrl?: string;
   retrievedAt?: string;
   stale?: boolean;
-  impactMethod?: 'provider' | 'sfm-title-rule-v1';
+  impactMethod?: 'provider' | 'sfm-title-rule-v2';
   sources?: Array<{ provider: EconomicCalendarProviderName; url: string | null; retrievedAt: string | null }>;
 };
 

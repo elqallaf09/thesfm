@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
+import { isBareFigure } from "@/lib/bareFigure";
 import { normalizeDigits } from "@/lib/locale";
 
 const NON_LATIN_NUMBER_CHARS = /[\u0660-\u0669\u06F0-\u06F9\u066A\u066B\u066C\u061C\u200E\u200F]/;
 const NORMALIZED_ATTRIBUTES = ["placeholder", "title", "aria-label", "aria-valuetext", "alt"];
+const BARE_FIGURE_ATTRIBUTE = "data-bare-figure";
 const SKIPPED_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"]);
 const MAX_NODES_PER_SLICE = 16;
 const MAX_SLICE_DURATION_MS = 4;
@@ -19,8 +21,17 @@ function normalizeString(value: string) {
 
 function normalizeTextNode(node: Text) {
   const current = node.nodeValue;
-  if (!current || !hasNonLatinNumberChars(current)) return;
-  node.nodeValue = normalizeDigits(current);
+  if (current && hasNonLatinNumberChars(current)) node.nodeValue = normalizeDigits(current);
+  if (node.parentElement) markBareFigure(node.parentElement);
+}
+
+// Right-to-left copy moves the sign of a bare figure to its far side (12.5%+).
+// The mark lets globals.css give that one value its own reading direction.
+function markBareFigure(element: Element) {
+  const bare = isBareFigure(element.textContent);
+  if (bare === element.hasAttribute(BARE_FIGURE_ATTRIBUTE)) return;
+  if (bare) element.setAttribute(BARE_FIGURE_ATTRIBUTE, "");
+  else element.removeAttribute(BARE_FIGURE_ATTRIBUTE);
 }
 
 function normalizeFormValue(element: Element) {

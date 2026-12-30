@@ -94,10 +94,10 @@ export default function ExpensesPage() {
       .ep ::-webkit-scrollbar{width:4px}.ep ::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:var(--radius-pill)}
       .ec{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--shadow-card);transition:transform .25s,box-shadow .25s,border-color .25s}
       .ec:hover:not(.no-h){transform:translateY(-2px);box-shadow:var(--shadow-md);border-color:var(--border-strong)}
-      .ei{width:100%;background:var(--control-background);border:1.5px solid var(--border-strong);border-radius:var(--radius-control);padding:12px 15px;font-family:var(--font-ui);font-size:15px;color:var(--foreground);outline:none;transition:border-color .2s,box-shadow .2s;-webkit-appearance:none}
+      .ei{width:100%;background:var(--control-background);border:1.5px solid var(--border-strong);border-radius:var(--radius-control);padding:12px 15px;font-family:var(--font-ui);font-size:var(--fs-small);color:var(--foreground);outline:none;transition:border-color .2s,box-shadow .2s;-webkit-appearance:none}
       .ei:focus-visible{border-color:var(--focus-ring);box-shadow:var(--focus-shadow)}
       .esel{background:var(--control-background);cursor:pointer;padding-inline-end:36px}
-      .ebtn{min-height:44px;display:inline-flex;align-items:center;gap:8px;border:none;border-radius:var(--radius-control);font-family:var(--font-ui);font-weight:600;cursor:pointer;transition:background-color .2s,transform .2s;padding:11px 22px;font-size:14px}
+      .ebtn{min-height:44px;display:inline-flex;align-items:center;gap:8px;border:none;border-radius:var(--radius-control);font-family:var(--font-ui);font-weight:600;cursor:pointer;transition:background-color .2s,transform .2s;padding:11px 22px;font-size:var(--fs-caption)}
       .ebtn:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
       .ebtn-g{background:var(--primary);color:var(--primary-foreground);box-shadow:var(--shadow-sm)}
       .ebtn-g:hover:not(:disabled){background:var(--primary-hover);transform:translateY(-1px)}

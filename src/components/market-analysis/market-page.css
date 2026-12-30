@@ -919,7 +919,7 @@
           color: var(--foreground);
           font-size: var(--fs-caption, 12px);
           font-weight: 700;
-          letter-spacing: .02em;line-height:var(--lh-caption, 18px);
+          letter-spacing: 0;line-height:var(--lh-caption, 18px);
         }
 
         .sentiment-selected-asset small {

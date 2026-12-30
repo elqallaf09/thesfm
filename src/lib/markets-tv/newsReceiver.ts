@@ -62,6 +62,15 @@ export const TV_NEWS_LABELS = {
   incomeNews: ["أخبار أسهم الدخل المرتفع", "High income stocks news", "Actualités des valeurs de rendement"],
 } as const;
 export const TV_NEWS_TOPICS = ['news', 'technology', ...TV_EXTRA_NEWS_CHANNELS] as const;
+/** Every channel belongs to exactly one menu group; the general feed stands alone. */
+export const TV_NEWS_GROUPS = [
+  { id: 'regions', channels: ['gulfNews', 'europeNews', 'asiaNews'] },
+  { id: 'sectors', channels: ['technology', 'bankingNews', 'energyNews', 'metalsNews', 'healthcareNews', 'cryptoNews'] },
+  { id: 'ipos', channels: ['gulfIpoNews', 'arabIpoNews', 'usIpoNews', 'europeIpoNews', 'ukIpoNews', 'asiaIpoNews'] },
+  { id: 'results', channels: ['fedNews', 'earningsNews', 'analystNews', 'mergersNews', 'unusualNews'] },
+  { id: 'stockTypes', channels: ['shariaNews', 'growthNews', 'incomeNews', 'defensiveNews', 'cyclicalNews', 'newStocksNews', 'underDollarNews'] },
+] as const satisfies ReadonlyArray<{ id: string; channels: ReadonlyArray<Exclude<(typeof TV_NEWS_TOPICS)[number], 'news'>> }>;
+export type TvNewsGroup = (typeof TV_NEWS_GROUPS)[number]['id'];
 export type TvReceiverNewsChannel = typeof TV_NEWS_TOPICS[number] | 'kuwait';
 export function isTvExtraNewsChannel(value: unknown): value is TvExtraNewsChannel {
   return typeof value === 'string' && Object.hasOwn(TV_NEWS_FEEDS, value);

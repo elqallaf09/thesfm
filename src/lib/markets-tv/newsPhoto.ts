@@ -21,3 +21,8 @@ export function tvNewsPhotoUrl(value: unknown): string | null {
 export function tvNewsPhotoPath(id: string) {
   return /^story-[0-9a-f]{24}$/.test(id) ? `/api/tv/news/photo/${id}` : null;
 }
+
+/** Exchange notices without a company name arrive as "- notice text". */
+export function tvNewsTitle(title: string) {
+  return title.replace(/^\s*[-–—]\s+(?=\S)/, '') || title;
+}

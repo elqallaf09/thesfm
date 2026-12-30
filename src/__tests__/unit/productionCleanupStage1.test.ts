@@ -10,7 +10,7 @@ describe('production cleanup stage 1', () => {
 
     expect(layout).toContain("import './temporary-product-flags.css';");
     expect(flags).toContain('.landing-page #pricing');
-    expect(flags).toContain('.landing-page .landing-links a[href="#pricing"]');
+    expect(flags).toContain('.landing-page .landing-links a[href="/#pricing"]');
     expect(flags).toContain('.profile-section:has(.premium-layout)');
     expect(flags).toContain('display: none;');
     expect(flags).not.toContain('!important');

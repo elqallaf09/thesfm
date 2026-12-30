@@ -1,6 +1,6 @@
 .lab { min-inline-size: 0; padding-block: 1.25rem; color: var(--foreground); font-family: var(--font-ui); }
 .lab h1, .lab h2, .lab h3, .lab p { margin: 0; }
-.lab h1 { font-size: var(--fs-page, 28px); line-height: var(--lh-page, 38px); font-weight: 700; letter-spacing: -.025em;font-family:var(--font-heading); }
+.lab h1 { font-size: var(--fs-page, 28px); line-height: var(--lh-page, 38px); font-weight: 700; letter-spacing: 0;font-family:var(--font-heading); }
 .lab h2 { display: flex; align-items: center; gap: .6rem; font-size: var(--fs-section, 20px); font-weight: 700; line-height: var(--lh-section, 30px);font-family:var(--font-heading); }
 .lab h3 { font-size: var(--fs-card-title, 17px); font-weight: 600;line-height:var(--lh-card-title, 26px);font-family:var(--font-body); }
 .lab p { line-height: var(--lh-body, 24px); overflow-wrap: anywhere;font-size:var(--fs-body, 15px); }
@@ -10,7 +10,7 @@
 .lab :is(button, input, select, textarea, a, summary):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 .hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding-block: .5rem 1.25rem; }
 .hero > div:first-child { display: grid; gap: .5rem; }
-.eyebrow { color: var(--primary); font-size: var(--fs-label, 13px); font-weight: 650; letter-spacing: .1em;line-height:var(--lh-label, 20px); }
+.eyebrow { color: var(--primary); font-size: var(--fs-label, 13px); font-weight: 650; letter-spacing: 0;line-height:var(--lh-label, 20px); }
 .heroBadges { display: grid; justify-items: start; gap: .6rem; }
 .badge { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-secondary); padding: .4rem .65rem; font-size: var(--fs-label, 13px);line-height:var(--lh-label, 20px); }
 .notice { border: 1px solid var(--border); border-inline-start: 3px solid var(--warning); background: var(--warning-soft); color: var(--foreground); border-radius: var(--radius-control); padding: .8rem 1rem; margin-block: .6rem; font-size: var(--fs-label, 13px);line-height:var(--lh-label, 20px); }
@@ -47,7 +47,7 @@
 .emptyIntro > div:last-child { display: grid; gap: .45rem; }
 .emptyIntro h2 { font-size: var(--fs-section, 20px);line-height:var(--lh-section, 30px);font-weight:700;font-family:var(--font-heading); }
 .emptyIntro p { color: var(--foreground-secondary); }
-.orbit { display: grid; place-items: center; inline-size: 4.5rem; block-size: 4.5rem; border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border)); border-radius: var(--radius-circle); color: var(--primary); background: var(--primary-soft); box-shadow: var(--shadow-sm); font-family: var(--font-data); font-size: var(--fs-body, 15px); font-weight: 700; letter-spacing: .15em;line-height:var(--lh-body, 24px); }
+.orbit { display: grid; place-items: center; inline-size: 4.5rem; block-size: 4.5rem; border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border)); border-radius: var(--radius-circle); color: var(--primary); background: var(--primary-soft); box-shadow: var(--shadow-sm); font-family: var(--font-data); font-size: var(--fs-body, 15px); font-weight: 700; letter-spacing: 0;line-height:var(--lh-body, 24px); }
 .previewGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; margin: .25rem 0; }
 .previewGrid > div { display: grid; gap: .3rem; min-inline-size: 0; padding: .75rem; border: 1px solid var(--border); border-radius: var(--radius-control); background: color-mix(in srgb, var(--surface-secondary) 84%, var(--card)); }
 .previewGrid dt { color: var(--foreground-muted); font-size: var(--fs-caption, 12px); font-weight: 650;line-height:var(--lh-caption, 18px); }

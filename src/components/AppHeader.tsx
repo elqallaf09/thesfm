@@ -69,7 +69,7 @@ function GlobalHeaderDock({ dir, children }: GlobalHeaderDockProps) {
           border: 0;
           /* A single accent rule instead of a full border — the dock reads
              as a persistent brand strip, not a floating card. */
-          border-block-end: 2px solid var(--accent);
+          border-block-end: 2px solid var(--hero-accent);
           border-radius: 0;
           background: var(--header-surface);
           color: var(--header-dock-text);
@@ -129,18 +129,18 @@ function GlobalHeaderDock({ dir, children }: GlobalHeaderDockProps) {
           color: var(--header-dock-text);
           font-size: var(--fs-small, 14px);
           font-weight: 600;
-          letter-spacing: 0.03em;
-          line-height: var(--lh-small, 22px);
+          letter-spacing: 0;
+          line-height: 22px;
           white-space: nowrap;
         }
 
         .sfm-global-brand-copy > span {
           max-width: 170px;
           overflow: hidden;
-          color: var(--header-dock-text-subtle);
+          color: var(--header-dock-text-muted);
           font-size: var(--fs-caption, 12px);
           font-weight: 400;
-          line-height: var(--lh-caption, 18px);
+          line-height: 20px;
           text-overflow: ellipsis;
           white-space: nowrap;
         }
@@ -184,7 +184,7 @@ function GlobalHeaderDock({ dir, children }: GlobalHeaderDockProps) {
         }
 
         .sfm-global-header .sfm-command-trigger svg {
-          color: var(--accent);
+          color: var(--hero-accent);
         }
 
         /* No shortcut badge in the header context — it reads as tiny/noisy
@@ -200,7 +200,7 @@ function GlobalHeaderDock({ dir, children }: GlobalHeaderDockProps) {
         .sfm-global-notifications:hover {
           border-color: transparent;
           background: var(--header-dock-hover-bg);
-          color: var(--accent);
+          color: var(--hero-accent);
         }
 
         .sfm-global-header .sfm-user-chip {
@@ -262,7 +262,7 @@ function GlobalHeaderDock({ dir, children }: GlobalHeaderDockProps) {
 
         .sfm-global-menu-button:hover {
           background: var(--header-dock-hover-bg);
-          color: var(--accent);
+          color: var(--hero-accent);
         }
 
         .sfm-global-bell-dot {
@@ -363,7 +363,7 @@ function GlobalHeaderDock({ dir, children }: GlobalHeaderDockProps) {
           }
 
           .sfm-global-brand strong {
-            font-size: var(--fs-label, 13px);line-height:var(--lh-label, 20px);
+            font-size: var(--fs-label, 13px);line-height:20px;
           }
         }
       `}</style>
@@ -431,8 +431,8 @@ export function AppHeader() {
     [effectivePathname],
   );
 
-  const title = activeItem ? t(activeItem.labelKey) : 'THE SFM';
-  const crumb = effectivePathname === '/dashboard' ? t('ai_manager') : title;
+  // Routes outside the workspaces use one untranslated line, so the server and hydrated text agree.
+  const crumb = effectivePathname === '/dashboard' ? t('ai_manager') : activeItem ? t(activeItem.labelKey) : 'the-sfm.com';
 
   return (
     <>

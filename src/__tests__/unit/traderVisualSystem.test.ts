@@ -78,7 +78,7 @@ describe('standalone Trader visual-system contract', () => {
       primary: '#4F46E5',
       'primary-hover': '#4338CA',
       'primary-soft': '#ECEDFB',
-      accent: '#0B7C72',
+      accent: '#4F46E5',
       success: '#18794E',
       warning: '#8A4B0F',
       danger: '#C21744',
@@ -136,14 +136,13 @@ describe('standalone Trader visual-system contract', () => {
     expect(bridge).not.toMatch(/#[\da-f]{3,8}\b|rgba?\(|hsla?\(|(?:linear|radial|conic)-gradient\(/i);
   });
 
-  it('loads one UI family and scopes mono to market-data roles', () => {
+  it('loads one family and scopes the data role to market values', () => {
     for (const html of [indexHtml, detailHtml]) {
-      expect(html).toContain('family=IBM+Plex+Mono');
       expect(html).toContain('family=IBM+Plex+Sans+Arabic');
-      expect(html).not.toMatch(/family=(?:Cairo|Tajawal|Inter)/);
+      expect(html).not.toMatch(/family=(?:Cairo|Tajawal|Inter|IBM\+Plex\+Mono)/);
     }
     expect(tokens).toContain('--font-ui: var(--font-body');
-    expect(tokens).toContain('--font-data: var(--font-mono');
+    expect(tokens).toContain('--font-data: var(--font-ui)');
     expect(finalLayer).toContain('html[data-theme] body *');
     expect(finalLayer).toContain('[data-market-value]');
     expect(finalLayer).toContain('font-family: var(--font-ui);');

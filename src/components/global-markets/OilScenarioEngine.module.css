@@ -5,7 +5,7 @@
 .back:focus-visible, .segmented button:focus-visible, .quoteActions button:focus-visible, .sectionHead button:focus-visible, .evidenceHeader button:focus-visible, .evidenceCard a:focus-visible, .inventoryStrip a:focus-visible, .numberInput:focus-visible, .priceInput input:focus-visible, .control input[type="range"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .header { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .9rem; align-items: start; }
 .heroIcon { display: grid; width: 3rem; height: 3rem; place-items: center; border: 1px solid color-mix(in srgb, var(--primary) 34%, var(--border)); border-radius: var(--radius-card); background: var(--primary-soft); color: var(--primary); }
-.eyebrow { margin: 0 0 .28rem; color: var(--primary); font-size: var(--fs-label, 13px); font-weight: 700; letter-spacing: .05em; text-transform: uppercase;line-height:var(--lh-label, 20px); }
+.eyebrow { margin: 0 0 .28rem; color: var(--primary); font-size: var(--fs-label, 13px); font-weight: 700; letter-spacing: 0; text-transform: uppercase;line-height:var(--lh-label, 20px); }
 .header h1 { margin: 0; font-size: var(--fs-page, 28px); line-height: var(--lh-page, 38px);font-weight:700;font-family:var(--font-heading); }
 .subtitle { max-width: 67rem; margin: .55rem 0 0; color: var(--foreground-secondary); line-height: 1.65; }
 .quotePanel, .evidencePanel, .controlsPanel, .resultsPanel, .driversPanel, .disclosure { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-xs); }

@@ -163,7 +163,7 @@ export default function AddExpensePage() {
         .success-card { background: var(--surface-elevated); border: 1px solid var(--border); border-radius: var(--radius-panel); box-shadow: var(--shadow-popover); padding: 40px; text-align: center; max-width: 320px; margin: 20px; }
         .success-icon { width: 80px; height: 80px; background: var(--success); color: var(--primary-foreground); border-radius: var(--radius-pill); display: flex; align-items: center; justify-content: center; font-size: 40px; margin: 0 auto 20px; }
         .success-title { font-size: var(--fs-card-title);line-height:var(--lh-card-title); font-weight: 600; color: var(--foreground); margin-bottom: 8px; }
-        .success-msg { font-size: 14px; color: var(--foreground-secondary); }
+        .success-msg { font-size: var(--fs-caption); color: var(--foreground-secondary); }
         .header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
         .back-btn { width: 44px; height: var(--control-h); background: var(--control-background); color: var(--foreground); border: 1px solid var(--border); border-radius: var(--radius-control); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; transition: background var(--duration), border-color var(--duration); }
         .back-btn:hover { background: var(--control-hover); }

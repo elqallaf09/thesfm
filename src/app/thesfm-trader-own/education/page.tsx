@@ -79,7 +79,7 @@ export default function TraderEducationPage() {
         .trader-education-lessons details[open]{border-color:color-mix(in srgb,var(--primary) 34%,var(--border));background:var(--primary-soft)}
         .trader-education-lessons summary{display:grid;gap:3px;padding:12px 13px;cursor:pointer;list-style-position:inside;color:var(--foreground)}
         .trader-education-lessons summary:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-3px}
-        .trader-education-lessons summary span{color:var(--primary);font-size:var(--fs-caption);line-height:var(--lh-caption);font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+        .trader-education-lessons summary span{color:var(--primary);font-size:var(--fs-caption);line-height:var(--lh-caption);font-weight:700;text-transform:uppercase;letter-spacing:0}
         .trader-education-lessons summary strong{font-size:var(--fs-label);font-weight:620;line-height:var(--lh-label)}
         .trader-education-lessons p{margin:0;padding:0 13px 13px;color:var(--foreground-secondary);font-size:var(--fs-small);font-weight:400;line-height:var(--lh-small)}
         .trader-education-disclaimer{display:flex;align-items:flex-start;gap:11px;border-color:color-mix(in srgb,var(--warning) 32%,var(--border));background:var(--warning-soft);color:var(--warning)}

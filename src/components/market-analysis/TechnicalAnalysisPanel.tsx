@@ -1099,7 +1099,7 @@ export function sentimentExtraMetrics(item: Record<string, any>, t: (key: string
 export function formatMarketToolTimestamp(value: string | undefined, locale = 'ar') {
   if (!value) return '';
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
+  if (!date.getTime()) return '';
   return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-KW-u-nu-latn' : locale === 'fr' ? 'fr-FR' : 'en-US', {
     dateStyle: 'short',
     timeStyle: 'short',

@@ -6,6 +6,7 @@ import { normalizeAssetType, type MarketAssetType, type MarketHistoryPoint, type
 import { isValidChange, isValidPrice } from '@/lib/market/quoteNormalization';
 import { FmpMarketDataProvider } from '@/lib/market/providers/fmpMarketData';
 import { GoldApiProvider, isSilverSpot } from '@/lib/market/providers/goldApi';
+import { KrakenHistoryProvider } from '@/lib/market/providers/krakenHistory';
 import { fetchTwelveDataCandles } from '@/lib/market/providers/twelveDataCandles';
 import { fetchTwelveDataQuote, twelveDataIndexCandidates } from '@/lib/market/providers/twelveDataQuote';
 import { QuoteProviderError, cachedQuoteFailure, rememberQuoteFailure } from '@/lib/market/providers/quoteFailure';
@@ -17,7 +18,7 @@ import { cryptoQuoteRejectionReason, resolveCanonicalCryptoSymbol } from '@/lib/
 import { classifyRuntimeFailure, logReliabilityEvent } from '@/lib/runtime/reliability';
 import { observationIso as toIso, type QuoteObservation } from '@/lib/market/quoteObservation';
 import { eodhdIndexCode } from '@/lib/market/indexIdentities';
-export type MarketDataProviderName = 'twelve_data' | 'finnhub' | 'eodhd' | 'marketstack' | 'fmp' | 'yahoo' | 'gold_api';
+export type MarketDataProviderName = 'twelve_data' | 'finnhub' | 'eodhd' | 'marketstack' | 'fmp' | 'yahoo' | 'gold_api' | 'kraken';
 export type MarketDelayType = 'realtime' | 'delayed' | 'eod' | 'cached' | 'unknown';
 export type MarketDataProviderContext = {
   symbol?: string | null;
@@ -1130,6 +1131,8 @@ class YahooProvider extends BaseProvider {
 }
 
 export const marketDataProviders: MarketDataProvider[] = [
+  // Keyless and crypto-only, so it answers daily crypto history before metered providers.
+  new KrakenHistoryProvider(),
   new TwelveDataProvider(), new GoldApiProvider(),
   new FinnhubProvider(),
   new EodhdProvider(),
@@ -1152,7 +1155,7 @@ export async function getQuoteWithFallback(symbol: string, market?: string | nul
   const rank = (name: MarketDataProviderName) => preferred.includes(name) ? preferred.indexOf(name) : preferred.length;
   const ordered = preferred.length ? [...marketDataProviders].sort((a, b) => rank(a.name) - rank(b.name)) : marketDataProviders;
   for (const provider of ordered) {
-    if (providerExcluded(provider, context)) continue;
+    if (provider.name === 'kraken' || providerExcluded(provider, context)) continue;
     if (provider.supports && !provider.supports(symbol, context)) continue;
     if (!provider.configured()) {
       attempts.push(providerError(provider.name, 'not_configured', 'provider_not_configured'));

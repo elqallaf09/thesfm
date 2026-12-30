@@ -1,4 +1,4 @@
-import { openAndroidTvPackage, openTvMenu, closeTvMenu } from './packageHarness';
+import { openAndroidTvPackage, openTvNewsGroup, openTvMenu, closeTvMenu } from './packageHarness';
 import { expect, test } from '@playwright/test';
 import { TV_EXTRA_NEWS_CHANNELS, TV_NEWS_FEEDS } from '../../src/lib/markets-tv/newsReceiver';
 import { receiverText } from '../../src/lib/markets-tv/receiver';
@@ -18,8 +18,8 @@ for (const language of ['ar','en','fr'] as const) test(`all news channels: ${lan
     if (url.pathname === '/api/sharia-stocks/ticker') {
       const quote = { name:'Issuer', assetType:'stock', available:true, price:10, currency:'USD', source:'Fixture' };
       return route.fulfill({json:{items:[
-        {...quote,symbol:'PASS',canonicalSecurityId:'NYSE:PASS',shariahStatus:'compliant'},
-        {...quote,symbol:'REVIEW',canonicalSecurityId:'NYSE:REVIEW',shariahStatus:'needs_review'},
+        {...quote,name:'PASS issuer',symbol:'PASS',canonicalSecurityId:'NYSE:PASS',shariahStatus:'compliant'},
+        {...quote,name:'REVIEW issuer',symbol:'REVIEW',canonicalSecurityId:'NYSE:REVIEW',shariahStatus:'needs_review'},
       ]}});
     }
     const items=Array.from({length:24},(_,index)=>({id:`${url.pathname}-${topic}-${index}`,title:`${topic||category||url.pathname} ${index} · أخبار الشركات المدرجة ونتائج أعمالها المالية وتطورات الأسواق من المصدر الأصلي`,source:'QA source',publishedAt:'2026-11-07T12:00:00Z',url:`https://example.com/${topic||category||'region'}/${index}`,...(topic === 'stocks-under-1' ? { ticker: 'EXMP', price: 0.75, priceVerified: true } : {}),shariahStatus:category === 'sharia' ? 'compliant' : undefined}));
@@ -32,6 +32,7 @@ for (const language of ['ar','en','fr'] as const) test(`all news channels: ${lan
   for (let index=0;index<TV_EXTRA_NEWS_CHANNELS.length;index++) {
     const channel=TV_EXTRA_NEWS_CHANNELS[index];
     await openTvMenu(page);
+    await openTvNewsGroup(page, channel);
     const target = nav.locator(`[data-tv-focus-key="menu:${channel}"]`);
     for (const [width, height] of [[960,540],[1920,1080]]) {
       await page.setViewportSize({ width, height });
@@ -69,7 +70,7 @@ for (const language of ['ar','en','fr'] as const) test(`all news channels: ${lan
   await page.reload();await closeTvMenu(page);
   await expect(page.locator('[data-tv-root]')).toHaveAttribute('data-tv-view','cyclicalNews');
   await openTvMenu(page);
-  await expect(nav.locator('[aria-current=page]')).toHaveAttribute('data-tv-focus-key','menu:cyclicalNews');
+  await expect(nav.locator('[aria-current=page]')).toHaveAttribute('data-tv-focus-key','group:stockTypes');
   await page.keyboard.press('Escape');
   await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now())+1000));
   const cards=page.locator('.tv-headline-items button');

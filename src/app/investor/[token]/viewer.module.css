@@ -24,7 +24,7 @@
 .brand {
   color: var(--primary);
   font-weight: 600;
-  letter-spacing: .08em;
+  letter-spacing: 0;
 }
 
 .langSwitch {
@@ -225,14 +225,14 @@
 .mutedText {
   margin: 0;
   color: var(--foreground-muted);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.65;
 }
 
 .errorText,
 .successText {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   font-weight: 500;
 }
 
@@ -242,7 +242,7 @@
 
 .successText {
   color: var(--success);
-  font-size: 14px;
+  font-size: var(--fs-caption);
 }
 
 .scoreLine {
@@ -263,7 +263,7 @@
 .scoreLine span {
   color: var(--foreground-muted);
   font-family: var(--font-data);
-  font-size: 13px;
+  font-size: var(--fs-caption);
 }
 
 .metaGrid {
@@ -347,7 +347,7 @@
 }
 
 .slideOutline li {
-  font-size: 14px;
+  font-size: var(--fs-caption);
   line-height: 1.6;
 }
 

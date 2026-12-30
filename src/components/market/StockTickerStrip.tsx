@@ -189,7 +189,7 @@ export function StockTickerStrip({
                   : unavailableLabel}
               </b>
               <em className={`sfm-stock-ticker-change is-${tone}`} dir="ltr">
-                {TrendIcon ? <TrendIcon size={12} /> : <span aria-hidden="true">--</span>}
+                {TrendIcon ? <TrendIcon size={12} /> : null}
                 {changePercent !== null ? formatPercent(changePercent, locale) : unavailableLabel}
               </em>
             </div>

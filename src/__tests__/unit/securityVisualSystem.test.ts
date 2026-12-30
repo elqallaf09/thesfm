@@ -40,7 +40,7 @@ describe('security visual-system contract', () => {
     expect(securityPage).toContain('font-family:var(--font-ui)');
     expect(securityPage).toContain('.security-score-copy h2{margin:10px 0 0;font-family:var(--font-mono);font-size:var(--fs-kpi);font-weight:600;line-height:var(--lh-kpi)}');
     expect(securityPage).toContain('.manual-secret code{');
-    expect(securityPage).toContain('font:600 13px/1.5 var(--font-data)');
+    expect(securityPage).toContain('font:600 var(--fs-caption)/1.5 var(--font-data)');
   });
 
   it('retains a proportional, semantic and accessible security score', () => {

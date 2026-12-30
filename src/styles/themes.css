@@ -54,15 +54,15 @@
   --primary-active: #3730A3;
   --primary-soft: #ECEDFB;
   --primary-foreground: #FFFFFF;
-  --accent: #0B7C72;
-  --accent-hover: #096A61;
-  --accent-active: #085850;
-  --accent-soft: #E5F6F3;
+  --accent: #4F46E5;
+  --accent-hover: #4338CA;
+  --accent-active: #3730A3;
+  --accent-soft: #ECEDFB;
   --accent-foreground: #FFFFFF;
 
   /* Royal Indigo brand gradient and glow */
   --primary-2: #6366F1;
-  --grad: linear-gradient(90deg, #6366F1, #4F46E5);
+  --grad: linear-gradient(90deg, #4F46E5, #4F46E5);
   --glow: 0 8px 26px -10px rgba(79, 70, 229, 0.45);
 
   /* Status */
@@ -117,21 +117,21 @@
   --sidebar-glass-reflection: linear-gradient(150deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.12) 38%, rgba(129, 140, 248, 0) 72%);
   --sidebar-item-bg: color-mix(in srgb, #FFFFFF 26%, transparent);
   --sidebar-item-bg-hover: color-mix(in srgb, #FFFFFF 70%, #E9EBFC 30%);
-  --sidebar-item-bg-active: var(--grad);
+  --sidebar-item-bg-active: var(--primary-soft);
   --sidebar-item-border: color-mix(in srgb, #8289B8 13%, transparent);
   --sidebar-item-border-hover: color-mix(in srgb, #4F46E5 34%, #C3C8E8 66%);
-  --sidebar-item-border-active: color-mix(in srgb, #4F46E5 66%, #FFFFFF 34%);
+  --sidebar-item-border-active: color-mix(in srgb, var(--primary) 22%, transparent);
   --sidebar-item-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 1px 3px rgba(48, 53, 120, 0.035);
   --sidebar-item-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 7px 16px rgba(59, 63, 140, 0.12);
-  --sidebar-item-shadow-active: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(12, 12, 60, 0.2), 0 8px 20px rgba(79, 70, 229, 0.28);
+  --sidebar-item-shadow-active: none;
   --sidebar-item-text: #171D46;
   --sidebar-item-text-muted: #5B6178;
-  --sidebar-item-text-active: #FFFFFF;
+  --sidebar-item-text-active: #4338CA;
   --sidebar-icon: #4F46E5;
   --sidebar-icon-hover: #4338CA;
-  --sidebar-icon-active: #FFFFFF;
+  --sidebar-icon-active: #4338CA;
   --sidebar-icon-chip-bg: color-mix(in srgb, var(--primary) 10%, transparent);
-  --sidebar-icon-chip-bg-active: rgba(255, 255, 255, 0.18);
+  --sidebar-icon-chip-bg-active: color-mix(in srgb, var(--primary) 14%, transparent);
   --sidebar-section-label: #565D80;
   --sidebar-divider: color-mix(in srgb, #6E759C 24%, transparent);
   --sidebar-search-bg: color-mix(in srgb, #FFFFFF 62%, transparent);
@@ -139,7 +139,7 @@
   --sidebar-search-focus: #4F46E5;
   --sidebar-search-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.76), inset 0 -1px 0 rgba(96, 104, 170, 0.1), 0 5px 14px rgba(48, 53, 120, 0.08);
   --sidebar-footer-bg: linear-gradient(150deg, color-mix(in srgb, #FFFFFF 66%, transparent), color-mix(in srgb, #EAECFC 54%, transparent));
-  --sidebar-active-indicator: #C7D2FE;
+  --sidebar-active-indicator: var(--primary);
   /* Institutional navy dock (Variant A): the header is a solid navy bar in
      BOTH themes — a persistent brand strip, not a translucent glass card —
      so its content needs theme-invariant light tokens instead of the normal
@@ -149,7 +149,7 @@
   --header-dock-text-muted: color-mix(in srgb, white 58%, transparent);
   --header-dock-text-subtle: color-mix(in srgb, white 40%, transparent);
   --header-dock-icon: color-mix(in srgb, white 64%, transparent);
-  --header-dock-hover-bg: color-mix(in srgb, var(--accent) 18%, transparent);
+  --header-dock-hover-bg: color-mix(in srgb, var(--hero-accent) 18%, transparent);
   --header-dock-search-bg: color-mix(in srgb, white 7%, transparent);
   --header-dock-search-border: color-mix(in srgb, white 13%, transparent);
   --header-dock-control-divider: color-mix(in srgb, white 12%, transparent);
@@ -167,7 +167,7 @@
   --workspace-switcher-border: transparent;
   --workspace-switcher-item-bg: transparent;
   --workspace-switcher-item-hover: var(--header-dock-hover-bg);
-  --workspace-switcher-item-pressed: color-mix(in srgb, var(--accent) 26%, transparent);
+  --workspace-switcher-item-pressed: color-mix(in srgb, var(--hero-accent) 26%, transparent);
   --workspace-switcher-item-text: var(--header-dock-text-muted);
   --workspace-switcher-item-text-active: var(--header-dock-text);
   --workspace-switcher-item-text-disabled: color-mix(in srgb, white 28%, transparent);
@@ -176,10 +176,10 @@
   /* THE SFM's own teal brand accent (--accent), not the indigo --primary
      used everywhere else in the app (buttons, links, focus rings) — this is
      the header's one distinctive, unmistakably-branded moment. */
-  --workspace-switcher-icon-active: var(--accent);
+  --workspace-switcher-icon-active: var(--hero-accent);
   --workspace-switcher-focus: var(--focus-ring);
   --workspace-switcher-frame-shadow: none;
-  --workspace-switcher-active-surface: var(--accent);
+  --workspace-switcher-active-surface: var(--hero-accent);
   --navigation-hover: #ECEDFB;
   --navigation-active: #E7E9FC;
   --navigation-active-foreground: #4338CA;
@@ -243,20 +243,21 @@
   --table-pagination-active: #4F46E5;
   --table-pagination-active-foreground: #FFFFFF;
 
-  /* Data visualisation: colour-blind-safe indigo, teal, violet, amber, coral */
+  /* Data visualisation. Use in order: neighbours stay distinct for colour-blind
+     readers, and none of them is a gain or loss colour. */
   --chart-grid: #E6E8F5;
   --chart-axis: #A3A9C6;
   --chart-label: #5B6178;
   --chart-tooltip: #FFFFFF;
   --chart-tooltip-border: #E9EBF7;
   --chart-1: #4F46E5;
-  --chart-2: #0B7C72;
-  --chart-3: #7C3AED;
-  --chart-4: #A85B12;
-  --chart-5: #C21744;
-  --chart-6: #1D65A6;
-  --chart-7: #18794E;
-  --chart-8: #6F7D91;
+  --chart-2: #5B8C1A;
+  --chart-3: #00889C;
+  --chart-4: #C77700;
+  --chart-5: #D0417E;
+  --chart-6: #1D74C4;
+  --chart-7: #9A6A00;
+  --chart-8: #8B5CF6;
 
   /* Badges, tags, alerts, and notifications */
   --badge-background: #EFF1FA;
@@ -321,12 +322,15 @@
   --print-foreground-muted: #5B6178;
   --print-border: #CDD1E4;
 
-  /* Intentional brand hero only. Normal controls and cards remain flat. */
-  --hero-gradient-start: #1B1A4A;
-  --hero-gradient-mid: #4338CA;
-  --hero-gradient-end: #0F5B56;
+  /* Page heroes: one flat navy from the header family. The stops stay separate
+     so components that read them keep working. */
+  --hero-gradient-start: #1C2456;
+  --hero-gradient-mid: #1C2456;
+  --hero-gradient-end: #1C2456;
   --hero-foreground: #FFFFFF;
-  --hero-foreground-muted: #E7EAFB;
+  --hero-foreground-muted: #C5CBEE;
+  /* The interaction indigo, lightened for navy surfaces. */
+  --hero-accent: #A5B0FF;
   --hero-gradient: linear-gradient(135deg, var(--hero-gradient-start), var(--hero-gradient-mid) 58%, var(--hero-gradient-end));
 
   /* Restrained, abstract per-category identity washes for the unified
@@ -412,7 +416,7 @@
   --placeholder: #8F99C0;
   --link: #A5B4FC;
   --link-hover: #C7D2FE;
-  --link-active: #818CF8;
+  --link-active: #8B93FA;
   --link-visited: #C4B5FD;
 
   /* Borders and dividers */
@@ -421,20 +425,20 @@
   --divider: #252A33;
 
   /* Brand */
-  --primary: #818CF8;
+  --primary: #8B93FA;
   --primary-hover: #A5B4FC;
   --primary-active: #6366F1;
   --primary-soft: #222A5E;
-  --primary-foreground: #0A1230;
-  --accent: #5EEAD4;
-  --accent-hover: #7DF0DE;
-  --accent-active: #3ED9C0;
-  --accent-soft: #0E3336;
-  --accent-foreground: #062B27;
+  --primary-foreground: #0B1130;
+  --accent: #8B93FA;
+  --accent-hover: #A5B4FC;
+  --accent-active: #6366F1;
+  --accent-soft: #222A5E;
+  --accent-foreground: #0B1130;
 
   /* Royal Indigo brand gradient and glow */
   --primary-2: #6366F1;
-  --grad: linear-gradient(90deg, #6366F1, #4F7CFF);
+  --grad: linear-gradient(90deg, #8B93FA, #8B93FA);
   --glow: 0 10px 30px -8px rgba(79, 124, 255, 0.55);
 
   /* Status */
@@ -485,21 +489,21 @@
   --sidebar-glass-reflection: linear-gradient(180deg, rgba(165, 180, 252, 0.18), rgba(99, 102, 241, 0));
   --sidebar-item-bg: rgba(26, 35, 84, 0.28);
   --sidebar-item-bg-hover: rgba(38, 48, 110, 0.6);
-  --sidebar-item-bg-active: var(--grad);
+  --sidebar-item-bg-active: var(--primary-soft);
   --sidebar-item-border: rgba(148, 160, 240, 0.12);
   --sidebar-item-border-hover: rgba(165, 180, 252, 0.44);
-  --sidebar-item-border-active: rgba(199, 210, 254, 0.74);
+  --sidebar-item-border-active: color-mix(in srgb, var(--primary) 30%, transparent);
   --sidebar-item-shadow: inset 0 1px 0 rgba(199, 222, 255, 0.055), 0 2px 5px rgba(0, 4, 18, 0.15);
   --sidebar-item-shadow-hover: inset 0 1px 0 rgba(208, 226, 255, 0.17), 0 8px 18px rgba(0, 6, 26, 0.34);
-  --sidebar-item-shadow-active: inset 0 1px 0 rgba(233, 240, 255, 0.34), inset 0 -1px 0 rgba(3, 8, 34, 0.44), 0 8px 22px rgba(79, 124, 255, 0.34), 0 0 18px rgba(99, 102, 241, 0.12);
+  --sidebar-item-shadow-active: none;
   --sidebar-item-text: #E7ECFB;
   --sidebar-item-text-muted: #A6AFD4;
-  --sidebar-item-text-active: #FFFFFF;
+  --sidebar-item-text-active: #C3C9FF;
   --sidebar-icon: #A5B4FC;
   --sidebar-icon-hover: #C7D2FE;
-  --sidebar-icon-active: #FFFFFF;
+  --sidebar-icon-active: #C3C9FF;
   --sidebar-icon-chip-bg: rgba(129, 140, 248, 0.14);
-  --sidebar-icon-chip-bg-active: rgba(255, 255, 255, 0.16);
+  --sidebar-icon-chip-bg-active: color-mix(in srgb, var(--primary) 18%, transparent);
   --sidebar-section-label: #A9B2D8;
   --sidebar-divider: rgba(141, 152, 220, 0.24);
   --sidebar-search-bg: rgba(16, 26, 63, 0.68);
@@ -507,7 +511,7 @@
   --sidebar-search-focus: #A5B4FC;
   --sidebar-search-shadow: inset 0 1px 0 rgba(208, 226, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.32), 0 6px 16px rgba(0, 6, 22, 0.3);
   --sidebar-footer-bg: linear-gradient(150deg, rgba(25, 34, 86, 0.52), rgba(9, 16, 44, 0.7));
-  --sidebar-active-indicator: #C7D2FE;
+  --sidebar-active-indicator: var(--primary);
   /* Institutional navy dock (Variant A) — see :root for the rationale.
      Deliberately even deeper than the page's own navy background so the
      header still reads as a distinct strip in dark mode. */
@@ -516,7 +520,7 @@
   --header-dock-text-muted: color-mix(in srgb, white 58%, transparent);
   --header-dock-text-subtle: color-mix(in srgb, white 40%, transparent);
   --header-dock-icon: color-mix(in srgb, white 64%, transparent);
-  --header-dock-hover-bg: color-mix(in srgb, var(--accent) 22%, transparent);
+  --header-dock-hover-bg: color-mix(in srgb, var(--hero-accent) 22%, transparent);
   --header-dock-search-bg: color-mix(in srgb, white 7%, transparent);
   --header-dock-search-border: color-mix(in srgb, white 13%, transparent);
   --header-dock-control-divider: color-mix(in srgb, white 12%, transparent);
@@ -526,7 +530,7 @@
   --workspace-switcher-border: transparent;
   --workspace-switcher-item-bg: transparent;
   --workspace-switcher-item-hover: var(--header-dock-hover-bg);
-  --workspace-switcher-item-pressed: color-mix(in srgb, var(--accent) 30%, transparent);
+  --workspace-switcher-item-pressed: color-mix(in srgb, var(--hero-accent) 30%, transparent);
   --workspace-switcher-item-text: var(--header-dock-text-muted);
   --workspace-switcher-item-text-active: var(--header-dock-text);
   --workspace-switcher-item-text-disabled: color-mix(in srgb, white 28%, transparent);
@@ -534,10 +538,10 @@
   --workspace-switcher-icon-hover: var(--header-dock-text);
   /* THE SFM's own bright teal brand accent (--accent), not the indigo
      --primary used everywhere else — see :root for the rationale. */
-  --workspace-switcher-icon-active: var(--accent);
+  --workspace-switcher-icon-active: var(--hero-accent);
   --workspace-switcher-focus: var(--focus-ring);
   --workspace-switcher-frame-shadow: none;
-  --workspace-switcher-active-surface: var(--accent);
+  --workspace-switcher-active-surface: var(--hero-accent);
   --navigation-hover: #182452;
   --navigation-active: #222A5E;
   --navigation-active-foreground: #C7D2FE;
@@ -545,9 +549,9 @@
   --header-brand-divider: var(--header-dock-control-divider);
 
   /* Buttons */
-  --button-primary-background: #818CF8;
+  --button-primary-background: #8B93FA;
   --button-primary-foreground: #0A1230;
-  --button-primary-border: #818CF8;
+  --button-primary-border: #8B93FA;
   --button-primary-hover: #A5B4FC;
   --button-primary-active: #6366F1;
   --button-secondary-background: #17224E;
@@ -596,7 +600,7 @@
   --table-filter: #0C1436;
   --table-search: #101A3F;
   --table-pagination: #101A3F;
-  --table-pagination-active: #818CF8;
+  --table-pagination-active: #8B93FA;
   --table-pagination-active-foreground: #0A1230;
 
   /* Data visualisation: luminance-balanced for dark surfaces */
@@ -605,14 +609,14 @@
   --chart-label: #9AA4CB;
   --chart-tooltip: #17224E;
   --chart-tooltip-border: #2B3568;
-  --chart-1: #818CF8;
-  --chart-2: #5EEAD4;
-  --chart-3: #A78BFA;
-  --chart-4: #E9B65B;
-  --chart-5: #FB7185;
-  --chart-6: #79ADEF;
-  --chart-7: #59C98A;
-  --chart-8: #A7B4C5;
+  --chart-1: #7C82F5;
+  --chart-2: #7DAA35;
+  --chart-3: #1FA0B0;
+  --chart-4: #C98A1B;
+  --chart-5: #DE6A9A;
+  --chart-6: #4F93DC;
+  --chart-7: #C9693F;
+  --chart-8: #A17BF0;
 
   /* Badges, tags, alerts, and notifications */
   --badge-background: #131C44;
@@ -634,17 +638,17 @@
 
   /* Component state roles */
   --progress-track: #232D5D;
-  --progress-fill: #818CF8;
+  --progress-fill: #8B93FA;
   --switch-track: #6E79A8;
-  --switch-track-active: #818CF8;
+  --switch-track-active: #8B93FA;
   --switch-thumb: #EAF1FB;
   --checkbox-background: #101A3F;
   --checkbox-border: #6E79A8;
-  --checkbox-active: #818CF8;
+  --checkbox-active: #8B93FA;
   --checkbox-foreground: #0A1230;
   --radio-background: #101A3F;
   --radio-border: #6E79A8;
-  --radio-active: #818CF8;
+  --radio-active: #8B93FA;
   --tabs-background: #0C1436;
   --tabs-hover: #182452;
   --tabs-active: #232D5D;
@@ -652,14 +656,14 @@
   --accordion-background: #101A3F;
   --accordion-border: #232D5D;
   --timeline-line: #2B3568;
-  --timeline-marker: #818CF8;
+  --timeline-marker: #8B93FA;
   --calendar-background: #101A3F;
   --calendar-hover: #182452;
-  --calendar-selected: #818CF8;
+  --calendar-selected: #8B93FA;
   --calendar-selected-foreground: #0A1230;
   --pricing-card-featured: #222A5E;
   --pricing-card-border: #232D5D;
-  --pricing-card-featured-border: #818CF8;
+  --pricing-card-featured-border: #8B93FA;
 
   /* Scrollbars and loading */
   --scrollbar-track: transparent;
@@ -678,11 +682,12 @@
   --print-border: #CDD1E4;
 
   /* Intentional brand hero only. */
-  --hero-gradient-start: #0A1230;
-  --hero-gradient-mid: #31399B;
-  --hero-gradient-end: #12433F;
+  --hero-gradient-start: #161D3F;
+  --hero-gradient-mid: #161D3F;
+  --hero-gradient-end: #161D3F;
   --hero-foreground: #FFFFFF;
-  --hero-foreground-muted: #D6DCF5;
+  --hero-foreground-muted: #B9C2E6;
+  --hero-accent: #A5B0FF;
   --hero-gradient: linear-gradient(135deg, var(--hero-gradient-start), var(--hero-gradient-mid) 58%, var(--hero-gradient-end));
 
   /* Restrained, abstract per-category identity washes for the unified

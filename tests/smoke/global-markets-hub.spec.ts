@@ -211,7 +211,9 @@ test.describe('Global Markets Hub', () => {
     expect(box?.width).toBeGreaterThanOrEqual(128);
     expect(box?.width).toBeLessThanOrEqual(150);
     expect(box?.height).toBeGreaterThanOrEqual(64);
-    expect(box?.height).toBeLessThanOrEqual(76);
+    // Four 14px lines need 110px; the old 76px cap cut the last line off.
+    expect(box?.height).toBeLessThanOrEqual(112);
+    expect(await page.locator('.gm-strip-item').first().evaluate(item => item.scrollHeight - item.clientHeight)).toBeLessThanOrEqual(1);
     await expect(page.locator('.gm-news-list li')).toHaveCount(6);
     const newsLoadMore = page.locator('.gm-news-load');
     await expect(newsLoadMore).toBeVisible();

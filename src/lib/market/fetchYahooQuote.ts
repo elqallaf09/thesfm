@@ -367,6 +367,7 @@ async function fetchYahooQuoteEndpoint(
   };
 }
 
+// chartPreviousClose is the close before the requested range, so only range=1d gives yesterday's close.
 async function fetchYahooChartEndpoint(
   symbol: string,
   requestedSymbol: string,
@@ -379,7 +380,7 @@ async function fetchYahooChartEndpoint(
     expectedName?: string;
   },
 ): Promise<YahooNormalizedQuote> {
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=2d&interval=1d`;
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1d&interval=1d`;
   const response = await fetch(url, yahooRequestOptions(forceFresh));
 
   let body: YahooChartResponse | null = null;
@@ -391,7 +392,7 @@ async function fetchYahooChartEndpoint(
 
   const meta = body?.chart?.result?.[0]?.meta;
   const price = numberOrNull(meta?.regularMarketPrice);
-  const previousClose = numberOrNull(meta?.chartPreviousClose) ?? numberOrNull(meta?.previousClose);
+  const previousClose = numberOrNull(meta?.previousClose) ?? numberOrNull(meta?.chartPreviousClose);
   const change = price !== null && previousClose !== null ? price - previousClose : null;
   const changePercent = change !== null && previousClose !== null && previousClose > 0
     ? (change / previousClose) * 100

@@ -38,7 +38,7 @@ export function JobSourceCard({ title, stats }: { title: string; stats: JobSourc
       </p>
       <style jsx global>{`
         .ops-job-source-card { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); padding: 14px; box-shadow: var(--shadow-sm); display: grid; gap: 10px; }
-        .ops-job-source-card header strong { color: var(--foreground); font-size: 13.5px; font-weight: 600; }
+        .ops-job-source-card header strong { color: var(--foreground); font-size: var(--fs-caption); font-weight: 600; }
         .ops-job-source-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 8px; }
         .ops-job-source-count { display: grid; justify-items: center; gap: 3px; border: 1px solid var(--border); border-radius: var(--radius-control); padding: 8px 6px; background: var(--surface-muted); }
         .ops-job-source-count strong { font: 600 var(--fs-kpi)/var(--lh-kpi) var(--font-mono);font-family:var(--font-mono);font-weight:600; color: var(--foreground); }

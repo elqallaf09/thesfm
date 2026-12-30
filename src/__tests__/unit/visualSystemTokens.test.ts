@@ -146,9 +146,9 @@ describe('central visual-system contract', () => {
       primary: '#4F46E5',
       'primary-hover': '#4338CA',
       'primary-soft': '#ECEDFB',
-      accent: '#0B7C72',
-      'accent-hover': '#096A61',
-      'accent-soft': '#E5F6F3',
+      accent: '#4F46E5',
+      'accent-hover': '#4338CA',
+      'accent-soft': '#ECEDFB',
       success: '#18794E',
       warning: '#8A4B0F',
       danger: '#C21744',
@@ -267,23 +267,17 @@ describe('central visual-system contract', () => {
     expect(themes).not.toMatch(/--(?:bg(?:-2|-card|-input|-muted)?|text-(?:1|2|3|white|white-2|white-3)|green(?:-bg)?|red(?:-bg)?|amber(?:-bg)?|blue(?:-bg)?)\s*:/i);
   });
 
-  it('uses IBM Plex Sans Arabic for UI, Cairo for headings, and IBM Plex Mono for data', () => {
+  it('uses IBM Plex Sans Arabic for text, headings, and data', () => {
     const htmlTag = layout.match(/<html[\s\S]*?>/)?.[0] ?? '';
     const bodyTag = layout.match(/<body[\s\S]*?>/)?.[0] ?? '';
 
     expect(layout).toContain('IBM_Plex_Sans_Arabic');
-    expect(layout).toContain('IBM_Plex_Mono');
-    expect(layout).toContain('Cairo');
-    expect(layout).not.toMatch(/\bTajawal\b/);
+    expect(layout).not.toMatch(/\b(?:Tajawal|Cairo|IBM_Plex_Mono)\b/);
     expect(layout).toContain("variable: '--font-body'");
-    expect(layout).toContain("variable: '--font-heading'");
-    expect(layout).toContain("variable: '--font-mono'");
     expect(htmlTag).toContain('ibmPlexSansArabic.variable');
-    expect(htmlTag).toContain('ibmPlexMono.variable');
     expect(bodyTag).not.toContain('ibmPlexSansArabic.variable');
-    expect(bodyTag).not.toContain('ibmPlexMono.variable');
     expect(tokens).toContain('--font-ui: var(--font-body');
-    expect(tokens).toContain('--font-data: var(--font-mono');
+    for (const role of ['heading', 'data', 'mono']) expect(tokens).toContain(`--font-${role}: var(--font-ui);`);
     expect(globals).toContain('--font-sans: var(--font-ui)');
     expect(globals).not.toContain('--font-mono: var(--font-data)');
     expect(globals).not.toMatch(/--font-(?:sans|mono):\s*["']/);
@@ -351,7 +345,7 @@ describe('central visual-system contract', () => {
     // values), just a different, intentional token source.
     expect(appHeader).toContain('font-family: var(--font-ui)');
     expect(appHeader).toContain('background: var(--header-surface)');
-    expect(appHeader).toContain('color: var(--header-dock-text-subtle)');
+    expect(appHeader).toContain('color: var(--header-dock-text-muted)');
     expect(appHeader).not.toMatch(/\bTajawal\b|\bCairo\b|#[0-9a-f]{3,8}|rgba\(|(?:linear|radial)-gradient/i);
     expect(appHeader).not.toMatch(/font-weight:\s*(?:[789]00|[789]\d\d)/);
     expect(globals).not.toContain('body.energy-route-active .sfm-global-header');
@@ -401,7 +395,7 @@ describe('central visual-system contract', () => {
     expect(landingStyles).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|\bTajawal\b|\bArial\b/i);
     expect(landingStyles).not.toContain('html.dark .landing-page');
     expect(landingStyles).not.toMatch(/(?:linear|radial|conic)-gradient\(/i);
-    expect(landingStyles.match(/background: var\(--hero-gradient\);/g)).toHaveLength(1);
+    expect(landingStyles).not.toContain('var(--hero-gradient)');
     expect(landingPage).toContain('data-financial-value="true"');
   });
 
@@ -435,5 +429,23 @@ describe('central visual-system contract', () => {
     expect(newsLayer).toContain('background: var(--surface) !important');
     expect(newsLayer).toContain('background: var(--hero-gradient) !important');
     expect(newsLayer).not.toMatch(/--news-[a-z0-9-]+\s*:|var\(--news-/i);
+  });
+});
+
+describe('one interaction colour', () => {
+  const blocks = [themeBlock(':root'), themeBlock('.dark')];
+
+  it('keeps the accent role on the primary indigo so green only ever means a gain', () => {
+    for (const block of blocks) expect(hexToken(block, 'accent')).toBe(hexToken(block, 'primary'));
+  });
+
+  it('keeps the navy accent and hero text readable', () => {
+    for (const block of blocks) {
+      for (const token of ['hero-accent', 'hero-foreground', 'hero-foreground-muted']) {
+        for (const surface of ['hero-gradient-start', 'header-dock-bg']) {
+          expect(contrastRatio(hexToken(block, token), hexToken(block, surface)), `${token} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
   });
 });

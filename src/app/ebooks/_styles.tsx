@@ -204,7 +204,7 @@ export function EbooksStyles() {
 
         .ebooks-section-head span {
           color: var(--accent);
-          font-size: 13px;
+          font-size: var(--fs-caption);
           font-weight: 600;
         }
 

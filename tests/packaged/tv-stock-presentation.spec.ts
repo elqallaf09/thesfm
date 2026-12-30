@@ -289,12 +289,13 @@ test('six index images retain six distinct badges when the artwork is offline', 
   });
   const directory = indices.map(([symbol]) => ({ ...items[0], symbol, name: symbol, region: 'global' }));
   await openStocks(page, 'light', undefined, directory);
-  for (const [i, [symbol, label, number, slug]] of indices.entries()) {
+  for (const [i, [, label, number, slug]] of indices.entries()) {
     const row = page.locator('.tv-all-stocks .tv-hall-row').nth(i);
     await expect(row.locator('.tv-asset-icon')).toHaveAttribute('data-logo-state', 'fallback');
     await expect(row.locator('.tv-index-lettering > span')).toHaveText(label);
     await expect(row.locator('.tv-index-lettering > strong')).toHaveText(number);
-    await expect(row.locator('.tv-hall-listing bdi')).toHaveText(symbol);
+    // The badge and name identify an index; its ^ code is not shown.
+    await expect(row.locator('.tv-hall-listing bdi')).toHaveCount(0);
     expect(requests.has(`/indices/${slug}--big.svg`)).toBe(true);
   }
 });

@@ -112,7 +112,7 @@ export function MarketStripItem({ item, lang }: MarketStripItemProps) {
           {available && item.price !== null ? (item.priceUnit === 'fils' ? `${formatValue(item.price, null, lang)} ${lang === 'ar' ? 'فلس' : 'fils'}` : formatValue(item.price, item.currency, lang)) : missingLabel}
         </b>
         <em className={`gm-strip-item-change is-${tone}`} dir="ltr">
-          {TrendIcon ? <TrendIcon size={10} /> : <span aria-hidden="true">--</span>}
+          {TrendIcon ? <TrendIcon size={10} /> : null}
           {available && item.changePercent !== null ? formatPercent(item.changePercent, lang) : unavailableLabel}
         </em>
       </div>
@@ -121,8 +121,8 @@ export function MarketStripItem({ item, lang }: MarketStripItemProps) {
       <style jsx>{`
         .gm-strip-item {
           inline-size: 150px;
-          block-size: var(--gm-strip-item-height, 92px);
-          min-block-size: var(--gm-strip-item-height, 92px);
+          block-size: var(--gm-strip-item-height, 130px);
+          min-block-size: var(--gm-strip-item-height, 130px);
           font-variant-numeric: tabular-nums;
           min-inline-size: min(136px, 100%);
           max-inline-size: min(150px, 100%);
@@ -247,8 +247,8 @@ export function MarketStripItem({ item, lang }: MarketStripItemProps) {
         @media (max-width: 430px) {
           .gm-strip-item {
             inline-size: min(136px, 100%);
-            block-size: 74px;
-            min-block-size: 74px;
+            block-size: var(--gm-strip-item-height, 110px);
+            min-block-size: var(--gm-strip-item-height, 110px);
             gap: 2px;
             padding: 5px 7px;
           }

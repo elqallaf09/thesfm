@@ -1849,7 +1849,7 @@ export default function ProfilePage() {
         .hero-card-title { margin: 18px 0 4px; font-size: var(--fs-card-title); font-weight: 600; line-height: var(--lh-card-title); }
         .hero-card-username { margin: 0; color: var(--hero-foreground-muted); direction: ltr; }
         .hero-meta-list { margin: 16px 0; display: grid; gap: 9px; }
-        .meta-line { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+        .meta-line { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-caption); }
         .meta-line span { color: var(--hero-foreground-muted); font-weight: 500; }
         .meta-line strong { color: var(--hero-foreground); font-weight: 600; }
         .profile-progress {

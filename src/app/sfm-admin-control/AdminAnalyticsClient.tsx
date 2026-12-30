@@ -1032,7 +1032,7 @@ const adminStyles = `
   .admin-code-card label{display:grid;gap:7px;color:var(--foreground);font-weight:var(--type-label-weight)}
   .admin-code-card input{min-height:48px;border-radius:var(--radius-control);border:1px solid var(--border-strong);background:var(--control-background);color:var(--foreground);padding:0 12px;font-family:var(--font-ui);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--type-body-weight)}
   .admin-code-card input:focus-visible{outline:none;border-color:var(--focus-ring);box-shadow:var(--focus-shadow)}
-  .admin-code-card strong{color:var(--danger);font-size:13px}
+  .admin-code-card strong{color:var(--danger);font-size:var(--fs-caption)}
   .admin-code-card button{min-height:48px;border:1px solid var(--primary);border-radius:var(--radius-card);background:var(--primary);color:var(--primary-foreground);font-family:var(--font-ui);font-size:var(--fs-label);line-height:var(--lh-label);font-weight:var(--type-button-weight);cursor:pointer}
   .admin-code-card button:hover:not(:disabled){background:var(--primary-hover);border-color:var(--primary-hover)}
   .admin-code-card button:focus-visible{outline:none;border-color:var(--focus-ring);box-shadow:var(--focus-shadow)}

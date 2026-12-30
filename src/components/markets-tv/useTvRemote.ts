@@ -180,10 +180,13 @@ export function useTvRemote(back: () => void, interact: () => void, modal: boole
       const explicitKey = focused.getAttribute(`data-tv-nav-${command.direction.slice(5).toLowerCase()}`);
       const explicit = explicitKey && elements.find(element => element.dataset.tvFocusKey === explicitKey);
       if (explicit) { focus(explicit); return; }
-      // The drawer sits beside the content: one inward arrow closes it and
-      // returns to the last broadcast target, while Up/Down stays in its list.
+      // Sideways arrows cross the menu's columns. From the last column one more
+      // closes it and returns to the last broadcast target.
       if (activeScope?.id === 'tv-side-menu'
         && command.direction === (activeScope.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight')) {
+        const columns = elements.filter(element => element.closest('.tv-menu-group'));
+        const beside = focused.closest('.tv-menu-group') ? nearestTvTarget(focused.getBoundingClientRect(), columns.map(element => element.getBoundingClientRect()), command.direction) : -1;
+        if (beside >= 0) { focus(columns[beside]); return; }
         activeScope.querySelector<HTMLElement>('[data-tv-back]')?.click();
         if (activeScope.dataset.index === 'true') return;
         requestAnimationFrame(() => {

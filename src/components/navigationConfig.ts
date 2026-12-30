@@ -331,7 +331,7 @@ export const SUPPORT_LINKS: NavigationItem[] = [
   },
   { id: 'support-help-center', icon: Info, href: '/about', labelKey: 'nav_support_help_center' },
   { id: 'support-contact', icon: Mail, href: '/contact', labelKey: 'nav_support_contact' },
-  { id: 'support-faq', icon: CircleHelp, href: '/#faq', labelKey: 'nav_support_faq' },
+  { id: 'support-faq', icon: CircleHelp, href: '/faq', labelKey: 'nav_support_faq' },
   { id: 'support-privacy', icon: ShieldCheck, href: '/privacy', labelKey: 'nav_support_privacy' },
   { id: 'support-terms', icon: FileText, href: '/terms', labelKey: 'nav_support_terms' },
 ];

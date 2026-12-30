@@ -84,7 +84,8 @@ export function formatNumber(value: number, locale?: string | null, options?: In
 export function parseAppDate(value: unknown): Date | null {
   if (!value) return null;
   const date = value instanceof Date ? value : new Date(String(value));
-  return Number.isFinite(date.getTime()) ? date : null;
+  // Providers send the epoch when they have no timestamp; it is never a real date here.
+  return date.getTime() ? date : null;
 }
 
 export function formatDate(value: unknown, locale?: string | null, options?: Intl.DateTimeFormatOptions) {

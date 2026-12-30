@@ -3,11 +3,11 @@
 .hero::after { position: absolute; inset: auto -5rem -8rem auto; inline-size: 19rem; block-size: 19rem; border: 1px solid color-mix(in srgb, var(--primary) 22%, transparent); border-radius: var(--radius-circle); background: color-mix(in srgb, var(--primary-soft) 22%, transparent); content: ''; pointer-events: none; }
 .heroCopy, .heroSignal { position: relative; z-index: 1; min-inline-size: 0; }
 .heroCopy { display: grid; align-content: start; gap: .7rem; }
-.heroCopy h1 { margin: 0; color: var(--foreground); font-size: var(--fs-page); font-weight: 700; letter-spacing: -.045em; line-height: var(--lh-page); }
+.heroCopy h1 { margin: 0; color: var(--foreground); font-size: var(--fs-page); font-weight: 700; letter-spacing: 0; line-height: var(--lh-page); }
 .heroCopy > p:last-child { max-inline-size: 53rem; margin: 0; color: var(--foreground-secondary); font-size: clamp(.92rem, 1.25vw, 1.03rem); line-height: 1.9; }
-.kicker { display: inline-flex; align-items: center; gap: .45rem; margin: 0; color: var(--primary); font-size: var(--fs-label);line-height:var(--lh-label); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.kicker { display: inline-flex; align-items: center; gap: .45rem; margin: 0; color: var(--primary); font-size: var(--fs-label);line-height:var(--lh-label); font-weight: 700; letter-spacing: 0; text-transform: uppercase; }
 .heroSignal { align-self: end; display: grid; gap: .7rem; border-inline-start: 2px solid var(--primary); padding-inline-start: 1rem; }
-.heroSignal span { display: inline-flex; align-items: center; gap: .45rem; color: var(--foreground); font-size: .84rem; font-weight: 700; }
+.heroSignal span { display: inline-flex; align-items: center; gap: .45rem; color: var(--foreground); font-size: var(--fs-caption); font-weight: 700; }
 .heroSignal p { margin: 0; color: var(--foreground-secondary); font-size: var(--fs-small); line-height: var(--lh-small); }
 .communityGrid { display: grid; grid-template-columns: minmax(20rem, .8fr) minmax(0, 1.55fr); align-items: start; gap: clamp(1rem, 2.3vw, 2rem); }
 .composerRail { position: sticky; top: calc(var(--app-header-height) + 1rem); display: grid; gap: 1rem; min-inline-size: 0; }
@@ -46,7 +46,7 @@
 .postHeader span, .postHeader time { color: var(--foreground-muted); font-family: var(--font-data); font-size: var(--fs-caption);line-height:var(--lh-caption); }
 .postHeader time { text-align: end; white-space: nowrap; }
 .bio { margin: -.25rem 0 0 3rem; color: var(--foreground-muted); font-size: var(--fs-small); line-height: var(--lh-small); }
-.postBody { margin: 0; color: var(--foreground-secondary); font-size: .91rem; line-height: 1.85; overflow-wrap: anywhere; white-space: pre-wrap; }
+.postBody { margin: 0; color: var(--foreground-secondary); font-size: var(--fs-small); line-height: 1.85; overflow-wrap: anywhere; white-space: pre-wrap; }
 .postActions { padding-block-start: .15rem; }
 .postActions :global(button) { min-block-size: 2.25rem; font-size: var(--fs-label);line-height:var(--lh-label); }
 .reportForm { padding: .85rem; border: 1px dashed var(--border-strong); border-radius: var(--radius-control); background: var(--surface-muted); }

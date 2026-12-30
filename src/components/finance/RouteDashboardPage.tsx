@@ -281,7 +281,7 @@ function scheduledDebtInstallmentExpensesForRange(
             name: pick({
               ar: `قسط دين شهري: ${debtName}`,
               en: `Monthly debt payment: ${debtName}`,
-              fr: `Mensualite de dette : ${debtName}`,
+              fr: `Mensualité de dette : ${debtName}`,
             }, lang),
             amount,
             currency: baseCurrency,
@@ -2224,7 +2224,7 @@ export function RouteDashboardPage({ kind }: { kind: PageKind }) {
                               <div className="expense-badges">
                                 {projectLinked && <em className="project">{projectExpenseLabel(lang)}</em>}
                                 <em>{categoryLabel(normalizedExpenseCategory(item), lang)}</em>
-                                {scheduledDebtRow && <em className="ok">{pick({ ar: 'قسط دين مجدول', en: 'Scheduled debt payment', fr: 'Mensualite planifiee' }, lang)}</em>}
+                                {scheduledDebtRow && <em className="ok">{pick({ ar: 'قسط دين مجدول', en: 'Scheduled debt payment', fr: 'Mensualité planifiée' }, lang)}</em>}
                                 <em className={hasReceipt ? 'ok' : ''}>{hasReceipt ? expenseText('hasReceipt', lang) : expenseText('noReceipt', lang)}</em>
                                 {aiAdded && <em className="ai">{expenseText('aiAdded', lang)}</em>}
                               </div>
@@ -2304,7 +2304,7 @@ export function RouteDashboardPage({ kind }: { kind: PageKind }) {
                   <div><span>{pick({ ar: 'الفترة', en: 'Period', fr: 'Période' }, lang)}</span><b>{monthlyExpenseRecords.length}</b></div>
                   <div><span>{expenseText('hasReceipt', lang)}</span><b>{monthlyExpenseRecords.filter(item => item.receipt_image_url || item.receipt_file_name).length}</b></div>
                   <div><span>{expenseText('aiAdded', lang)}</span><b>{monthlyExpenseRecords.filter(item => item.ai_extracted_data || item.ai_confidence_score).length}</b></div>
-                  <div><span>{pick({ ar: 'المتكرر', en: 'Recurring', fr: 'Recurrent' }, lang)}</span><b>{money(recurringTotal, lang, expenseBaseCurrency)}</b></div>
+                  <div><span>{pick({ ar: 'المتكرر', en: 'Recurring', fr: 'Récurrent' }, lang)}</span><b>{money(recurringTotal, lang, expenseBaseCurrency)}</b></div>
                 </div>
               </section>
             </aside>
@@ -2627,77 +2627,77 @@ export function RouteDashboardPage({ kind }: { kind: PageKind }) {
 
   const savingsGuide = kind === 'savings' ? {
     eyebrow: pick({ ar: 'دليل عملي', en: 'Practical guide', fr: 'Guide pratique' }, lang),
-    title: pick({ ar: 'كل ما تحتاج معرفته عن الادخار', en: 'Everything you need to know about saving', fr: 'Tout savoir sur l epargne' }, lang),
+    title: pick({ ar: 'كل ما تحتاج معرفته عن الادخار', en: 'Everything you need to know about saving', fr: 'Tout savoir sur l’épargne' }, lang),
     subtitle: pick({
       ar: 'تعرف على أنواع الادخار، لماذا تدخر، متى تستخدم كل نوع، وكيف تحول الادخار إلى عادة شهرية واضحة.',
       en: 'Learn the saving types, why saving matters, when to use each type, and how to turn it into a clear monthly habit.',
-      fr: 'Decouvrez les types d epargne, pourquoi epargner, quand utiliser chaque type et comment en faire une habitude mensuelle claire.',
+      fr: 'Découvrez les types d’épargne, pourquoi épargner, quand utiliser chaque type et comment en faire une habitude mensuelle claire.',
     }, lang),
     cards: [
       {
         icon: PiggyBank,
-        title: pick({ ar: 'أنواع الادخار', en: 'Saving types', fr: 'Types d epargne' }, lang),
+        title: pick({ ar: 'أنواع الادخار', en: 'Saving types', fr: 'Types d’épargne' }, lang),
         body: pick({
           ar: 'قسّم ادخارك حسب الهدف والمدة حتى تعرف أين تضع كل مبلغ.',
           en: 'Split your savings by goal and timeline so every amount has a clear place.',
-          fr: 'Separez votre epargne par objectif et par duree pour donner une place claire a chaque montant.',
+          fr: 'Séparez votre épargne par objectif et par durée pour donner une place claire à chaque montant.',
         }, lang),
         points: [
-          pick({ ar: 'ادخار الطوارئ: 3 إلى 6 أشهر من المصروفات الأساسية.', en: 'Emergency saving: 3 to 6 months of essential expenses.', fr: 'Epargne d urgence: 3 a 6 mois de depenses essentielles.' }, lang),
-          pick({ ar: 'ادخار الأهداف: سفر، سيارة، تعليم، أو دفعة أولى.', en: 'Goal saving: travel, car, education, or a down payment.', fr: 'Epargne objectif: voyage, voiture, education ou apport initial.' }, lang),
-          pick({ ar: 'ادخار قصير الأجل: احتياجات خلال سنة.', en: 'Short-term saving: needs within one year.', fr: 'Epargne court terme: besoins dans l annee.' }, lang),
-          pick({ ar: 'ادخار طويل الأجل: استقرار ورأس مال للمستقبل.', en: 'Long-term saving: stability and future capital.', fr: 'Epargne long terme: stabilite et capital futur.' }, lang),
+          pick({ ar: 'ادخار الطوارئ: 3 إلى 6 أشهر من المصروفات الأساسية.', en: 'Emergency saving: 3 to 6 months of essential expenses.', fr: 'Épargne d’urgence : 3 à 6 mois de dépenses essentielles.' }, lang),
+          pick({ ar: 'ادخار الأهداف: سفر، سيارة، تعليم، أو دفعة أولى.', en: 'Goal saving: travel, car, education, or a down payment.', fr: 'Épargne objectif : voyage, voiture, éducation ou apport initial.' }, lang),
+          pick({ ar: 'ادخار قصير الأجل: احتياجات خلال سنة.', en: 'Short-term saving: needs within one year.', fr: 'Épargne à court terme : besoins dans l’année.' }, lang),
+          pick({ ar: 'ادخار طويل الأجل: استقرار ورأس مال للمستقبل.', en: 'Long-term saving: stability and future capital.', fr: 'Épargne à long terme : stabilité et capital futur.' }, lang),
         ],
       },
       {
         icon: ShieldCheck,
-        title: pick({ ar: 'لماذا الادخار؟', en: 'Why save?', fr: 'Pourquoi epargner ?' }, lang),
+        title: pick({ ar: 'لماذا الادخار؟', en: 'Why save?', fr: 'Pourquoi épargner ?' }, lang),
         body: pick({
           ar: 'الادخار يعطيك مساحة أمان ويقلل ضغط القرارات المفاجئة.',
           en: 'Saving gives you a safety buffer and reduces pressure during sudden decisions.',
-          fr: 'L epargne cree une marge de securite et reduit la pression des decisions soudaines.',
+          fr: 'L’épargne crée une marge de sécurité et réduit la pression des décisions soudaines.',
         }, lang),
         points: [
-          pick({ ar: 'يحميك من الطوارئ بدون الاعتماد على الدين.', en: 'It protects you from emergencies without relying on debt.', fr: 'Elle protege des urgences sans dependre de la dette.' }, lang),
-          pick({ ar: 'يساعدك على الوصول للأهداف بدون ضغط كبير.', en: 'It helps you reach goals with less pressure.', fr: 'Elle aide a atteindre les objectifs avec moins de pression.' }, lang),
-          pick({ ar: 'يعطيك حرية أكبر عند ظهور فرصة مناسبة.', en: 'It gives you more freedom when an opportunity appears.', fr: 'Elle donne plus de liberte lorsqu une opportunite arrive.' }, lang),
+          pick({ ar: 'يحميك من الطوارئ بدون الاعتماد على الدين.', en: 'It protects you from emergencies without relying on debt.', fr: 'Elle protège des urgences sans dépendre de la dette.' }, lang),
+          pick({ ar: 'يساعدك على الوصول للأهداف بدون ضغط كبير.', en: 'It helps you reach goals with less pressure.', fr: 'Elle aide à atteindre les objectifs avec moins de pression.' }, lang),
+          pick({ ar: 'يعطيك حرية أكبر عند ظهور فرصة مناسبة.', en: 'It gives you more freedom when an opportunity appears.', fr: 'Elle donne plus de liberté lorsqu’une opportunité arrive.' }, lang),
         ],
       },
       {
         icon: Target,
-        title: pick({ ar: 'أسباب الادخار', en: 'Reasons to save', fr: 'Raisons d epargner' }, lang),
+        title: pick({ ar: 'أسباب الادخار', en: 'Reasons to save', fr: 'Raisons d’épargner' }, lang),
         body: pick({
           ar: 'كل مبلغ ادخار يجب أن يكون له سبب واضح حتى لا يضيع مع المصاريف اليومية.',
           en: 'Every saved amount should have a clear reason so it does not disappear into daily spending.',
-          fr: 'Chaque montant epargne doit avoir une raison claire pour ne pas se perdre dans les depenses quotidiennes.',
+          fr: 'Chaque montant épargné doit avoir une raison claire pour ne pas se perdre dans les dépenses quotidiennes.',
         }, lang),
         points: [
-          pick({ ar: 'صندوق طوارئ للأسرة أو العمل.', en: 'A family or work emergency fund.', fr: 'Un fonds d urgence familial ou professionnel.' }, lang),
-          pick({ ar: 'مصاريف موسمية مثل السفر، الدراسة، أو التأمين.', en: 'Seasonal costs such as travel, school, or insurance.', fr: 'Depenses saisonnieres comme voyage, etudes ou assurance.' }, lang),
-          pick({ ar: 'تجهيز رأس مال للاستثمار أو مشروع صغير.', en: 'Preparing capital for investing or a small project.', fr: 'Preparer un capital pour investir ou lancer un petit projet.' }, lang),
+          pick({ ar: 'صندوق طوارئ للأسرة أو العمل.', en: 'A family or work emergency fund.', fr: 'Un fonds d’urgence familial ou professionnel.' }, lang),
+          pick({ ar: 'مصاريف موسمية مثل السفر، الدراسة، أو التأمين.', en: 'Seasonal costs such as travel, school, or insurance.', fr: 'Dépenses saisonnières comme voyage, études ou assurance.' }, lang),
+          pick({ ar: 'تجهيز رأس مال للاستثمار أو مشروع صغير.', en: 'Preparing capital for investing or a small project.', fr: 'Préparer un capital pour investir ou lancer un petit projet.' }, lang),
         ],
       },
       {
         icon: CheckCircle2,
-        title: pick({ ar: 'طريقة الادخار', en: 'How to save', fr: 'Comment epargner' }, lang),
+        title: pick({ ar: 'طريقة الادخار', en: 'How to save', fr: 'Comment épargner' }, lang),
         body: pick({
           ar: 'ابدأ بخطة بسيطة ثم راقبها شهرياً. المهم هو الاستمرار وليس حجم المبلغ فقط.',
           en: 'Start with a simple plan and review it monthly. Consistency matters as much as the amount.',
-          fr: 'Commencez par un plan simple et revisez le chaque mois. La regularite compte autant que le montant.',
+          fr: 'Commencez par un plan simple et révisez-le chaque mois. La régularité compte autant que le montant.',
         }, lang),
         points: [
           pick({ ar: 'حدد هدفاً ومبلغاً وموعداً للوصول.', en: 'Set a goal, amount, and target date.', fr: 'Fixez un objectif, un montant et une date cible.' }, lang),
-          pick({ ar: 'حوّل مبلغ الادخار بعد الراتب مباشرة.', en: 'Move the saving amount right after income arrives.', fr: 'Transferez le montant juste apres le revenu.' }, lang),
-          pick({ ar: 'افصل حساب الادخار عن حساب المصروفات.', en: 'Separate savings from daily spending accounts.', fr: 'Separez l epargne du compte de depenses.' }, lang),
+          pick({ ar: 'حوّل مبلغ الادخار بعد الراتب مباشرة.', en: 'Move the saving amount right after income arrives.', fr: 'Transférez le montant juste après le revenu.' }, lang),
+          pick({ ar: 'افصل حساب الادخار عن حساب المصروفات.', en: 'Separate savings from daily spending accounts.', fr: 'Séparez l’épargne du compte de dépenses.' }, lang),
         ],
       },
     ],
-    stepsTitle: pick({ ar: 'خطة بداية سريعة', en: 'Quick start plan', fr: 'Plan de demarrage rapide' }, lang),
+    stepsTitle: pick({ ar: 'خطة بداية سريعة', en: 'Quick start plan', fr: 'Plan de démarrage rapide' }, lang),
     steps: [
-      pick({ ar: 'احسب مصروفاتك الأساسية للشهر.', en: 'Calculate your essential monthly expenses.', fr: 'Calculez vos depenses essentielles mensuelles.' }, lang),
-      pick({ ar: 'اختر نسبة واقعية من الدخل، مثل 10% أو 15%.', en: 'Choose a realistic income share, such as 10% or 15%.', fr: 'Choisissez une part realiste du revenu, comme 10% ou 15%.' }, lang),
-      pick({ ar: 'سجل كل عملية ادخار في THE SFM لمتابعة التقدم.', en: 'Record every saving entry in THE SFM to track progress.', fr: 'Enregistrez chaque epargne dans THE SFM pour suivre le progres.' }, lang),
-      pick({ ar: 'راجع الخطة نهاية كل شهر وزد المبلغ تدريجياً عند القدرة.', en: 'Review the plan monthly and increase the amount gradually when possible.', fr: 'Revisez le plan chaque mois et augmentez progressivement si possible.' }, lang),
+      pick({ ar: 'احسب مصروفاتك الأساسية للشهر.', en: 'Calculate your essential monthly expenses.', fr: 'Calculez vos dépenses essentielles mensuelles.' }, lang),
+      pick({ ar: 'اختر نسبة واقعية من الدخل، مثل 10% أو 15%.', en: 'Choose a realistic income share, such as 10% or 15%.', fr: 'Choisissez une part réaliste du revenu, comme 10% ou 15%.' }, lang),
+      pick({ ar: 'سجل كل عملية ادخار في THE SFM لمتابعة التقدم.', en: 'Record every saving entry in THE SFM to track progress.', fr: 'Enregistrez chaque épargne dans THE SFM pour suivre le progrès.' }, lang),
+      pick({ ar: 'راجع الخطة نهاية كل شهر وزد المبلغ تدريجياً عند القدرة.', en: 'Review the plan monthly and increase the amount gradually when possible.', fr: 'Révisez le plan chaque mois et augmentez progressivement si possible.' }, lang),
     ],
   } : null;
 

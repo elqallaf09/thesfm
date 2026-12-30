@@ -1,0 +1,94 @@
+.surface { container-type: inline-size; display: grid; gap: 20px; min-inline-size: 0; }
+.panel { display: grid; align-content: start; gap: 18px; min-inline-size: 0; padding: 24px; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface); color: var(--foreground); }
+.panelHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.panelHeader h2 { font-family: var(--font-heading); font-size: var(--fs-section, 22px); line-height: var(--lh-section, 34px); font-weight: 700; }
+.panelHeader p, .state { color: var(--foreground-muted); font-size: var(--fs-small, 15px); line-height: var(--lh-small, 25px); }
+.footnote, .muted { color: var(--foreground-muted); font-size: var(--fs-caption, 14px); line-height: var(--lh-caption, 22px); }
+.state { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; min-block-size: 44px; }
+.state button { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding-inline: 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--foreground); font-size: var(--fs-label, 14px); line-height: var(--lh-label, 22px); font-weight: 600; }
+
+.slot { display: grid; align-content: start; gap: 18px; min-inline-size: 0; }
+/* Measured heights of the finished market tiles and readings table. */
+.slot[data-slot='market'] { min-block-size: 153px; }
+.slot[data-slot='readings'][data-status='loading'] { min-block-size: 415px; }
+.detailsPending { min-block-size: 480px; }
+
+.indices { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; list-style: none; }
+.indices li { display: grid; justify-items: start; gap: 2px; min-inline-size: 0; padding: 14px 16px; border-radius: var(--radius-card); background: var(--surface-secondary); }
+.indices li > span { color: var(--foreground-secondary); font-size: var(--fs-small, 15px); line-height: var(--lh-small, 25px); }
+.indices strong { font-size: var(--fs-card-title, 18px); line-height: var(--lh-card-title, 28px); font-weight: 600; font-variant-numeric: tabular-nums; }
+.change { color: var(--foreground-secondary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.change[data-direction='up'] { color: var(--success); }
+.change[data-direction='down'] { color: var(--danger); }
+
+.table { inline-size: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.table :is(th, td) { padding: 8px 12px; text-align: start; white-space: nowrap; }
+.table thead th { color: var(--foreground-muted); font-size: var(--fs-caption, 14px); line-height: var(--lh-caption, 22px); font-weight: 600; }
+.table tbody tr { border-block-start: 1px solid var(--border); }
+.table tbody tr[data-selected] { background: var(--primary-soft); }
+/* Marked figures resolve their own direction, so the cell states its side. */
+:global([dir='rtl']) .table td { text-align: right; }
+.table tbody button { padding: 0; display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; border: 0; background: transparent; color: var(--foreground); font: inherit; cursor: pointer; }
+.table tbody button strong { font-weight: 600; }
+.table tbody button span, .currency { color: var(--foreground-muted); font-size: var(--fs-caption, 14px); line-height: var(--lh-caption, 22px); }
+.tone { display: inline-block; padding: 4px 12px; border-radius: var(--radius-control); background: var(--surface-secondary); color: var(--foreground-secondary); font-size: var(--fs-label, 14px); line-height: var(--lh-label, 22px); font-weight: 600; white-space: nowrap; }
+.tone[data-tone='positive'] { background: var(--success-soft); color: var(--success); }
+.tone[data-tone='negative'] { background: var(--danger-soft); color: var(--danger); }
+
+.detailGrid, .columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; min-inline-size: 0; }
+.columns { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.detailGrid > :only-child { grid-column: 1 / -1; }
+.range { display: grid; gap: 10px; }
+.range h3 { font-size: var(--fs-small, 15px); line-height: var(--lh-small, 25px); font-weight: 600; }
+.rangeTrack { position: relative; block-size: 10px; margin-block: 4px; border-radius: var(--radius-pill); background: var(--surface-muted); }
+/* A price axis always runs low to high, left to right. */
+.rangeTrack span { position: absolute; inset-block-start: -5px; inline-size: 20px; block-size: 20px; transform: translateX(-50%); border: 3px solid var(--surface); border-radius: var(--radius-pill); background: var(--primary); }
+.range dl { display: flex; justify-content: space-between; gap: 12px; }
+.range dt, .facts dt { color: var(--foreground-muted); font-size: var(--fs-caption, 14px); line-height: var(--lh-caption, 22px); }
+.range dd, .facts dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+.range dl > div:nth-child(2) { text-align: center; }
+.range dl > div:last-child { text-align: end; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.action { display: inline-flex; align-items: center; justify-content: center; justify-self: start; min-block-size: 44px; padding-inline: 20px; border-radius: var(--radius-control); background: var(--primary); color: var(--primary-foreground); font-weight: 600; text-decoration: none; }
+.action:hover { background: var(--primary-hover); color: var(--primary-foreground); }
+.more { display: inline-flex; align-items: center; flex: none; min-block-size: 34px; color: var(--primary); font-size: var(--fs-small, 15px); line-height: var(--lh-small, 25px); font-weight: 600; text-decoration: none; }
+
+.scores { display: grid; gap: 14px; list-style: none; }
+.scores li { display: grid; grid-template-columns: 150px minmax(0, 1fr) 34px; align-items: center; gap: 12px; font-size: var(--fs-small, 15px); line-height: var(--lh-small, 25px); }
+.scores strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.scoreTrack { display: block; block-size: 8px; border-radius: var(--radius-pill); background: var(--surface-muted); overflow: hidden; }
+.scoreTrack span { display: block; block-size: 100%; border-radius: inherit; background: var(--primary); }
+
+.lines { display: grid; list-style: none; }
+.lines li { display: grid; gap: 2px; padding-block: 12px; border-block-start: 1px solid var(--border); }
+.lines li:first-child { padding-block-start: 0; border-block-start: 0; }
+.lines :is(a, strong) { color: var(--foreground); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.lines a:hover { color: var(--primary); }
+.lines li > span { color: var(--foreground-muted); font-size: var(--fs-caption, 14px); line-height: var(--lh-caption, 22px); }
+.panel :is(a, button):focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+
+/* Panels follow the room beside the sidebar, not the window. */
+@container (max-width: 960px) {
+  .slot[data-slot='market'] { min-block-size: 0; }
+  .slot[data-slot='market'][data-status='loading'] { min-block-size: 266px; }
+  .indices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .detailGrid, .columns { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 840px) {
+  .slot[data-slot='market'][data-status='loading'] { min-block-size: 387px; }
+  .slot[data-slot='readings'][data-status='loading'] { min-block-size: 632px; }
+  .panel { gap: 14px; padding: 18px; }
+  .indices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .indices li { padding: 12px; }
+  .table, .table tbody { display: block; }
+  .table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 10px; border-radius: var(--radius-control); }
+  .table tbody td { padding: 0; }
+  .table tbody td:first-child { grid-row: 1; white-space: normal; }
+  .table tbody td:nth-child(2) { grid-row: 1; grid-column: 2; justify-self: end; }
+  .table tbody td:nth-child(3) { grid-row: 2; grid-column: 2; justify-self: end; }
+  .table tbody td:nth-child(7) { grid-row: 2; grid-column: 1; }
+  .table tbody td[data-label] { display: none; }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scores li { grid-template-columns: 128px minmax(0, 1fr) 30px; gap: 10px; }
+}

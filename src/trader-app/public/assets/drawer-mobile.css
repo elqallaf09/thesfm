@@ -5,18 +5,18 @@
 .symbol-quick-drawer .drawer-identity > :first-child { flex: 0 0 40px; width: 40px; height: 40px; }
 .symbol-quick-drawer .drawer-identity > div { min-width: 0; flex: 1; }
 .symbol-quick-drawer .drawer-identity h2 { margin: 0; font-size: 18px; text-align: start; }
-.symbol-quick-drawer .drawer-identity p { margin: 2px 0 0; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
-.symbol-quick-drawer .drawer-identity .eyebrow { font-size: 12px; line-height: 1.4; }
+.symbol-quick-drawer .drawer-identity p { margin: 2px 0 0; font-size: var(--fs-caption); line-height: 1.4; overflow-wrap: anywhere; }
+.symbol-quick-drawer .drawer-identity .eyebrow { font-size: var(--fs-caption); line-height: 1.4; }
 .symbol-quick-drawer .drawer-tabs { scroll-padding-inline: 10px; }
 .symbol-quick-drawer .drawer-tab { min-height: 44px; }
 .symbol-quick-drawer .drawer-panel { padding: 12px 14px; min-height: 0; overflow-x: hidden; }
 .symbol-quick-drawer .drawer-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; max-height: none; overflow: visible; padding: 10px 14px max(10px, env(safe-area-inset-bottom)); }
-.symbol-quick-drawer .drawer-actions > button { min-height: 44px; font-size: 13px; }
+.symbol-quick-drawer .drawer-actions > button { min-height: 44px; font-size: var(--fs-caption); }
 .symbol-quick-drawer .drawer-more { grid-column: 1 / -1; min-width: 0; }
-.symbol-quick-drawer .drawer-more > summary { cursor: pointer; min-height: 44px; padding: 10px; color: var(--trader-text); font-size: 13px; text-align: center; border: 1px solid var(--trader-edge-soft); border-radius: var(--radius-control); }
+.symbol-quick-drawer .drawer-more > summary { cursor: pointer; min-height: 44px; padding: 10px; color: var(--trader-text); font-size: var(--fs-caption); text-align: center; border: 1px solid var(--trader-edge-soft); border-radius: var(--radius-control); }
 .symbol-quick-drawer .drawer-more-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-top: 8px; max-height: min(26dvh, 144px); overflow-y: auto; }
 .symbol-quick-drawer .drawer-more-actions button { min-height: 44px; width: 100%; }
-.symbol-quick-drawer .drawer-load-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--trader-muted); }
+.symbol-quick-drawer .drawer-load-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-caption); color: var(--trader-muted); }
 .symbol-quick-drawer .drawer-load-status > span { min-width: 0; overflow-wrap: anywhere; }
 .symbol-quick-drawer .drawer-load-status button { flex-shrink: 0; min-height: 44px; }
 .symbol-quick-drawer .drawer-empty { min-height: 130px; padding: 16px; }

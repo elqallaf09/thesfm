@@ -47,7 +47,7 @@
   color: var(--primary);
   font-size: var(--fs-label);line-height:var(--lh-label);
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
   text-transform: uppercase;
 }
 
@@ -56,7 +56,7 @@
   max-inline-size: 20ch;
   font-size: var(--fs-page);font-weight:700;
   line-height: var(--lh-page);
-  letter-spacing: -0.025em;
+  letter-spacing: 0;
 }
 
 [dir='rtl'] .hero h1 {
@@ -217,19 +217,6 @@
   background: var(--surface-elevated);
 }
 
-.metricCard::before {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  inline-size: 3px;
-  background: var(--primary);
-}
-
-.metricCard[data-tone='success']::before { background: var(--success); }
-.metricCard[data-tone='danger']::before { background: var(--danger); }
-.metricCard[data-tone='accent']::before { background: var(--accent); }
-
 .metricHeader {
   display: flex;
   align-items: flex-start;
@@ -251,10 +238,6 @@
   color: var(--primary);
 }
 
-.metricCard[data-tone='success'] .metricHeader i { background: var(--success-soft); color: var(--success); }
-.metricCard[data-tone='danger'] .metricHeader i { background: var(--danger-soft); color: var(--danger); }
-.metricCard[data-tone='accent'] .metricHeader i { background: var(--accent-soft); color: var(--accent); }
-
 .metricHeader svg {
   inline-size: 1rem;
   block-size: 1rem;
@@ -266,7 +249,7 @@
   font-family: var(--font-mono);
   font-size: var(--fs-kpi);font-weight:600;
   line-height: var(--lh-kpi);
-  letter-spacing: -0.025em;
+  letter-spacing: 0;
   overflow-wrap: anywhere;
 }
 

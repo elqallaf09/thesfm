@@ -53,7 +53,7 @@ export function TechNewsLayoutStyles() {
       .tech-ticker-item .tech-ticker-identity > div{display:grid;gap:1px;min-width:0;overflow:hidden}
       .tech-ticker-item .tech-ticker-identity .asset-identity-name{font-size:var(--fs-caption, 12px);line-height:var(--lh-caption, 18px)}
       .tech-ticker-item .tech-ticker-identity .asset-identity-symbol{font-size:var(--fs-label, 13px);line-height:var(--lh-label, 20px);}
-      .tech-ticker-item .tech-ticker-identity strong{font-size:var(--fs-caption, 12px);color:var(--foreground-muted);text-transform:uppercase;letter-spacing:.2px;line-height:var(--lh-caption, 18px)}
+      .tech-ticker-item .tech-ticker-identity strong{font-size:var(--fs-caption, 12px);color:var(--foreground-muted);text-transform:uppercase;letter-spacing:0;line-height:var(--lh-caption, 18px)}
       .tech-ticker-item small{display:inline-flex;align-items:center;gap:3px;min-width:0;max-width:100%;overflow:hidden;color:var(--foreground-muted);font-size:var(--fs-caption, 12px);font-weight:400;text-overflow:ellipsis;white-space:nowrap;grid-column:1 / -1;line-height:var(--lh-caption, 18px);}
       .tech-ticker-price{grid-column:1;color:var(--foreground);font-size:var(--fs-caption, 12px);font-weight:600;white-space:nowrap;line-height:var(--lh-caption, 18px);}
       .tech-ticker-change{grid-column:2;display:inline-flex;align-items:center;gap:4px;justify-self:end;border-radius:var(--radius-pill);padding:3px 6px;font-size:var(--fs-caption, 12px);font-weight:600;white-space:nowrap;line-height:var(--lh-caption, 18px);}

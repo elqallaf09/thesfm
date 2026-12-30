@@ -922,7 +922,7 @@ function cleanDisplayText(value: unknown) {
 function formatDateTime(value: string | null | undefined, lang: LangCode) {
   if (!value) return COPY[lang].unavailable;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return COPY[lang].unavailable;
+  if (!date.getTime()) return COPY[lang].unavailable;
   return new Intl.DateTimeFormat(LOCALE_BY_LANG[lang], {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -933,7 +933,7 @@ function formatDateTime(value: string | null | undefined, lang: LangCode) {
 function formatRelative(value: string | null | undefined, lang: LangCode) {
   if (!value) return COPY[lang].unavailable;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return COPY[lang].unavailable;
+  if (!(date.getTime() > 0)) return COPY[lang].unavailable;
   const diffMs = date.getTime() - Date.now();
   const diffMinutes = Math.round(diffMs / 60000);
   const rtf = new Intl.RelativeTimeFormat(LOCALE_BY_LANG[lang], { numeric: 'auto' });
@@ -1067,7 +1067,7 @@ function newsMatchesSearch(item: GrowthNewsItem, query: string) {
 function isWithinTimeFilter(value: string, filter: NewsTimeFilter) {
   if (filter === 'all') return true;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return false;
+  if (!date.getTime()) return false;
   const ageMs = Date.now() - date.getTime();
   if (filter === 'day') return ageMs <= 24 * 60 * 60 * 1000;
   if (filter === 'week') return ageMs <= 7 * 24 * 60 * 60 * 1000;
@@ -1832,6 +1832,7 @@ export function GrowthStocksNewsPage() {
           margin-top: 4px;
         }
         .hero-meta span {
+          display: inline-flex;align-items: center;gap: 7px;
           min-height: 34px;
           padding: 7px 10px;
           border-radius: var(--radius-pill);
@@ -1893,7 +1894,7 @@ export function GrowthStocksNewsPage() {
           justify-content: center;
           gap: 8px;
           background: var(--primary);
-          color: var(--foreground);
+          color: var(--primary-foreground);
           border: 0;
           font-weight: 600;
           cursor: pointer;
@@ -1940,7 +1941,7 @@ export function GrowthStocksNewsPage() {
           cursor: pointer;
         }
         .tab.active {
-          color: var(--foreground);
+          color: var(--primary-foreground);
           border-color: transparent;
           background: var(--primary);
           box-shadow: var(--shadow-card);
@@ -2748,7 +2749,7 @@ export function GrowthStocksNewsPage() {
           padding: 0 13px;
         }
         .chip.active {
-          color: var(--foreground);
+          color: var(--primary-foreground);
           border-color: transparent;
           background: var(--primary);
         }
@@ -4237,7 +4238,7 @@ function MoversPanel({ text, lang, movers, onRetry }: { text: typeof COPY[LangCo
   const hasMoverData = Boolean(data && (data.topGainers.length > 0 || data.topLosers.length > 0));
   return (
     <section className="section movers-section">
-      <SectionHeader title={text.strongestMove} description={movers?.ok ? `${text.source}: ${movers.source}` : text.providerError} />
+      <SectionHeader title={text.strongestMove} description={movers?.ok ? `${text.source}: ${movers.source?.startsWith('configured_') ? text.trackedStocks : movers.source}` : text.providerError} />
       {data && hasMoverData ? (
         <div className="movers-grid">
           <MoverList title={text.risingStocks} rows={data.topGainers} lang={lang} tone="positive" />

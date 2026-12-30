@@ -104,7 +104,7 @@ function dedupeNewsItems(newsItems: GulfNewsItem[]) {
 function isWithinRange(value: string, range: GulfNewsTimeRange) {
   if (range === 'all') return true;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return false;
+  if (!date.getTime()) return false;
   const now = Date.now();
   const elapsed = now - date.getTime();
   if (range === 'hour') return elapsed <= 60 * 60 * 1000;
@@ -356,7 +356,7 @@ export function GulfNewsPage() {
 
   const formatDateTime = (value: string) => {
     const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return '-';
+    if (!date.getTime()) return '-';
     return new Intl.DateTimeFormat(locale, {
       dateStyle: 'medium',
       timeStyle: 'short',

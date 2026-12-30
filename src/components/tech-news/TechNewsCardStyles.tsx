@@ -29,7 +29,7 @@ export function TechNewsCardStyles() {
         background:var(--surface-muted);color:var(--foreground-muted);
       }
       .tech-news-media-fallback-icon{flex:0 0 auto;color:var(--accent)}
-      .tech-news-media-fallback-initials{font-family:var(--font-data);font-size:var(--fs-caption, 12px);font-weight:600;letter-spacing:.04em;color:var(--foreground-secondary);line-height:var(--lh-caption, 18px);}
+      .tech-news-media-fallback-initials{font-family:var(--font-data);font-size:var(--fs-caption, 12px);font-weight:600;letter-spacing:0;color:var(--foreground-secondary);line-height:var(--lh-caption, 18px);}
       .tech-news-card-media.has-image{position:relative;aspect-ratio:16/9;border-radius:var(--radius-card);overflow:hidden;background:var(--surface-muted)}
       .tech-news-card-media.has-image img{width:100%;height:100%;object-fit:cover;display:block}
 
@@ -58,7 +58,7 @@ export function TechNewsCardStyles() {
       .tech-news-stock-context{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--border);background:var(--surface-muted);border-radius:var(--radius-card);padding:12px;min-width:0}
       .tech-news-stock-context > div:first-child{display:grid;gap:3px;min-width:0}
       .tech-news-stock-context small{color:var(--foreground-muted);font-size:var(--fs-small, 14px);font-weight:600;line-height:var(--lh-small, 22px);}
-      .tech-news-stock-context strong{color:var(--foreground);font-size:var(--fs-body, 15px);font-weight:600;letter-spacing:.02em;line-height:var(--lh-body, 24px);}
+      .tech-news-stock-context strong{color:var(--foreground);font-size:var(--fs-body, 15px);font-weight:600;letter-spacing:0;line-height:var(--lh-body, 24px);}
       .tech-news-price-stack{display:grid;justify-items:end;gap:5px;min-width:0}
       .tech-news-price-stack b{color:var(--foreground);font-size:var(--fs-small, 14px);font-weight:600;white-space:nowrap;line-height:var(--lh-small, 22px);}
       .tech-news-price-stack.unavailable b{color:var(--foreground-muted);font-size:var(--fs-caption, 12px);white-space:normal;text-align:end;line-height:var(--lh-caption, 18px);}

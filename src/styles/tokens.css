@@ -9,36 +9,42 @@
   /* Typography */
   --font-ui: var(--font-body, "IBM Plex Sans Arabic"),
     "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-data: var(--font-mono, "IBM Plex Mono"),
-    "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  /* One family across the site. Every IBM Plex Sans Arabic digit has the same
+     advance, so columns of figures align without a separate monospace face.
+     The role names stay so components keep saying what a value is. */
+  --font-heading: var(--font-ui);
+  --font-data: var(--font-ui);
+  --font-mono: var(--font-ui);
 
-  --fs-caption: 12px;
-  --lh-caption: 18px;
-  --lh-caption-prose: 18px;
-  --fs-label: 13px;
-  --lh-label: 20px;
-  --fs-small: 14px;
-  --lh-small: 22px;
-  --fs-body: 15px;
-  --lh-body: 24px;
-  --fs-card-title: 17px;
-  --lh-card-title: 26px;
-  --fs-section: 20px;
-  --lh-section: 30px;
-  --fs-page: 28px;
-  --lh-page: 38px;
-  --fs-kpi: 26px;
-  --lh-kpi: 32px;
+  --fs-caption: 14px;
+  --lh-caption: 22px;
+  --lh-caption-prose: 23px;
+  --fs-label: 14px;
+  --lh-label: 22px;
+  --fs-small: 15px;
+  --lh-small: 25px;
+  --fs-body: 16px;
+  --lh-body: 28px;
+  --fs-card-title: 18px;
+  --lh-card-title: 28px;
+  --fs-section: 22px;
+  --lh-section: 34px;
+  --fs-hero: 48px;
+  --lh-hero: 66px;
+  --fs-page: 32px;
+  --lh-page: 44px;
+  --fs-kpi: 28px;
+  --lh-kpi: 36px;
 
   --type-display-size: var(--fs-page);
   --type-display-leading: var(--lh-page);
   --type-display-weight: 700;
-  --type-display-tracking: -0.01em;
+  --type-display-tracking: 0;
 
   --type-page-title-size: var(--fs-page);
   --type-page-title-leading: var(--lh-page);
   --type-page-title-weight: 700;
-  --type-page-title-tracking: -0.01em;
+  --type-page-title-tracking: 0;
 
   --type-section-title-size: var(--fs-section);
   --type-section-title-leading: var(--lh-section);
@@ -83,7 +89,7 @@
   --type-numeric-value-size: var(--fs-kpi);
   --type-numeric-value-leading: var(--lh-kpi);
   --type-numeric-value-weight: 600;
-  --type-numeric-value-tracking: -0.01em;
+  --type-numeric-value-tracking: 0;
 
   --type-financial-value-size: var(--fs-kpi);
   --type-financial-value-leading: var(--lh-kpi);
@@ -98,7 +104,7 @@
   --type-table-header-size: var(--fs-label);
   --type-table-header-leading: var(--lh-label);
   --type-table-header-weight: 600;
-  --type-table-header-tracking: 0.01em;
+  --type-table-header-tracking: 0;
 
   --type-table-cell-size: var(--fs-small);
   --type-table-cell-leading: var(--lh-small);
@@ -215,10 +221,18 @@
   --sidebar-item-hover-lift: -1px;
 }
 
-/* Arabic body copy keeps at least 1.6 leading at the small text size. */
-:root:lang(ar) {
-  --lh-caption-prose: 19.2px;
-  --lh-small: 22.4px;
+/* Phones keep the same reading sizes; only the display roles step down. */
+@media (max-width: 640px) {
+  :root {
+    --fs-hero: 34px;
+    --lh-hero: 48px;
+    --fs-page: 27px;
+    --lh-page: 38px;
+    --fs-section: 20px;
+    --lh-section: 32px;
+    --fs-kpi: 25px;
+    --lh-kpi: 34px;
+  }
 }
 
 /* Tailwind typography consumes the same role scale as the existing CSS API. */

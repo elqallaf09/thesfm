@@ -146,7 +146,7 @@ function localeFor(lang: Lang) {
 function formattedDate(value: string | null | undefined, lang: Lang) {
   if (!value) return '—';
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
+  if (!date.getTime()) return '—';
   return new Intl.DateTimeFormat(localeFor(lang), {
     dateStyle: 'medium',
     timeStyle: 'short',

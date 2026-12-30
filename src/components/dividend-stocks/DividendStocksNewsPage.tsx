@@ -977,7 +977,7 @@ function hasNumber(value: number | null | undefined) {
 function hasDate(value: string | null | undefined) {
   if (!value) return false;
   const date = new Date(value);
-  return !Number.isNaN(date.getTime());
+  return date.getTime();
 }
 
 function hasDividendData(row: Pick<DividendTickerItem, 'dividendYield' | 'payoutRatio' | 'annualDividend' | 'exDividendDate' | 'paymentDate' | 'recordDate' | 'declarationDate'>) {
@@ -1035,14 +1035,14 @@ function formatCurrency(value: number | null | undefined, currency: string | nul
 function formatDate(value: string | null | undefined, lang: LangCode) {
   if (!value) return COPY[lang].unavailable;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return COPY[lang].unavailable;
+  if (!date.getTime()) return COPY[lang].unavailable;
   return new Intl.DateTimeFormat(LOCALE_BY_LANG[lang], { dateStyle: 'medium', timeZone: 'Asia/Kuwait' }).format(date);
 }
 
 function formatDateTime(value: string | null | undefined, lang: LangCode) {
   if (!value) return COPY[lang].unavailable;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return COPY[lang].unavailable;
+  if (!date.getTime()) return COPY[lang].unavailable;
   return new Intl.DateTimeFormat(LOCALE_BY_LANG[lang], {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -1053,7 +1053,7 @@ function formatDateTime(value: string | null | undefined, lang: LangCode) {
 function formatRelative(value: string | null | undefined, lang: LangCode) {
   if (!value) return COPY[lang].unavailable;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return COPY[lang].unavailable;
+  if (!(date.getTime() > 0)) return COPY[lang].unavailable;
   const diffMinutes = Math.round((date.getTime() - Date.now()) / 60000);
   const rtf = new Intl.RelativeTimeFormat(LOCALE_BY_LANG[lang], { numeric: 'auto' });
   if (Math.abs(diffMinutes) < 60) return rtf.format(diffMinutes, 'minute');
@@ -1228,7 +1228,7 @@ function newsTypeLabel(type: NewsTypeFilter, text: typeof COPY[LangCode]) {
 function isWithinTimeFilter(value: string, filter: NewsTimeFilter) {
   if (filter === 'all') return true;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return false;
+  if (!date.getTime()) return false;
   const age = Date.now() - date.getTime();
   if (filter === 'day') return age <= 24 * 60 * 60 * 1000;
   if (filter === 'week') return age <= 7 * 24 * 60 * 60 * 1000;
@@ -3277,6 +3277,7 @@ function DividendStyles() {
         margin-top: 4px;
       }
       .hero-meta span {
+        display: inline-flex;align-items: center;gap: 7px;
         min-height: 34px;
         padding: 7px 10px;
         border-radius: var(--radius-pill);
@@ -3338,7 +3339,7 @@ function DividendStyles() {
         justify-content: center;
         gap: 8px;
         background: var(--primary);
-        color: var(--foreground);
+        color: var(--primary-foreground);
         border: 0;
         font-weight: 600;
         cursor: pointer;
@@ -3378,7 +3379,7 @@ function DividendStyles() {
         cursor: pointer;
       }
       .tab.active {
-        color: var(--foreground);
+        color: var(--primary-foreground);
         border-color: transparent;
         background: var(--primary);
         box-shadow: var(--shadow-card);
@@ -4090,7 +4091,7 @@ function DividendStyles() {
         padding: 0 13px;
       }
       .chip.active {
-        color: var(--foreground);
+        color: var(--primary-foreground);
         border-color: transparent;
         background: var(--primary);
       }

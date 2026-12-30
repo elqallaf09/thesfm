@@ -123,7 +123,7 @@ export function MarketTraderStyles() {
         font-size: var(--fs-label, 13px);
         font-weight: 700;
         line-height: var(--lh-label, 20px);
-        letter-spacing: .02em;
+        letter-spacing: 0;
         overflow-wrap: anywhere}
 
       .technical-dashboard .technical-search {
@@ -656,7 +656,7 @@ export function MarketTraderStyles() {
 
       .technical-dashboard .technical-symbol-main {
         font-weight: 700 !important;
-        letter-spacing: .01em}
+        letter-spacing: 0}
 
       .technical-dashboard .technical-no-results {
         width: 100%;
@@ -826,7 +826,7 @@ export function MarketTraderStyles() {
       .trader-premium-dashboard .trader-tool-switcher > button[aria-selected="true"] {
         border-color: transparent;
         background: var(--primary);
-        color: var(--foreground);
+        color: var(--primary-foreground);
         box-shadow: var(--shadow-card)}
 
       .trader-premium-dashboard .trader-tool-switcher strong,
@@ -864,7 +864,7 @@ export function MarketTraderStyles() {
       .trader-premium-dashboard .trader-tool-switcher > button[aria-selected="true"] .trader-switcher-icon {
         background: var(--primary);
         border-color: var(--border-strong);
-        color: var(--foreground)}
+        color: var(--primary-foreground)}
 
       .trader-premium-dashboard .trader-active-workspace {
         width: 100%;

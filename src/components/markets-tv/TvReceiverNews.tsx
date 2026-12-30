@@ -44,7 +44,7 @@ export function TvReceiverNews({ language, channel, now, revision, onStory, onRe
       </p>
       {channel === 'underDollarNews' && feed.stories.length > 0 && <TvUnderDollarHeadlines stories={feed.stories} language={language} playing={playing}/>}
       {!feed.stories.length && (news.error || feed.invalid) ? <TvNewsStatus language={language} error={news.error || 'INVALID_FEED'} onRetry={onRefresh}/>
-        : channel === 'kuwait' ? <TvHeadlines news={feed.stories} language={language} now={now} onStory={onStory} playing={playing}/> : <TvNewsDesk key={`${channel}:${language}`} news={feed.stories} language={language} now={now} onStory={onStory} playing={playing} onPaginationAvailable={onPaginationAvailable}/>}
+        : channel === 'kuwait' ? <TvHeadlines lines news={feed.stories} language={language} now={now} onStory={onStory} playing={playing}/> : <TvNewsDesk key={`${channel}:${language}`} news={feed.stories} language={language} now={now} onStory={onStory} playing={playing} onPaginationAvailable={onPaginationAvailable}/>}
     </>}
     </div>
     {channel !== 'kuwait' && <TvNewsMovers channel={channel} language={language} revision={revision} tickerPath={channelTickerPath(channel, news.data)} separate={separateMovers} expanded={moversExpanded} onAvailable={onMoversAvailable}/>}

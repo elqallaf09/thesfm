@@ -135,8 +135,8 @@ function cleanSearchTerm(value: string) {
 
 function searchTermVariants(value: string) {
   const normalized = normalizeAssetSearchText(value);
-  const withoutTaMarbuta = normalized.replace(/Ø©/g, 'Ù‡');
-  const withTaMarbuta = normalized.replace(/Ù‡/g, 'Ø©');
+  const withoutTaMarbuta = normalized.replace(/ة(?=\s|$)/g, 'ه');
+  const withTaMarbuta = normalized.replace(/ه(?=\s|$)/g, 'ة');
   return Array.from(new Set([
     value.trim(),
     normalized,

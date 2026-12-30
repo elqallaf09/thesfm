@@ -503,17 +503,6 @@ export function CompanyCategoryPage({ category }: CompanyCategoryPageProps) {
             box-shadow: var(--shadow-card);
             min-height: 132px;
           }
-          .company-stat-card::after {
-            content: "";
-            position: absolute;
-            inset-block: 0;
-            inset-inline-end: 0;
-            width: 4px;
-            background: var(--primary);
-          }
-          .company-stat-card.approved::after { background: var(--success); }
-          .company-stat-card.pending::after { background: var(--warning); }
-          .company-stat-card.month::after { background: var(--accent); }
           .company-stat-icon {
             width: 38px;
             height: 38px;
@@ -523,18 +512,6 @@ export function CompanyCategoryPage({ category }: CompanyCategoryPageProps) {
             color: var(--primary);
             background: var(--primary-soft);
             margin-bottom: 12px;
-          }
-          .company-stat-card.approved .company-stat-icon {
-            color: var(--success);
-            background: var(--success-soft);
-          }
-          .company-stat-card.pending .company-stat-icon {
-            color: var(--warning);
-            background: var(--warning-soft);
-          }
-          .company-stat-card.month .company-stat-icon {
-            color: var(--accent);
-            background: var(--accent-soft);
           }
           .company-stat-label {
             display: block;

@@ -32,7 +32,7 @@
     "language.arabic": { ar: "العربية", en: "Arabic" },
     "language.english": { ar: "الإنجليزية", en: "English" },
     "language.french": { ar: "الفرنسية", en: "French", fr: "Français" },
-    "terminal.brandPrefix": { ar: "اس اف ام", en: "SFM" },
+    "terminal.brandPrefix": { ar: "إس إف إم", en: "SFM" },
     "terminal.brandTitle": { ar: "المحلل الذكي", en: "Smart Analyzer" },
     "terminal.kicker": { ar: "منصة التداول الذكية", en: "AI trading terminal" },
     "nav.trading": { ar: "التداول", en: "Trading" },

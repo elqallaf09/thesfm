@@ -100,11 +100,11 @@ describe('global header workspace navigation contract', () => {
     }
   });
 
-  it('renders the header as a sticky, flush navy dock with a single teal accent rule (institutional-fintech treatment)', () => {
+  it('renders the header as a sticky, flush navy dock with a single light-indigo accent rule (institutional-fintech treatment)', () => {
     expect(header).toContain('position: sticky');
     expect(header).toContain('inset-block-start: 0');
     expect(header).toContain('z-index: var(--z-header');
-    expect(header).toContain('border-block-end: 2px solid var(--accent)');
+    expect(header).toContain('border-block-end: 2px solid var(--hero-accent)');
     expect(header).toContain('border-radius: 0');
     expect(header).toContain('background: var(--header-surface)');
     expect(header).toContain('color: var(--header-dock-text)');

@@ -165,7 +165,7 @@ export default function ContactPage() {
 
   const navLinks = [
     { href: '/about', label: text.about },
-    { href: '/#faq', label: text.faq },
+    { href: '/faq', label: text.faq },
   ];
 
   function contactErrorMessage(code?: string) {
@@ -705,7 +705,7 @@ const contactStyles = `
   .contact-card strong {
     color: var(--foreground);
     overflow-wrap: anywhere;
-    font-size: 15px;
+    font-size: var(--fs-small);
     line-height: 1.55;
     font-weight: 600;
   }
@@ -912,7 +912,7 @@ const contactStyles = `
     background: var(--primary-soft);
     color: var(--primary);
     text-decoration: none;
-    font-size: 13px;
+    font-size: var(--fs-caption);
     font-weight: 600;
     transition: background 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
   }

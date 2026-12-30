@@ -362,7 +362,7 @@ export default function ProjectsPage() {
       @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
       .pc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--shadow-card);transition:transform .25s cubic-bezier(.4,0,.2,1),box-shadow .25s cubic-bezier(.4,0,.2,1)}
       .pc:hover:not(.no-h){transform:translateY(-2px);box-shadow:var(--shadow-md)}
-      .pi{width:100%;background:var(--control-background);border:1.5px solid var(--border-strong);border-radius:var(--radius-control);padding:12px 15px;font-family:var(--font-ui);font-size:15px;color:var(--foreground);outline:none;transition:border-color .2s,box-shadow .2s}
+      .pi{width:100%;background:var(--control-background);border:1.5px solid var(--border-strong);border-radius:var(--radius-control);padding:12px 15px;font-family:var(--font-ui);font-size:var(--fs-small);color:var(--foreground);outline:none;transition:border-color .2s,box-shadow .2s}
       .pi:focus{border-color:var(--focus-ring);box-shadow:var(--focus-shadow)}
       .pi::placeholder{color:var(--foreground-subtle)}
       .psel{background:var(--control-background);cursor:pointer}

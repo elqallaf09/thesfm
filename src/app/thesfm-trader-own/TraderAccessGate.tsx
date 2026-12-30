@@ -64,7 +64,7 @@ const gateStyles = `
     color:var(--info);
     font-size:var(--fs-label);line-height:var(--lh-label);
     font-weight:600;
-    letter-spacing:.04em;
+    letter-spacing:0;
   }
   .trader-gate-card h1 {
     margin:0 0 12px;
