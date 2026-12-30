@@ -8,10 +8,12 @@ source failure, not a reason to disable the calendar.
 
 | Adapter | Publisher | Coverage | Payload |
 | --- | --- | --- | --- |
-| bea | https://www.bea.gov/news/schedule | US national accounts, income, spending, trade | Published HTML schedule |
+| bea | https://www.bea.gov/news/schedule/ics/online-calendar-subscription.ics | US national accounts, income, spending, trade | iCalendar |
 | boc | https://www.bankofcanada.ca/press/upcoming-events/ | Canadian policy and surveys with explicit release times | Published HTML schedule |
 | bls | https://www.bls.gov/schedule/news_release/bls.ics | US employment and prices | iCalendar |
 | ons | https://www.ons.gov.uk/calendar/releasecalendar?release-type=type-upcoming&limit=100 | Upcoming UK releases returned by ONS | iCalendar |
+| fomc | https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm | Fed rate decisions, 14:00 Eastern on day 2; strategy-only meetings are skipped | Published HTML schedule |
+| ecb | https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html | ECB rate decisions, 14:15 Frankfurt on day 2 | Published HTML schedule |
 | finnhub, fmp, tradingeconomics | Existing configured adapters | Subscription-dependent international coverage and values | JSON |
 
 Official sources require no key. All configured sources run independently, in
@@ -27,7 +29,7 @@ Canada events. These counts describe that retrieval, not a permanent inventory.
 - UTC times are derived from the publisher timezone with DST. No invented midnight
   release times, actual values, previous values, consensus forecasts, or events.
 - Official schedule impact is a transparent THE SFM title classification, with
-  `impactMethod=sfm-title-rule-v1`. It is not a publisher rating or a prediction.
+  `impactMethod=sfm-title-rule-v2`. It is not a publisher rating or a prediction.
 - Exact normalized title, jurisdiction, currency, timestamp and unit identify a
   duplicate. Each contributing source remains attached. Stale values never fill
   a current source's missing actual/forecast.
@@ -63,3 +65,17 @@ records, partial failures, empty sources, durable stale fallback, deduplication,
 refresh/cooldown, Arabic search and cache freshness boundaries. The existing
 provider and Operations Center tests cover quote/history identity and the
 separation between quote health and calendar health.
+
+## Data review, 30 December 2026
+
+- BEA changed its HTML table, so the adapter now reads the BEA calendar subscription.
+- Rule v2 leaves methodology notes, time series, regional and by-county releases
+  unrated; they had been shown as high impact.
+- Daily crypto history comes from Kraken's keyless public OHLC endpoint, before the
+  metered providers. It never supplies the live quote. Kraken's display rights are
+  recorded as unreviewed in `src/lib/market-data/catalog.ts`.
+- Two Yahoo fallbacks asked for two days and compared with the close before them,
+  which showed a two-day change as the daily change. They now ask for one day.
+- Boursa Kuwait names: 113 Arabic names were added from Boubyan Capital's published
+  list and TradingView's Arabic directory, without the legal suffixes. `DIGITUS`,
+  `MADAR` and `VALMORE` were renamed and stay in English until confirmed.

@@ -323,7 +323,7 @@ describe('economic calendar provider normalization', () => {
 
     expect(result.status).toBe('provider_error');
     expect(result.data).toEqual([]);
-    expect(result.sources).toHaveLength(4);
+    expect(result.sources).toHaveLength(6);
     expect(result.messageCode).toBe('provider_temporarily_unavailable');
   });
 

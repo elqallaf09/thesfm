@@ -253,7 +253,8 @@ function sentimentFor(item: Pick<NormalizedNewsItem, 'title' | 'summary'>): Norm
 export function analyzeExpectedImpact(item: NormalizedNewsItem): Pick<NormalizedNewsItem, 'sentiment' | 'impactDirection' | 'expectedImpact' | 'impactHorizon' | 'impactReason'> {
   const sentiment = item.sentiment === 'unknown' ? sentimentFor(item) : item.sentiment;
   const importance = item.importanceScore || calculateImportanceScore(item);
-  const expectedImpact = importance >= 80 ? 'high' : importance >= 58 ? 'medium' : importance >= 38 ? 'low' : 'unknown';
+  // Without a recognised event there is nothing to rate; an official source alone is not impact.
+  const expectedImpact = item.eventType === 'unknown' ? 'unknown' : importance >= 80 ? 'high' : importance >= 58 ? 'medium' : importance >= 38 ? 'low' : 'unknown';
   const immediate = new Set<FinancialEventType>(['trading_suspension', 'earnings_results', 'dividend_announcement', 'interest_rate_decision', 'regulatory_action', 'cybersecurity_incident']);
   const medium = new Set<FinancialEventType>(['capital_increase', 'debt_issuance', 'major_contract', 'product_launch', 'macroeconomic_release']);
   const impactHorizon = immediate.has(item.eventType) ? 'immediate' : medium.has(item.eventType) ? 'medium_term' : item.eventType === 'unknown' ? 'unknown' : 'short_term';

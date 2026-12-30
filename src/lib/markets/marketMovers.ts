@@ -429,7 +429,7 @@ function rowFromYahooQuote(row: YahooQuoteRow, configured: MarketMoverSymbol, co
 }
 
 async function fetchYahooChartRow(providerSymbol: string, configured: MarketMoverSymbol, config: MarketMoverConfig) {
-  const response = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(providerSymbol)}?range=2d&interval=1d`, {
+  const response = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(providerSymbol)}?range=1d&interval=1d`, {
     next: { revalidate: 300 },
     signal: AbortSignal.timeout(10000),
     headers: {
@@ -453,7 +453,8 @@ async function fetchYahooChartRow(providerSymbol: string, configured: MarketMove
   const meta = payload?.chart?.result?.[0]?.meta;
   const price = finiteNumber(meta?.regularMarketPrice);
   if (!isValidPrice(price)) return null;
-  const previousClose = finiteNumber(meta?.chartPreviousClose) ?? finiteNumber(meta?.previousClose);
+  // chartPreviousClose is the close before the requested range, so only range=1d gives yesterday's close.
+  const previousClose = finiteNumber(meta?.previousClose) ?? finiteNumber(meta?.chartPreviousClose);
   const symbol = String(meta?.symbol ?? providerSymbol).toUpperCase();
   const currency = normalizeProviderCurrency(meta?.currency ?? null, config.currency);
 

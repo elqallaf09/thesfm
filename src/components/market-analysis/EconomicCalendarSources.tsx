@@ -6,7 +6,7 @@ const COPY = {
   en: { title: 'THE SFM calendar sources', note: 'Schedules come from independent publishers. Actuals and forecasts appear only when supplied; impact for official schedules is classified by THE SFM.', success: 'Verified', stale: 'Saved copy — refresh failed', failed: 'Unavailable', count: 'indexed events', checked: 'Last checked', old: 'Saved schedule; needs rechecking', awaiting: 'Awaiting published value' },
   fr: { title: 'Sources du calendrier THE SFM', note: 'Les dates proviennent de sources indépendantes. Les résultats et prévisions ne sont affichés que si une source les fournit ; THE SFM classe l’impact des calendriers officiels.', success: 'Vérifié', stale: 'Copie conservée — échec de mise à jour', failed: 'Indisponible', count: 'événements indexés', checked: 'Dernière vérification', old: 'Calendrier conservé ; à revérifier', awaiting: 'En attente de la valeur publiée' },
 };
-const names: Record<string, string> = { bea: 'BEA · US', bls: 'BLS · US', boc: 'Bank of Canada · CA', ons: 'ONS · GB', finnhub: 'Finnhub', fmp: 'FMP', tradingeconomics: 'Trading Economics' };
+const names: Record<string, string> = { bea: 'BEA · US', bls: 'BLS · US', boc: 'Bank of Canada · CA', ons: 'ONS · GB', fomc: 'Federal Reserve · US', ecb: 'ECB · EU', finnhub: 'Finnhub', fmp: 'FMP', tradingeconomics: 'Trading Economics' };
 
 export function EconomicCalendarSources({ sources, locale }: { sources?: CalendarSourceReport[]; locale: string }) {
   const copy = COPY[locale as keyof typeof COPY] ?? COPY.en;
