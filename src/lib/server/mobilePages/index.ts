@@ -7,6 +7,7 @@ import { assetPage } from './asset';
 import { clientPage, clientsPage, companiesPage, offerPage, offersPage } from './business';
 import { sfmerPage } from './community';
 import { PageProblem, say, type PageBuilder, type PageLang, type PageOwner } from './context';
+import { calendarPage, integrationsPage, marketsPage } from './directory';
 import { charityPage, charityProjectPage, charityProjectsPage, khumsPage, khumsYearPage } from './giving';
 import { ebooksPage, theoriesPage, theoryPage } from './library';
 import { goldPage, oilPage, realEstatePage, simulatorPage } from './markets';
@@ -18,6 +19,7 @@ export const MOBILE_PAGES: Record<string, PageBuilder> = {
   advisors: advisorsPage, advisor: advisorPage, theories: theoriesPage, theory: theoryPage, ebooks: ebooksPage,
   command: commandPage, recommendations: recommendationsPage, scanner: scannerPage, 'scan-result': scanResultPage, performance: performancePage,
   gold: goldPage, oil: oilPage, 'real-estate': realEstatePage, simulator: simulatorPage, sfmer: sfmerPage,
+  markets: marketsPage, calendar: calendarPage, integrations: integrationsPage,
   asset: assetPage, analyst: analystPage, analysis: analysisPage, shariah: shariahPage,
   offers: offersPage, offer: offerPage, clients: clientsPage, client: clientPage, companies: companiesPage,
 };

@@ -46,6 +46,7 @@ vi.mock('@/lib/server/shariahPublicCatalog', () => ({ loadShariahPublicCatalog: 
 import { handleMobilePage, MOBILE_PAGES } from '@/lib/server/mobilePages';
 import type { MobileScreen, PageBlock } from '@/lib/mobile/pageContract';
 import { assetPrice, relativeStrength, tradingDays } from '@/lib/server/mobilePages/asset';
+import { priceSymbol } from '@/lib/server/mobilePages/directory';
 import { reasonText, signalCard } from '@/lib/server/mobilePages/trader';
 
 const id = '969e672f-e56c-456a-8e42-cf13e8f9d8a7', user = state.user;
@@ -77,7 +78,7 @@ beforeEach(() => {
 });
 
 /** Pages that read live prices or a separate engine are covered by those engines' own tests. */
-const LIVE = new Set(['gold', 'oil', 'performance', 'asset', 'analysis', 'analyst']);
+const LIVE = new Set(['gold', 'oil', 'performance', 'asset', 'analysis', 'analyst', 'markets', 'calendar']);
 const QUERY: Record<string, string> = { theory: 'personal-budgeting' };
 
 describe('phone pages', () => {
@@ -191,6 +192,12 @@ describe('stock page', () => {
     history.body = { points: [] };
     expect((await call('asset', { query: '?symbol=NONE' })).status).toBe(400);
     expect((await call('asset', { query: '?symbol=../x' })).status).toBe(400);
+  });
+  it('turns directory codes into the ones prices are quoted under', () => {
+    expect(priceSymbol('BTC/USD', undefined, 'crypto')).toBe('BTC-USD');
+    expect(priceSymbol('EURUSD', undefined, 'forex')).toBe('EURUSD=X');
+    expect(priceSymbol('KFH.KW', 'KFH.KW', 'kuwait')).toBe('KFH.KW');
+    expect(priceSymbol('A.BH', 'BH-A', 'us-stocks')).toBe('BH-A');
   });
   it('keeps rows without volume for indices and measures strength at its limits', () => {
     expect(tradingDays([candle(0, 1, 0), candle(1, 2, 0)])).toHaveLength(2);
