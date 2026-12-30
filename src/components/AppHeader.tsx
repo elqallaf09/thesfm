@@ -431,7 +431,10 @@ export function AppHeader() {
     [effectivePathname],
   );
 
-  const crumb = activeItem && effectivePathname !== '/dashboard' ? t(activeItem.labelKey) : t('ai_manager');
+  // Unlisted routes (including /invest) need a locale-independent fallback
+  // until the browser can read the user's language preference.
+  const title = activeItem ? t(activeItem.labelKey) : 'THE SFM';
+  const crumb = effectivePathname === '/dashboard' ? t('ai_manager') : title;
 
   return (
     <>
