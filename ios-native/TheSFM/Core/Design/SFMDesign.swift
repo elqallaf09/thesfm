@@ -22,6 +22,8 @@ enum SFMPalette {
     static let onAccent = adaptive(light: 0xFFFFFF, dark: 0x0B1130)
     static let rise = adaptive(light: 0x0369A1, dark: 0x7DD3FC)
     static let fall = adaptive(light: 0xB45309, dark: 0xFDBA74)
+    static let warningText = adaptive(light: 0x8A4B0F, dark: 0xE9B65B)
+    static let warningGround = adaptive(light: 0xFFF4DE, dark: 0x33270F)
 
     static func adaptive(light: UInt32, dark: UInt32) -> Color {
         Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? color(dark) : color(light) })

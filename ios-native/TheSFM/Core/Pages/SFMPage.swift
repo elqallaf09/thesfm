@@ -137,7 +137,11 @@ struct SFMPageRange: Decodable {
     let label: String
 }
 
-struct SFMPageText: Decodable { let title: String?; let body: String; let muted: Bool? }
+struct SFMPageText: Decodable { let title: String?; let body: String; let muted: Bool?; var warning: Bool? }
+struct SFMPageSplitPart: Decodable { let label: String; let amount: String; let value: String; let share: Double }
+struct SFMPageSplit: Decodable { let title: String?; let items: [SFMPageSplitPart] }
+struct SFMPageCompareLine: Decodable { let label: String; let value: String; let tone: SFMPageTone?; let points: [Double] }
+struct SFMPageCompare: Decodable { let title: String?; let note: String?; let start: String; let end: String; let lines: [SFMPageCompareLine] }
 struct SFMPageHeadline: Decodable { let label: String; let value: String; let detail: String?; let tone: SFMPageTone?; let share: Double? }
 struct SFMPageAsset: Decodable { let symbol: String; let name: String; let logo: String; let price: String; let change: String?; let detail: String?; let tone: SFMPageTone? }
 struct SFMPageChart: Decodable { let title: String?; let points: [SFMPagePoint]; let ranges: [SFMPageRange] }
@@ -165,6 +169,8 @@ enum SFMPageBlock: Decodable {
     case balance(SFMPageBalance)
     case toggle(SFMPageSwitch)
     case text(SFMPageText)
+    case split(SFMPageSplit)
+    case compare(SFMPageCompare)
     case headline(SFMPageHeadline)
     case asset(SFMPageAsset)
     case chart(SFMPageChart)
@@ -187,6 +193,8 @@ enum SFMPageBlock: Decodable {
         case "balance": self = .balance(try SFMPageBalance(from: decoder))
         case "switch": self = .toggle(try SFMPageSwitch(from: decoder))
         case "text": self = .text(try SFMPageText(from: decoder))
+        case "split": self = .split(try SFMPageSplit(from: decoder))
+        case "compare": self = .compare(try SFMPageCompare(from: decoder))
         case "headline": self = .headline(try SFMPageHeadline(from: decoder))
         case "asset": self = .asset(try SFMPageAsset(from: decoder))
         case "chart": self = .chart(try SFMPageChart(from: decoder))

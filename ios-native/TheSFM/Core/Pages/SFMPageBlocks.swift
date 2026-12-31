@@ -18,6 +18,8 @@ struct SFMPageBlockView: View {
         case .balance(let item): SFMPageBalanceView(balance: item)
         case .toggle(let item): toggle(item)
         case .text(let item): text(item)
+        case .split(let item): SFMPageSplitView(split: item)
+        case .compare(let item): SFMPageCompareView(compare: item)
         case .headline(let item): headline(item)
         case .asset(let item): asset(item)
         case .chart(let item): SFMPageChartView(chart: item)
@@ -185,7 +187,17 @@ struct SFMPageBlockView: View {
     }
 
     @ViewBuilder private func text(_ item: SFMPageText) -> some View {
-        if let title = item.title {
+        if item.warning == true {
+            VStack(alignment: .leading, spacing: 4) {
+                if let title = item.title { Text(title).font(.body.weight(.bold)) }
+                Text(item.body).font(.subheadline)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .foregroundStyle(SFMPalette.warningText)
+            .background(SFMPalette.warningGround, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .accessibilityElement(children: .combine)
+        } else if let title = item.title {
             SFMPanel {
                 VStack(alignment: .leading, spacing: 8) {
                     SFMHeading(text: title)
@@ -525,6 +537,105 @@ private struct SFMPageBalanceView: View {
                 }
             }
         }
+    }
+}
+
+/// How one total divides, with a line of words for each part.
+private struct SFMPageSplitView: View {
+    let split: SFMPageSplit
+    private static let colours = [SFMPalette.accent, Color.cyan, Color.orange, Color.green, Color.pink, Color.gray]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let title = split.title { SFMHeading(text: title) }
+            SFMPanel {
+                VStack(alignment: .leading, spacing: 14) {
+                    GeometryReader { area in
+                        let room = area.size.width - CGFloat(split.items.count - 1) * 3 - CGFloat(split.items.count) * 6
+                        HStack(spacing: 3) {
+                            ForEach(Array(split.items.enumerated()), id: \.offset) { index, part in
+                                Capsule().fill(Self.colours[index % Self.colours.count]).frame(width: 6 + max(0, room) * min(1, max(0, part.share)))
+                            }
+                        }
+                    }
+                    .frame(height: 14)
+                    .accessibilityHidden(true)
+                    ForEach(Array(split.items.enumerated()), id: \.offset) { index, part in
+                        HStack(spacing: 10) {
+                            Circle().fill(Self.colours[index % Self.colours.count]).frame(width: 11, height: 11)
+                            Text(part.label).lineLimit(1).minimumScaleFactor(0.8)
+                            Spacer(minLength: 8)
+                            Text(part.amount).foregroundStyle(SFMPalette.muted).lineLimit(1).minimumScaleFactor(0.7)
+                            Text(part.value).fontWeight(.bold).frame(minWidth: 56, alignment: .trailing)
+                        }
+                        .font(.subheadline.monospacedDigit())
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The reader's own line against another over the same days, both in percent.
+private struct SFMPageCompareView: View {
+    let compare: SFMPageCompare
+
+    private func colour(_ index: Int) -> Color { index == 0 ? SFMPalette.accent : SFMPalette.muted }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let title = compare.title { SFMHeading(text: title) }
+            SFMPanel {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(Array(compare.lines.enumerated()), id: \.offset) { index, line in
+                        HStack(spacing: 8) {
+                            Capsule().fill(colour(index)).frame(width: 18, height: 4)
+                            Text(line.label)
+                            Text(line.value).fontWeight(.bold).monospacedDigit().foregroundStyle(line.tone?.color ?? SFMPalette.text)
+                        }
+                        .font(.subheadline)
+                        .accessibilityElement(children: .combine)
+                    }
+                    lines.frame(height: 160)
+                    HStack {
+                        Text(compare.start)
+                        Spacer(minLength: 8)
+                        Text(compare.end)
+                    }
+                    .font(.footnote).foregroundStyle(SFMPalette.muted)
+                    // Oldest on the left in every language, like the lines above.
+                    .environment(\.layoutDirection, .leftToRight)
+                    if let note = compare.note { Text(note).font(.footnote).foregroundStyle(SFMPalette.muted) }
+                }
+            }
+        }
+    }
+
+    private var lines: some View {
+        GeometryReader { area in
+            let all = compare.lines.flatMap(\.points) + [0]
+            let low = all.min() ?? 0, high = all.max() ?? 1
+            let height = { (value: Double) -> CGFloat in 2 + (area.size.height - 4) * (high == low ? 0.5 : CGFloat((high - value) / (high - low))) }
+            ZStack {
+                Path { path in
+                    path.move(to: CGPoint(x: 0, y: height(0)))
+                    path.addLine(to: CGPoint(x: area.size.width, y: height(0)))
+                }
+                .stroke(SFMPalette.line, style: StrokeStyle(lineWidth: 1, dash: [4, 5]))
+                ForEach(Array(compare.lines.enumerated().reversed()), id: \.offset) { index, line in
+                    Path { path in
+                        for (step, value) in line.points.enumerated() {
+                            let point = CGPoint(x: 2 + (area.size.width - 4) * CGFloat(step) / CGFloat(max(1, line.points.count - 1)), y: height(value))
+                            if step == 0 { path.move(to: point) } else { path.addLine(to: point) }
+                        }
+                    }
+                    .stroke(colour(index), style: StrokeStyle(lineWidth: index == 0 ? 2.5 : 2, lineCap: .round, lineJoin: .round))
+                }
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
     }
 }
 
