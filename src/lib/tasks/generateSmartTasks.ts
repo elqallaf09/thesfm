@@ -1,3 +1,4 @@
+import { comingRenewal } from '@/lib/subscriptions/monthlySubscriptions';
 import { normalizeDigits } from '@/lib/locale';
 import { summarizeWorkflowReportReadiness } from '@/lib/reports/reportReadiness';
 import { calculateDebtSchedule, debtPaymentMonth } from '@/lib/debts/calculateDebtSchedule';
@@ -717,8 +718,7 @@ export function generateSmartTasks({
     const isSubscription = marker.includes('subscription');
     const status = String(enhanced.subscription_status ?? enhanced.status ?? row.status ?? 'active').toLowerCase();
     const due = isSubscription
-      ? enhanced.next_renewal_date ?? row.next_renewal_date ?? row.date
-      : row.due_date;
+      ? comingRenewal(enhanced.next_renewal_date ?? row.next_renewal_date ?? row.date, enhanced.billing_frequency, true, now) : row.due_date;
     const diff = daysUntil(due, now);
     if (isClosedStatus(status) || ['paid', 'paused', 'expired'].includes(status) || diff === null || diff > 7) return;
     const name = firstText(
