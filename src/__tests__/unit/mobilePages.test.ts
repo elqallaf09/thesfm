@@ -41,6 +41,8 @@ vi.mock('@/lib/market/fetchYahooQuote', () => ({ fetchYahooNormalizedQuote: asyn
 vi.mock('@/lib/trader/marketQuotes', async original => ({ ...await original<object>(), fetchTraderQuotes: async (symbols: string[]) => symbols.map(symbol => ({ symbol, requestedSymbol: symbol, providerSymbol: symbol, available: true, price: 0.772, changePercent: 0.5, currency: symbol.endsWith('.KW') ? 'KWD' : 'USD', source: 'test', updatedAt: '2026-12-30T10:00:00Z' })) }));
 vi.mock('@/lib/market/fxRates', () => ({ getFxRate: async () => ({ available: true, rate: 1 }) }));
 vi.mock('@/lib/market/fetchAssetProfile', () => ({ fetchAssetProfile: async () => ({ profile: null }) }));
+vi.mock('@/app/api/market-news/route', () => ({ GET: async () => Response.json({ ok: true, stories: [{ id: 'n', title: 'خبر', sourceName: 'KUNA', originalUrl: 'https://news.example/1', publishedAt: '2026-12-30T10:00:00Z' }, { id: 'bad', title: 'x', originalUrl: 'http://news.example/2', publishedAt: '2026-12-30T10:00:00Z' }] }) }));
+vi.mock('@/lib/providers/economic-calendar', () => ({ getEconomicCalendar: async () => ({ data: [{ id: 'fed', title: 'Rate decision', impact: 'High', currency: 'USD', dateTimeUtc: new Date(Date.now() + 86_400_000).toISOString() }] }) }));
 vi.mock('@/app/api/intelligence/analyze/route', () => ({ POST: async (request: Request) => { history.asked.push(await request.json()); const next = history.analyses.shift()!; return Response.json(next.body, { status: next.status }); } }));
 vi.mock('@/app/api/intelligence/chat/route', () => ({ POST: async () => Response.json({ ok: true, text: 'answer' }) }));
 vi.mock('@/lib/server/shariahPublicCatalog', () => ({ loadShariahPublicCatalog: async () => ({ items: [
@@ -50,6 +52,8 @@ vi.mock('@/lib/server/shariahPublicCatalog', () => ({ loadShariahPublicCatalog: 
 
 import { handleMobilePage, MOBILE_PAGES } from '@/lib/server/mobilePages';
 import type { MobileScreen, PageBlock } from '@/lib/mobile/pageContract';
+import { kuwaitDay } from '@/lib/finance/moneyPlan';
+import { sideBySide, traits } from '@/lib/server/mobilePages/investing';
 import { assetPrice, relativeStrength, tradingDays } from '@/lib/server/mobilePages/asset';
 import { priceSymbol } from '@/lib/server/mobilePages/directory';
 import { reasonText, signalCard, tradeResult } from '@/lib/server/mobilePages/trader';
@@ -83,6 +87,14 @@ beforeEach(() => {
     payments: [{ id, user_id: user, client_id: id, subscription_id: id, amount_due: 30, amount_paid: 0, currency: 'KWD', due_date: '2026-12-01', status: 'pending', ...time }],
     investment_items: [{ id, user_id: user, name: 'KFH', type: 'stocks', asset_type: 'stock', symbol: 'KFH', provider_symbol: 'KFH.KW', currency: 'KWD', user_currency: 'KWD', price_currency: 'KWD', quantity: 263, purchase_price: 0.766, purchase_total: 201.486, current_value: 202.51, purchase_date: '2026-06-09', ...time }],
     projects: [{ id, user_id: user, name: 'Cafe', ...time }],
+    monthly_income_sources: [{ id, user_id: user, label: 'Pay', amount: 1650, category: 'salary', currency: 'KWD', is_recurring: true, frequency: 'monthly', start_date: '2026-05-23', ...time }],
+    expense_items: [{ id, user_id: user, name: 'Coffee', amount: 95, category: 'food', currency: 'KWD', date: kuwaitDay(), ...time }],
+    debts: [{ id, user_id: user, name: 'Car', monthly_payment: 145, remaining_amount: 2000, payment_day: 20, currency: 'KWD', status: 'active', first_payment_date: '2026-01-20', ...time }],
+    profiles: [{ id: user, default_currency: 'KWD', dashboard_prefs: { theme: 'kept', budgets: { food: 110 } } }],
+    business_customers: [{ id, user_id: user, name: 'Noor Library', phone: '99991234', company: null, ...time }],
+    business_invoices: [{ id, user_id: user, customer_id: id, invoice_number: 'INV-1042', title: 'Noor Library', amount: 310, currency: 'KWD', status: 'sent', invoice_date: '2026-11-01', due_date: '2026-11-15', notes: null, ...time }],
+    business_sales: [{ user_id: user, amount: 120, currency: 'KWD', status: 'completed', sale_date: kuwaitDay(), customer_name: 'Noor Library', ...time }, { user_id: user, amount: 999, currency: 'USD', status: 'completed', sale_date: kuwaitDay(), customer_name: 'Abroad', ...time }],
+    business_operating_expenses: [{ user_id: user, name: 'Rent', category: 'rent', amount: 45, currency: 'KWD', expense_date: '2026-01-01', recurring_monthly: true, ...time }],
     trader_followed_trades: [{ id, user_id: user, symbol: 'AAPL', action: 'buy', entry_price: 0.7, current_price: 0.7, target_price: 0.9, stop_loss: 0.6, status: 'open', source_type: 'manual', opened_at: '2026-12-01T10:00:00Z', payload: {} }],
     trader_alerts: [{ id, user_id: user, symbol: 'AAPL', condition_type: 'price_above', target_price: 900, status: 'active', payload: { lang: 'ar' }, created_at: '2026-12-01T10:00:00Z' }],
     market_watchlist: [{ id, user_id: user, symbol: 'KFH', name: 'بيت التمويل', provider_symbol: 'KFH.KW', asset_type: 'stock' }],
@@ -91,7 +103,7 @@ beforeEach(() => {
 });
 
 /** Pages that read live prices or a separate engine are covered by those engines' own tests. */
-const LIVE = new Set(['gold', 'oil', 'follow', 'asset', 'analysis', 'analyst', 'markets', 'calendar']);
+const LIVE = new Set(['investor-today', 'before-buy', 'compare', 'gold', 'oil', 'follow', 'asset', 'analysis', 'analyst', 'markets', 'calendar']);
 const QUERY: Record<string, string> = { theory: 'personal-budgeting' };
 
 describe('phone pages', () => {
@@ -121,7 +133,7 @@ describe('phone pages', () => {
     expect(writes()).toHaveLength(0);
   });
   it('limits every owner table to the signed-in account', async () => {
-    for (const page of ['khums', 'khums-year', 'charity', 'charity-projects', 'charity-project', 'clients', 'client', 'offers', 'offer', 'real-estate']) await call(page, { query: `?id=${id}` });
+    for (const page of ['khums', 'khums-year', 'charity', 'charity-projects', 'charity-project', 'clients', 'client', 'offers', 'offer', 'real-estate', 'finance-today', 'expense-add', 'budget', 'spending', 'ahead', 'business-today', 'invoice-new', 'invoice', 'collect', 'profit']) await call(page, { query: `?id=${id}` });
     for (const item of state.calls) expect(item.filters, item.table).toContainEqual([item.table === 'profiles' ? 'id' : 'user_id', user]);
   });
 });
@@ -389,5 +401,103 @@ describe('analysis and Shariah pages', () => {
     const { json } = await call('shariah');
     expect(block(json.screen, 'rows')[0].items.map(item => item.value)).toEqual(['✓ متوافق مع الشريعة', 'لم يُحسم']);
     expect(block((await call('shariah', { query: '?q=kfh' })).json.screen, 'rows')[0].items).toHaveLength(1);
+  });
+});
+
+describe('finance pages', () => {
+  it('turns pay, spending and instalments into a daily allowance', async () => {
+    const { screen } = (await call('finance-today')).json, [hero] = block(screen, 'hero');
+    expect(hero.stats?.map(item => item.value)).toEqual(expect.arrayContaining(['1,555.000 د.ك', '95.000 د.ك']));
+    expect(block(screen, 'rows').find(item => item.title === 'يحتاج انتباهك')?.items[0].title).toContain('86%');
+    expect(block(screen, 'quick')[0]).toMatchObject({ page: 'expense-add', param: 'text' });
+    expect(screen.widget).toMatchObject({ title: hero.label, value: hero.value });
+  });
+  it('fills the form from a sentence, saves for the owner and warns near a limit', async () => {
+    const { screen } = (await call('expense-add', { query: `?text=${encodeURIComponent('قهوة ٢٫٧٥٠')}` })).json, fields = block(screen, 'form')[0].fields;
+    expect(Object.fromEntries(fields.map(field => [field.key, field.value]))).toMatchObject({ amount: '2.75', name: 'قهوة', category: 'food' });
+    const saved = (await call('expense-add', { body: { action: 'save', values: { amount: '2.750', name: 'قهوة', category: 'food', date: kuwaitDay() } } })).json.screen;
+    expect(writes()[0]).toMatchObject({ table: 'expense_items', op: 'insert', values: { user_id: user, amount: 2.75, category: 'food', currency: 'KWD' } });
+    expect(saved.done).toBeUndefined();
+    expect(block(saved, 'text')[0]).toMatchObject({ warning: true });
+    expect((await call('expense-add', { body: { action: 'save', values: { amount: '6', name: 'بنزين', category: 'transport' } } })).json.screen.done).toBe(true);
+    for (const values of [{ amount: '0', name: 'x' }, { amount: '5', name: ' ' }, { amount: '5', name: 'x', date: '2099-01-01' }]) expect((await call('expense-add', { body: { action: 'save', values } })).status).toBe(400);
+  });
+  it('saves limits beside the other preferences', async () => {
+    await call('budget', { body: { action: 'save', values: { food: '120', shopping: '', other: '0' } } });
+    expect(writes()).toHaveLength(1);
+    expect(writes()[0]).toMatchObject({ table: 'profiles', values: { dashboard_prefs: { theme: 'kept', budgets: { food: 120 } } }, filters: [['id', user]] });
+    expect((await call('budget', { body: { action: 'save', values: { food: '-5' } } })).status).toBe(400);
+  });
+  it('lists the dates ahead with their reminders', async () => {
+    const { screen } = (await call('ahead')).json;
+    expect(block(screen, 'reminders')[0].items.every(item => Date.parse(item.at) > Date.now())).toBe(true);
+    expect(block(screen, 'chart')[0].points).toHaveLength(31);
+  });
+  it('asks for income instead of inventing an allowance', async () => {
+    state.rows.monthly_income_sources = [];
+    const { screen } = (await call('finance-today')).json;
+    expect(block(screen, 'hero')[0].label).toBe('صرفت هالشهر');
+    expect(block(screen, 'buttons')[0].items[0].link).toEqual({ page: 'resource', params: { id: 'income' } });
+  });
+});
+
+describe('business pages', () => {
+  it('puts late invoices first with a reminder, and leaves other currencies out', async () => {
+    const { screen } = (await call('business-today')).json, [row] = block(screen, 'rows')[0].items;
+    expect(block(screen, 'hero')[0].value).toBe('75.000 د.ك');
+    expect(row.button?.url).toMatch(/^https:\/\/wa\.me\/96599991234\?text=/);
+    expect(JSON.stringify(screen)).toContain('1 سجل بعملة ثانية');
+  });
+  it('makes an invoice with the next number and its lines in the notes', async () => {
+    await call('invoice-new', { body: { action: 'create', values: { customer: id, item: 'تصميم', quantity: '2', price: '90', discount: '5', days: '7' } } });
+    expect(writes()).toHaveLength(1);
+    expect(writes()[0]).toMatchObject({ table: 'business_invoices', values: { user_id: user, customer_id: id, invoice_number: '1043', amount: 171, status: 'draft', notes: '• تصميم × 2 × 90\n• − 5%' } });
+    expect((await call('invoice-new', { body: { action: 'create', values: { customer: id, item: 'x', price: '0' } } })).status).toBe(400);
+  });
+  it('adds a line to a draft only, and keeps an amount typed on the website', async () => {
+    expect((await call('invoice', { query: `?id=${id}`, body: { action: 'add-line', values: { item: 'توصيل', price: '5' } } })).status).toBe(400);
+    state.rows.business_invoices[0].status = 'draft';
+    const { screen } = (await call('invoice', { query: `?id=${id}`, body: { action: 'add-line', values: { item: 'توصيل', price: '5' } } })).json;
+    expect(writes()[0]).toMatchObject({ op: 'update', values: { amount: 315, notes: '• Noor Library × 1 × 310\n• توصيل × 1 × 5' } });
+    expect(writes()[0].filters).toEqual([['user_id', user], ['id', id]]);
+    expect(block(screen, 'document')[0].lines.at(-1)).toMatchObject({ value: '315.000 د.ك', strong: true });
+  });
+  it('is closed to an employee', async () => {
+    state.rows.business_user_roles = [{ user_id: user, role: 'employee' }];
+    for (const page of ['business-today', 'invoice-new', 'invoice', 'collect', 'profit']) expect((await call(page, { query: `?id=${id}` })).status).toBe(403);
+    expect(writes()).toHaveLength(0);
+  });
+});
+
+describe('investor pages', () => {
+  const points = Array.from({ length: 120 }, (_, index) => ({ time: new Date(Date.UTC(2026, 8, 1 + index)).toISOString(), high: 1, low: 1, close: 0.7 + index * 0.001, volume: 1_000_000 }));
+  beforeEach(() => { history.status = 200; history.body = { points, currency: 'KWD' }; });
+  it('opens on what moved, the markets, the week and the reader’s own news', async () => {
+    const { screen } = (await call('investor-today')).json, titles = block(screen, 'rows').map(item => item.title);
+    expect(titles).toEqual(['شنو حرّك محفظتك؟', 'الأسواق', 'مواعيد مهمة هالأسبوع', 'أخبار تخص محفظتك']);
+    expect(block(screen, 'rows')[3].items).toHaveLength(1);
+    expect(JSON.stringify(screen)).not.toMatch(/undefined|NaN/);
+  });
+  it('shows what a purchase would change without saving anything', async () => {
+    const { screen } = (await call('before-buy', { query: '?symbol=KFH.KW&shares=100' })).json;
+    expect(block(screen, 'stepper')[0]).toMatchObject({ value: 100, step: 100 });
+    expect(block(screen, 'figures')[0].items[1].value).toBe('363');
+    expect(block(screen, 'rows')[0].items.map(item => item.icon)).toEqual(['check', 'caution', 'caution', 'check']);
+    expect(writes()).toHaveLength(0);
+    expect((await call('before-buy', { query: '?symbol=%5EGSPC' })).status).toBe(400);
+  });
+  it('compares two stocks over the same days', async () => {
+    const { screen } = (await call('compare', { query: '?a=KFH.KW&b=AAPL' })).json, [lines] = block(screen, 'compare');
+    expect(lines.lines.map(line => line.points.length)).toEqual([60, 60]);
+    expect(block(screen, 'table')[0].rows[0]).toMatchObject({ label: 'ربحك فيه' });
+    expect(block((await call('compare', { query: '?a=AAPL&b=AAPL' })).json.screen, 'text')[0].warning).toBe(true);
+    const flat = points.map(point => ({ ...point, close: 1 }));
+    expect(sideBySide(points.slice(60), flat).right.every(value => value === 0)).toBe(true);
+    expect(traits([...points.slice(0, 50), { ...points[50], close: 0.35 }]).deepest).toBeCloseTo((0.35 / 0.749 - 1) * 100);
+  });
+  it('marks the price the owner paid on the chart', async () => {
+    const { screen } = (await call('asset', { query: '?symbol=KFH.KW' })).json;
+    expect(block(screen, 'chart')[0].mark).toEqual({ value: 0.766, text: 'سعر شرائك 766 فلس' });
+    expect(block((await call('asset', { query: '?symbol=KFH.KW', token: false })).json.screen, 'chart')[0].mark).toBeUndefined();
   });
 });

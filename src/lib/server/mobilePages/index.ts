@@ -5,11 +5,14 @@ import { rateLimitRequest } from '@/lib/server/rateLimiter';
 import { analysisPage, analystPage, shariahPage } from './analysis';
 import { assetPage } from './asset';
 import { clientPage, clientsPage, companiesPage, offerPage, offersPage } from './business';
+import { businessTodayPage, collectPage, invoiceNewPage, invoicePage, profitPage } from './trade';
 import { sfmerPage } from './community';
 import { PageProblem, say, type PageBuilder, type PageLang, type PageOwner } from './context';
 import { calendarPage, integrationsPage, marketsPage } from './directory';
 import { charityPage, charityProjectPage, charityProjectsPage, khumsPage, khumsYearPage } from './giving';
 import { ebooksPage, theoriesPage, theoryPage } from './library';
+import { beforeBuyPage, comparePage, investorTodayPage } from './investing';
+import { aheadPage, budgetPage, expenseAddPage, financeTodayPage, spendingPage } from './money';
 import { goldPage, oilPage, realEstatePage, simulatorPage } from './markets';
 import { advisorPage, advisorsPage, monthClosePage } from './planning';
 import { holdingEditPage, holdingPage, portfolioPage } from './portfolio';
@@ -25,6 +28,9 @@ export const MOBILE_PAGES: Record<string, PageBuilder> = {
   markets: marketsPage, calendar: calendarPage, integrations: integrationsPage,
   portfolio: context => portfolioPage(context), holding: holdingPage, 'holding-edit': holdingEditPage,
   asset: assetPage, analyst: analystPage, analysis: analysisPage, shariah: shariahPage,
+  'finance-today': financeTodayPage, 'expense-add': expenseAddPage, budget: budgetPage, spending: spendingPage, ahead: aheadPage,
+  'investor-today': investorTodayPage, 'before-buy': beforeBuyPage, compare: comparePage,
+  'business-today': businessTodayPage, 'invoice-new': invoiceNewPage, invoice: invoicePage, collect: collectPage, profit: profitPage,
   offers: offersPage, offer: offerPage, clients: clientsPage, client: clientPage, companies: companiesPage,
 };
 

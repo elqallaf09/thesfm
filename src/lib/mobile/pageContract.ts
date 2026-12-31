@@ -20,7 +20,9 @@ export type PageAction = {
   prompt?: string;
 };
 
-export type PageIcon = 'stock' | 'property' | 'crypto' | 'metal' | 'other' | 'target' | 'radar' | 'trend' | 'bars' | 'up' | 'bell' | 'calendar' | 'scale' | 'eye';
+export type PageIcon = 'stock' | 'property' | 'crypto' | 'metal' | 'other' | 'target' | 'radar' | 'trend' | 'bars' | 'up' | 'bell' | 'calendar' | 'scale' | 'eye'
+  | 'food' | 'groceries' | 'transport' | 'shopping' | 'utilities' | 'housing' | 'health' | 'education' | 'entertainment' | 'subscriptions' | 'debt'
+  | 'income' | 'invoice' | 'sale' | 'people' | 'task' | 'check' | 'caution' | 'spark' | 'news';
 
 export type PageFigure = { label: string; value: string; detail?: string; tone?: PageTone };
 export type PageRow = {
@@ -47,6 +49,8 @@ export type PageRow = {
   progress?: { share: number; start: string; end: string };
   /** Recent prices, oldest first, for a small line. */
   spark?: number[];
+  /** A small button at the end of the row that opens `url` outside the app. */
+  button?: { label: string; url: string };
   actions?: PageAction[];
 };
 export type PageBar = { label: string; value: string; share: number; tone?: PageTone };
@@ -77,7 +81,8 @@ export type PageField = {
   value?: string;
   placeholder?: string;
   required?: boolean;
-  options?: Array<{ value: string; label: string }>;
+  /** Options with icons are drawn as a grid of large buttons. */
+  options?: Array<{ value: string; label: string; icon?: PageIcon }>;
 };
 
 export type PageBlock =
@@ -85,7 +90,7 @@ export type PageBlock =
   | { kind: 'hero'; label: string; value: string; change?: string; changeTone?: PageTone; changeLabel?: string; detail?: string; segments?: Array<{ label: string; value: string; share: number }>; share?: number; stats?: Array<{ label: string; value: string }>; points?: number[] }
   /** One-tap filters. The choice becomes the page parameter `param`. With `menu`, one small menu under that name; with `grid`, large buttons two by two. */
   | { kind: 'chips'; menu?: string; grid?: boolean; param: string; value: string; options: Array<{ value: string; label: string; icon?: PageIcon }> }
-  | { kind: 'buttons'; items: Array<{ label: string; primary?: boolean; link?: PageLink; action?: PageAction }> }
+  | { kind: 'buttons'; items: Array<{ label: string; primary?: boolean; link?: PageLink; action?: PageAction; /** https only. Opens outside the app. */ url?: string }> }
   /** Square shortcuts to other pages. */
   | { kind: 'tiles'; title?: string; items: Array<{ label: string; icon: PageIcon; link: PageLink }> }
   /** What pulls a reading up and what pulls it down. `share` runs from -1 to 1. */
@@ -98,10 +103,22 @@ export type PageBlock =
   | { kind: 'split'; title?: string; items: Array<{ label: string; amount: string; value: string; share: number }> }
   /** Two changes over the same days, in percent. The first line is the reader's own. */
   | { kind: 'compare'; title?: string; note?: string; start: string; end: string; lines: Array<{ label: string; value: string; tone?: PageTone; points: number[] }> }
+  /** Upright bars side by side, oldest first. `shares` run from 0 to 1, one for each name in `series`. The last bar stands out. */
+  | { kind: 'columns'; title?: string; series?: string[]; items: Array<{ label: string; value?: string; shares: number[] }> }
+  /** One line to type or say. It opens `page` with the words in `param`, or fills that parameter when it is already on that page. */
+  | { kind: 'quick'; placeholder: string; value?: string; submit: string; page: string; param: string; /** Parameters a new line empties. */ clear?: string[] }
+  /** A number with a minus and a plus button. The new number becomes the page parameter `param`. */
+  | { kind: 'stepper'; label: string; text: string; detail?: string; value: number; step: number; param: string }
+  /** Options side by side. `best` is the column that does better, from 0. */
+  | { kind: 'table'; title?: string; note?: string; columns: string[]; rows: Array<{ label: string; cells: string[]; best?: number }> }
+  /** Notices the phone itself shows at `at`. The reader turns them on; nothing is sent to the website. */
+  | { kind: 'reminders'; id: string; label: string; detail?: string; items: Array<{ id: string; title: string; body: string; at: string }> }
+  /** A page the app draws as a PDF for the reader to share. */
+  | { kind: 'document'; label: string; file: string; title: string; subtitle?: string; lines: Array<{ label: string; value: string; strong?: boolean }>; note?: string }
   /** `logo` is a path on this site that answers with a PNG, or 404 when no verified logo exists. */
   | { kind: 'asset'; symbol: string; name: string; logo: string; price: string; change?: string; detail?: string; tone?: PageTone }
   /** Closing prices, oldest first. `ranges` are the windows the reader can pick, in days. */
-  | { kind: 'chart'; title?: string; points: Array<{ date: string; label: string; value: number; text: string }>; ranges: Array<{ days: number; label: string }> }
+  | { kind: 'chart'; title?: string; points: Array<{ date: string; label: string; value: number; text: string }>; ranges: Array<{ days: number; label: string }>; /** A dashed level, such as the price the reader paid. */ mark?: { value: number; text: string } }
   | { kind: 'headline'; label: string; value: string; detail?: string; tone?: PageTone; share?: number }
   | { kind: 'figures'; title?: string; note?: string; items: PageFigure[] }
   | { kind: 'rows'; title?: string; note?: string; empty?: string; total?: string; items: PageRow[] }
@@ -110,6 +127,6 @@ export type PageBlock =
   /** A GET form reloads the page with its values; a POST form performs `action`. `search` draws its one field as a search box. */
   | { kind: 'form'; search?: boolean; title?: string; note?: string; method: 'GET' | 'POST'; action?: string; id?: string; submit: string; confirm?: string; fields: PageField[] };
 
-/** `add` puts a plus button beside the title. `done` closes the page the action was sent from. */
-export type MobileScreen = { title: string; message?: string; done?: boolean; add?: { label: string; link: PageLink }; blocks: PageBlock[] };
+/** `add` puts a plus button beside the title. `done` closes the page the action was sent from. `widget` is the one figure the app keeps for its Home Screen widget. */
+export type MobileScreen = { title: string; message?: string; done?: boolean; add?: { label: string; link: PageLink }; widget?: { title: string; value: string; detail?: string }; blocks: PageBlock[] };
 export type MobileScreenResponse = { ok: true; version: number; screen: MobileScreen };
