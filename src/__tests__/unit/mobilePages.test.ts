@@ -421,6 +421,9 @@ describe('analysis and Shariah pages', () => {
     expect(await hidden()).toBe(true);
     state.rows.trader_scan_results = [{ ...scan, symbol: 'MSFT', data_timestamp: new Date().toISOString() }];
     expect(await hidden()).toBe(true);
+    const at = (hour: number) => new Date(Date.now() - hour * 3_600_000).toISOString();
+    state.rows.trader_scan_results = [{ ...scan, data_timestamp: at(4), created_at: at(4) }, { ...scan, signal: 'hold', data_timestamp: at(2), created_at: at(2) }];
+    expect(await hidden()).toBe(true);
   });
   it('explains a failure instead of blaming the connection', async () => {
     history.analyses = [{ status: 422, body: { ok: false, error: { code: 'INSUFFICIENT_MARKET_DATA' } } }];

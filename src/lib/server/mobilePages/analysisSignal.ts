@@ -12,7 +12,8 @@ const STALE_MS = 5 * 86_400_000;
 async function find(context: PageContext, symbol: string): Promise<OpenSignal | null> {
   const db = await traderAccess(context), run = await latestPass(db, context.lang);
   if (!run) return null;
-  const { data, error } = await db.from('trader_scan_results').select(COLUMNS).in('scan_run_id', run.ids).eq('symbol', symbol).in('signal', ['buy', 'sell']).order('created_at', { ascending: false }).limit(4);
+  const { data, error } = await db.from('trader_scan_results').select(COLUMNS).in('scan_run_id', run.ids).eq('symbol', symbol).order('created_at', { ascending: false }).limit(4);
+  // A newer reading of the same pass may have withdrawn the signal.
   const row = error ? undefined : newestPerSymbol((data ?? []) as unknown as ScanRow[])[0];
   const now = number(row?.current_price), target = number(row?.target_price), stop = number(row?.stop_loss);
   if (!row || !now || !target || !stop || !['buy', 'sell'].includes(row.signal)) return null;
