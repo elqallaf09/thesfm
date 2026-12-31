@@ -11,6 +11,9 @@ import { PageProblem, say, type PageBuilder, type PageLang, type PageOwner } fro
 import { calendarPage, integrationsPage, marketsPage } from './directory';
 import { charityPage, charityProjectPage, charityProjectsPage, khumsPage, khumsYearPage } from './giving';
 import { ebooksPage, theoriesPage, theoryPage } from './library';
+import { listenPage, monthlyBuyPage, stressPage } from './investingMore';
+import { goalPage, yearPage } from './moneyMore';
+import { cashPage, customerFilesPage, customerPage, quoteNewPage, quotePage, quotesPage } from './tradeMore';
 import { beforeBuyPage, comparePage, investorTodayPage } from './investing';
 import { aheadPage, budgetPage, expenseAddPage, financeTodayPage, spendingPage } from './money';
 import { goldPage, oilPage, realEstatePage, simulatorPage } from './markets';
@@ -31,6 +34,8 @@ export const MOBILE_PAGES: Record<string, PageBuilder> = {
   'finance-today': financeTodayPage, 'expense-add': expenseAddPage, budget: budgetPage, spending: spendingPage, ahead: aheadPage,
   'investor-today': investorTodayPage, 'before-buy': beforeBuyPage, compare: comparePage,
   'business-today': businessTodayPage, 'invoice-new': invoiceNewPage, invoice: invoicePage, collect: collectPage, profit: profitPage,
+  year: yearPage, goal: goalPage, stress: stressPage, 'monthly-buy': monthlyBuyPage, listen: listenPage,
+  customer: customerPage, 'customer-files': customerFilesPage, cash: cashPage, quote: quotePage, quotes: quotesPage, 'quote-new': quoteNewPage,
   offers: offersPage, offer: offerPage, clients: clientsPage, client: clientPage, companies: companiesPage,
 };
 

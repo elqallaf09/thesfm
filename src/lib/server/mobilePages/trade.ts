@@ -4,17 +4,17 @@ import { rowCurrency } from '@/lib/dashboard/executiveOverview';
 import { daysLate, invoiceTotal, isOpenInvoice, lastDays, nextInvoiceNumber, profitMonths, readInvoice, whatsappUrl, writeInvoice, type InvoiceLine, type InvoiceRow } from '@/lib/finance/invoices';
 import { addDays, addMonths, kuwaitDay } from '@/lib/finance/moneyPlan';
 import { formatDate } from '@/lib/locale';
-import type { MobileScreen, PageBlock, PageRow } from '@/lib/mobile/pageContract';
+import type { MobileScreen, PageBlock, PageField, PageRow } from '@/lib/mobile/pageContract';
 import { day, invalid, money, notSaved, numberFrom, PageProblem, plain, say, unavailable, UUID, type PageContext, type PageLang } from './context';
 
-type Sale = { amount: number | string | null; currency: string | null; status: string | null; sale_date: string | null; created_at: string | null; customer_name: string | null };
+export type Sale = { amount: number | string | null; currency: string | null; status: string | null; sale_date: string | null; created_at: string | null; customer_name: string | null };
 type Expense = { name: string | null; category: string | null; amount: number | string | null; currency: string | null; expense_date: string | null; created_at: string | null; recurring_monthly: boolean | null };
-type Customer = { id: string; name: string; phone: string | null; company: string | null };
-type Business = { invoices: InvoiceRow[]; sales: Sale[]; expenses: Expense[]; customers: Customer[]; currency: string; skipped: number };
-const INVOICE = 'id,customer_id,invoice_number,title,amount,currency,status,invoice_date,due_date,notes,created_at';
+export type Customer = { id: string; name: string; phone: string | null; company: string | null };
+export type Business = { invoices: InvoiceRow[]; sales: Sale[]; expenses: Expense[]; customers: Customer[]; currency: string; skipped: number };
+export const INVOICE = 'id,customer_id,invoice_number,title,amount,currency,status,invoice_date,due_date,notes,created_at';
 
 /** The website's business roles. A failed role check stops the page. */
-async function businessOwner(context: PageContext, write = false) {
+export async function businessOwner(context: PageContext, write = false) {
   const owner = await context.owner(), { data, error } = await owner.client.from('business_user_roles').select('role').eq('user_id', owner.userId).maybeSingle();
   if (error) throw unavailable(context.lang);
   const role = (data?.role ?? 'manager') as BusinessRole, allowed = ['manager', 'accountant', 'employee'].includes(role) && businessPermissions(role)[write ? 'canWriteBusinessModules' : 'canViewBusinessModules'];
@@ -22,7 +22,7 @@ async function businessOwner(context: PageContext, write = false) {
   return owner;
 }
 
-async function loadBusiness(context: PageContext, write = false): Promise<Business> {
+export async function loadBusiness(context: PageContext, write = false): Promise<Business> {
   const { client, userId } = await businessOwner(context, write), read = (table: string, columns: string) => client.from(table).select(columns).eq('user_id', userId).order('created_at', { ascending: false }).limit(1000);
   const [invoices, sales, expenses, customers, profile] = await Promise.all([read('business_invoices', INVOICE), read('business_sales', 'amount,currency,status,sale_date,created_at,customer_name'), read('business_operating_expenses', 'name,category,amount,currency,expense_date,created_at,recurring_monthly'), read('business_customers', 'id,name,phone,company'), client.from('profiles').select('default_currency,preferred_currency,currency').eq('id', userId).maybeSingle()]);
   if (invoices.error || sales.error || expenses.error || customers.error || profile.error) throw unavailable(context.lang);
@@ -37,9 +37,9 @@ const completed = (sale: Sale) => String(sale.status ?? '').trim().toLowerCase()
 const saleDay = (sale: Sale) => (sale.sale_date ?? sale.created_at)?.slice(0, 10) ?? null;
 const months = (business: Business, month: string) => profitMonths(business.sales.filter(completed).map(sale => ({ amount: sale.amount, day: saleDay(sale) })), business.expenses.map(item => ({ amount: item.amount, day: (item.expense_date ?? item.created_at)?.slice(0, 10) ?? null, monthly: item.recurring_monthly === true })), month);
 const monthName = (month: string, lang: PageLang, style: 'long' | 'short' = 'long') => formatDate(`${month}-01`, lang, { month: style });
-const amountOf = (row: { amount: number | string | null }) => Number(row.amount) || 0;
-const sumOf = (rows: Array<{ amount: number | string | null }>) => rows.reduce((sum, row) => sum + amountOf(row), 0);
-const skippedNote = (business: Business, lang: PageLang): PageBlock[] => business.skipped ? [{ kind: 'text', muted: true, body: say(lang, `${business.skipped} سجل بعملة ثانية ما انحسب هني.`, `${business.skipped} records in another currency are not counted here.`, `${business.skipped} enregistrements dans une autre devise ne sont pas comptés.`) }] : [];
+export const amountOf = (row: { amount: number | string | null }) => Number(row.amount) || 0;
+export const sumOf = (rows: Array<{ amount: number | string | null }>) => rows.reduce((sum, row) => sum + amountOf(row), 0);
+export const skippedNote = (business: Business, lang: PageLang): PageBlock[] => business.skipped ? [{ kind: 'text', muted: true, body: say(lang, `${business.skipped} سجل بعملة ثانية ما انحسب هني.`, `${business.skipped} records in another currency are not counted here.`, `${business.skipped} enregistrements dans une autre devise ne sont pas comptés.`) }] : [];
 const lateWords = (days: number, lang: PageLang) => days === 0 ? say(lang, 'متأخرة', 'Late', 'En retard') : say(lang, `متأخرة ${days} يوم`, `${days} days late`, `${days} jours de retard`);
 const invoiceName = (invoice: InvoiceRow, customers: Customer[]) => customers.find(item => item.id === invoice.customer_id)?.name || invoice.title || invoice.invoice_number || '—';
 
@@ -47,7 +47,7 @@ function reminder(invoice: InvoiceRow, business: Business, lang: PageLang) {
   const customer = business.customers.find(item => item.id === invoice.customer_id), amount = money(amountOf(invoice), business.currency, lang), number = invoice.invoice_number ?? '';
   return whatsappUrl(customer?.phone, say(lang, `السلام عليكم، نذكركم بفاتورة رقم ${number} بمبلغ ${amount}. إذا تم الدفع تجاهلوا الرسالة، وشكراً لكم.`, `Hello, a reminder about invoice ${number} for ${amount}. If it is already paid, please ignore this message. Thank you.`, `Bonjour, un rappel pour la facture ${number} de ${amount}. Si elle est déjà réglée, ignorez ce message. Merci.`));
 }
-function invoiceRow(invoice: InvoiceRow, business: Business, today: string, lang: PageLang): PageRow {
+export function invoiceRow(invoice: InvoiceRow, business: Business, today: string, lang: PageLang): PageRow {
   const late = daysLate(invoice, today), url = late === null ? null : reminder(invoice, business, lang), amount = money(amountOf(invoice), business.currency, lang);
   return { id: invoice.id, title: invoiceName(invoice, business.customers), icon: 'invoice', link: { page: 'invoice', params: { id: invoice.id } },
     detail: [url ? amount : null, late !== null ? lateWords(late, lang) : invoice.due_date ? say(lang, `موعدها ${day(invoice.due_date, lang)}`, `Due ${day(invoice.due_date, lang)}`, `Échéance ${day(invoice.due_date, lang)}`) : null].filter(Boolean).join(say(lang, '، ', ', ', ', ')) || undefined,
@@ -85,22 +85,38 @@ export async function businessTodayPage(context: PageContext): Promise<MobileScr
   ];
   if (most > 0) blocks.push({ kind: 'columns', title: say(lang, 'مبيعات آخر 7 أيام', 'Sales in the last 7 days', 'Ventes des 7 derniers jours'), items: week.map((item, index) => ({ label: index === 6 ? say(lang, 'اليوم', 'Today', 'Auj.') : formatDate(item.date, lang, { weekday: 'short' }), value: plain(item.total, lang, 0), shares: [item.total / most] })) });
   if (best.length) blocks.push({ kind: 'rows', title: say(lang, 'أفضل عملائك هالسنة', 'Best customers this year', 'Meilleurs clients de l’année'), items: best.map(([name, item]) => ({ id: name, title: name, icon: 'people' as const, detail: say(lang, `${item.count} عمليات بيع`, `${item.count} sales`, `${item.count} ventes`), value: cash(item.total) })) });
-  blocks.push({ kind: 'tiles', title: say(lang, 'فلوس شغلك', 'Business money', 'Argent de l’activité'), items: [{ label: say(lang, 'لك عند العملاء', 'Owed to you', 'On vous doit'), icon: 'invoice', link: { page: 'collect' } }, { label: say(lang, 'ربح وخسارة', 'Profit and loss', 'Résultat'), icon: 'bars', link: { page: 'profit' } }] }, ...skippedNote(business, lang));
+  blocks.push({ kind: 'tiles', title: say(lang, 'فلوس شغلك', 'Business money', 'Argent de l’activité'), items: [{ label: say(lang, 'لك عند العملاء', 'Owed to you', 'On vous doit'), icon: 'invoice', link: { page: 'collect' } }, { label: say(lang, 'ربح وخسارة', 'Profit and loss', 'Résultat'), icon: 'bars', link: { page: 'profit' } },
+    { label: say(lang, 'الكاش الجاي', 'Cash ahead', 'Trésorerie à venir'), icon: 'calendar', link: { page: 'cash' } }, { label: say(lang, 'عروض السعر', 'Quotes', 'Devis'), icon: 'task', link: { page: 'quotes' } }, { label: say(lang, 'ملفات العملاء', 'Customer files', 'Fiches clients'), icon: 'people', link: { page: 'customer-files' } }] }, ...skippedNote(business, lang));
   return { title: say(lang, 'أعمالي', 'My business', 'Mon activité'), add: { label: say(lang, 'فاتورة جديدة', 'New invoice', 'Nouvelle facture'), link: { page: 'invoice-new' } }, widget: { title: say(lang, 'لك عند العملاء', 'Owed to you', 'On vous doit'), value: cash(sumOf(open)), detail: late.length ? say(lang, `${late.length} فواتير متأخرة`, `${late.length} late invoices`, `${late.length} factures en retard`) : say(lang, 'ما فيه شي متأخر', 'Nothing is late', 'Rien en retard') }, blocks };
 }
 
 const LARGEST = 1e9;
-function lineFrom(context: PageContext): InvoiceLine {
+export function lineFrom(context: PageContext): InvoiceLine {
   const { lang, values } = context, name = values.item?.replace(/[×\n]/g, ' ').trim().slice(0, 120), quantity = numberFrom(values.quantity || '1'), price = numberFrom(values.price);
   if (!name) throw invalid(lang, 'اكتب اسم الصنف.', 'Name the item.', 'Nommez l’article.');
   if (quantity === null || quantity <= 0 || quantity > LARGEST) throw invalid(lang, 'اكتب كمية أكبر من صفر.', 'Enter a quantity above zero.', 'Saisissez une quantité supérieure à zéro.');
   if (price === null || price <= 0 || price > LARGEST) throw invalid(lang, 'اكتب سعر أكبر من صفر.', 'Enter a price above zero.', 'Saisissez un prix supérieur à zéro.');
   return { name, quantity, price };
 }
-const lineFields = (currency: string, lang: PageLang) => [
+export const lineFields = (currency: string, lang: PageLang) => [
   { key: 'item', type: 'text' as const, required: true, label: say(lang, 'الصنف أو الخدمة', 'Item or service', 'Article ou service') },
   { key: 'quantity', type: 'number' as const, label: say(lang, 'الكمية', 'Quantity', 'Quantité'), value: '1' },
   { key: 'price', type: 'number' as const, required: true, label: say(lang, `سعر الوحدة (${currency})`, `Unit price (${currency})`, `Prix unitaire (${currency})`) },
+];
+
+/** The chosen customer, or a new one saved from the name and number in the form. */
+export async function customerFrom(context: PageContext, { customers }: Business): Promise<Customer> {
+  const { lang, values } = context, { client, userId } = await context.owner(), known = customers.find(item => item.id === values.customer), name = values.name?.trim().slice(0, 160);
+  if (known) return known;
+  if (!name) throw invalid(lang, 'اختر العميل أو اكتب اسمه.', 'Choose a customer or enter a name.', 'Choisissez un client ou saisissez son nom.');
+  const created = await client.from('business_customers').insert({ user_id: userId, name, phone: values.phone?.trim().slice(0, 40) || null }).select('id,name,phone,company').single();
+  if (created.error || !created.data) throw notSaved(lang);
+  return created.data as unknown as Customer;
+}
+export const customerFields = (customers: Customer[], { lang, params }: PageContext): PageField[] => [
+  ...(customers.length ? [{ key: 'customer', type: 'choice' as const, label: say(lang, 'العميل', 'Customer', 'Client'), value: customers.find(item => item.id === params.get('customer'))?.id ?? customers[0].id, options: [...customers.slice(0, 200).map(item => ({ value: item.id, label: item.name })), { value: '', label: say(lang, 'عميل جديد', 'New customer', 'Nouveau client') }] }] : []),
+  { key: 'name', type: 'text' as const, label: customers.length ? say(lang, 'اسم العميل الجديد', 'New customer’s name', 'Nom du nouveau client') : say(lang, 'اسم العميل', 'Customer', 'Client'), required: !customers.length, placeholder: customers.length ? say(lang, 'إذا اخترت عميل جديد', 'Only for a new customer', 'Seulement pour un nouveau client') : undefined },
+  { key: 'phone', type: 'text' as const, label: say(lang, 'رقمه في الواتساب', 'WhatsApp number', 'Numéro WhatsApp'), placeholder: '+965' },
 ];
 
 export async function invoiceNewPage(context: PageContext): Promise<MobileScreen> {
@@ -108,14 +124,7 @@ export async function invoiceNewPage(context: PageContext): Promise<MobileScreen
   if (context.action === 'create') {
     const { client, userId } = await context.owner(), line = lineFrom(context), discount = numberFrom(values.discount) ?? 0, days = ['0', '7', '14', '30'].includes(values.days ?? '') ? Number(values.days) : 14, today = kuwaitDay();
     if (discount < 0 || discount >= 100) throw invalid(lang, 'الخصم يكون من 0 إلى 99%.', 'A discount is from 0 to 99%.', 'La remise va de 0 à 99 %.');
-    let customer = customers.find(item => item.id === values.customer) ?? null;
-    const name = values.name?.trim().slice(0, 160);
-    if (!customer) {
-      if (!name) throw invalid(lang, 'اختر العميل أو اكتب اسمه.', 'Choose a customer or enter a name.', 'Choisissez un client ou saisissez son nom.');
-      const created = await client.from('business_customers').insert({ user_id: userId, name, phone: values.phone?.trim().slice(0, 40) || null }).select('id,name,phone,company').single();
-      if (created.error || !created.data) throw notSaved(lang);
-      customer = created.data as unknown as Customer;
-    }
+    const customer = await customerFrom(context, business);
     // Every number in use counts, whatever its currency.
     const used = await client.from('business_invoices').select('invoice_number').eq('user_id', userId).order('created_at', { ascending: false }).limit(1000);
     if (used.error) throw notSaved(lang);
@@ -128,9 +137,7 @@ export async function invoiceNewPage(context: PageContext): Promise<MobileScreen
     ] };
   }
   return { title, blocks: [{ kind: 'form', method: 'POST', action: 'create', submit: say(lang, 'احفظ الفاتورة', 'Save invoice', 'Enregistrer'), note: say(lang, 'رقم الفاتورة ينحسب بروحه، وتقدر تضيف أصناف بعد الحفظ.', 'The number is set for you. You can add more items after saving.', 'Le numéro est automatique. Vous pourrez ajouter des articles ensuite.'), fields: [
-    ...(customers.length ? [{ key: 'customer', type: 'choice' as const, label: say(lang, 'العميل', 'Customer', 'Client'), value: customers[0].id, options: [...customers.slice(0, 200).map(item => ({ value: item.id, label: item.name })), { value: '', label: say(lang, 'عميل جديد', 'New customer', 'Nouveau client') }] }] : []),
-    { key: 'name', type: 'text', label: customers.length ? say(lang, 'اسم العميل الجديد', 'New customer’s name', 'Nom du nouveau client') : say(lang, 'اسم العميل', 'Customer', 'Client'), required: !customers.length, placeholder: customers.length ? say(lang, 'إذا اخترت عميل جديد', 'Only for a new customer', 'Seulement pour un nouveau client') : undefined },
-    { key: 'phone', type: 'text', label: say(lang, 'رقمه في الواتساب', 'WhatsApp number', 'Numéro WhatsApp'), placeholder: '+965' },
+    ...customerFields(customers, context),
     ...lineFields(currency, lang),
     { key: 'discount', type: 'number', label: say(lang, 'خصم %', 'Discount %', 'Remise %') },
     { key: 'days', type: 'choice', label: say(lang, 'موعد الدفع', 'Payment due', 'Échéance'), value: '14', options: [['0', say(lang, 'اليوم', 'Today', 'Aujourd’hui')], ['7', say(lang, 'بعد أسبوع', 'In a week', 'Dans une semaine')], ['14', say(lang, 'بعد أسبوعين', 'In two weeks', 'Dans deux semaines')], ['30', say(lang, 'بعد شهر', 'In a month', 'Dans un mois')]].map(([value, label]) => ({ value, label })) },
@@ -155,7 +162,7 @@ export async function invoicePage(context: PageContext): Promise<MobileScreen> {
       return { title: say(lang, 'فاتورة', 'Invoice', 'Facture'), done: true, blocks: [{ kind: 'text', body: say(lang, 'انحذفت الفاتورة.', 'Invoice deleted.', 'Facture supprimée.') }] };
     }
     let change: Partial<InvoiceRow>;
-    if (target) change = { status: target };
+    if (target) change = { status: target, notes: writeInvoice({ ...body, paidOn: target === 'paid' ? kuwaitDay() : null }) || null };
     else if (context.action === 'add-line') {
       if (invoice.status !== 'draft') throw invalid(lang, 'الفاتورة انرسلت، فما تنضاف لها أصناف.', 'A sent invoice cannot take new items.', 'Une facture envoyée ne peut plus être modifiée.');
       // An invoice made on the website has an amount and no lines. Its amount stays as the first line.
@@ -167,6 +174,7 @@ export async function invoicePage(context: PageContext): Promise<MobileScreen> {
     invoice = { ...invoice, ...change };
     message = target === 'paid' ? say(lang, 'تسجلت مدفوعة.', 'Marked as paid.', 'Marquée payée.') : say(lang, 'انحفظ التغيير.', 'Change saved.', 'Modification enregistrée.');
   }
+  if (readInvoice(invoice.notes).quote) return { title: say(lang, 'عرض سعر', 'Quote', 'Devis'), blocks: [{ kind: 'text', body: say(lang, 'هذا عرض سعر، وللحين ما صار فاتورة.', 'This is a quote and is not an invoice yet.', 'Ceci est un devis, pas encore une facture.') }, { kind: 'buttons', items: [{ label: say(lang, 'افتح العرض', 'Open quote', 'Ouvrir le devis'), primary: true, link: { page: 'quote', params: { id } } }] }] };
   const customer = invoice.customer_id ? (await client.from('business_customers').select('id,name,phone,company').eq('user_id', userId).eq('id', invoice.customer_id).maybeSingle()).data as unknown as Customer | null : null;
   const { lines, discount, notes } = readInvoice(invoice.notes), cash = (value: number) => money(value, currency, lang), sums = invoiceTotal({ lines, discount }, decimals), late = daysLate(invoice, kuwaitDay()), number = invoice.invoice_number ?? '', name = customer?.name ?? invoice.title ?? '', status = late !== null ? 'overdue' : String(invoice.status ?? 'draft');
   // Edits on the website change the amount alone, so the lines count only while they add up to it.
@@ -175,6 +183,7 @@ export async function invoicePage(context: PageContext): Promise<MobileScreen> {
   const url = late === null ? whatsappUrl(customer?.phone, text) : reminder(invoice, { customers: customer ? [customer] : [], currency, invoices: [], sales: [], expenses: [], skipped: 0 }, lang), act = (action: string, label: string) => ({ label, action: { action, id, label } });
   return { title, message, blocks: [
     { kind: 'headline', label: name, value: cash(amountOf(invoice)), tone: late !== null ? 'fall' : status === 'paid' ? 'rise' : undefined, detail: [say(lang, ...(STATUS[status] ?? STATUS.draft)), status !== 'paid' && invoice.due_date ? say(lang, `موعد الدفع ${day(invoice.due_date, lang)}`, `due ${day(invoice.due_date, lang)}`, `échéance ${day(invoice.due_date, lang)}`) : null].filter(Boolean).join(say(lang, '، ', ', ', ', ')) },
+    ...(customer ? [{ kind: 'rows' as const, items: [{ id: customer.id, icon: 'people' as const, title: say(lang, 'ملف العميل', 'Customer file', 'Fiche client'), detail: customer.name, link: { page: 'customer', params: { id: customer.id } } }] }] : []),
     ...(matches ? [{ kind: 'rows' as const, title: say(lang, 'الأصناف', 'Items', 'Articles'), items: [...lines.map((line, index): PageRow => ({ id: String(index), title: line.name, detail: `${plain(line.quantity, lang, 3)} × ${cash(line.price)}`, value: cash(line.quantity * line.price) })), ...(sums.off > 0 ? [{ id: 'discount', title: say(lang, `خصم ${plain(discount, lang)}%`, `${plain(discount, lang)}% discount`, `Remise ${plain(discount, lang)} %`), value: money(-sums.off, currency, lang) }] : [])] }] : []),
     ...(status === 'paid' ? [] : [{ kind: 'buttons' as const, items: [...(url ? [{ label: late === null ? say(lang, 'أرسلها واتساب', 'Send on WhatsApp', 'Envoyer par WhatsApp') : say(lang, 'ذكّره واتساب', 'Remind on WhatsApp', 'Relancer par WhatsApp'), primary: true, url }] : []), ...(status === 'draft' ? [act('sent', say(lang, 'علّمها مرسلة', 'Mark as sent', 'Marquer envoyée'))] : []), act('paid', say(lang, 'علّمها مدفوعة', 'Mark as paid', 'Marquer payée'))] }]),
     ...(url || status === 'paid' ? [] : [{ kind: 'text' as const, muted: true, body: say(lang, 'أضف رقم العميل في صفحة العملاء عشان ترسلها واتساب.', 'Add the customer’s number to send it on WhatsApp.', 'Ajoutez le numéro du client pour l’envoyer par WhatsApp.') }]),

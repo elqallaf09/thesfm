@@ -12,20 +12,20 @@ import { change, day, invalid, moment, money, plain, say, toneOf, unavailable, t
 
 const SYMBOL = /^[A-Z0-9.^=-]{1,24}$/;
 const DAY_MS = 86_400_000;
-const logoOf = (symbol: string) => `/api/mobile/logo/${encodeURIComponent(symbol)}`;
-const signed = (value: number, currency: string, lang: PageLang) => `${value > 0 ? '+' : ''}${money(value, currency, lang)}`;
+export const logoOf = (symbol: string) => `/api/mobile/logo/${encodeURIComponent(symbol)}`;
+export const signed = (value: number, currency: string, lang: PageLang) => `${value > 0 ? '+' : ''}${money(value, currency, lang)}`;
 /** Extra parts of a page never hold up its figures. */
-const within = <T>(work: Promise<T>, timeout: number): Promise<T | null> => Promise.race([work.catch(() => null), new Promise<null>(resolve => { setTimeout(resolve, timeout, null); })]);
+export const within = <T>(work: Promise<T>, timeout: number): Promise<T | null> => Promise.race([work.catch(() => null), new Promise<null>(resolve => { setTimeout(resolve, timeout, null); })]);
 
-async function holdingRows(context: PageContext) {
+export async function holdingRows(context: PageContext) {
   const { client, userId } = await context.owner(), { data, error } = await client.from('investment_items').select(HOLDING_COLUMNS).eq('user_id', userId).order('created_at', { ascending: false }).limit(300);
   if (error) throw unavailable(context.lang);
   return (data ?? []) as unknown as HoldingRow[];
 }
 
-type Together = { symbol: string; name: string; code: string; value: number; quantity: number; dayChange: number; dayPercent: number | null; profit: number | null; cost: number };
+export type Together = { symbol: string; name: string; code: string; value: number; quantity: number; dayChange: number; dayPercent: number | null; profit: number | null; cost: number };
 /** Records of one stock on several platforms are one stock to its owner. */
-function joined(holdings: Holding[]): Together[] {
+export function joined(holdings: Holding[]): Together[] {
   const found = new Map<string, Together>();
   for (const item of holdings) {
     if (!item.quoteSymbol || item.value === null) continue;
@@ -41,7 +41,7 @@ function clock(ms: number, lang: PageLang) {
   if (days >= 1) return say(lang, days === 1 ? 'يوم' : days === 2 ? 'يومين' : `${days} أيام`, days === 1 ? '1 day' : `${days} days`, days === 1 ? '1 jour' : `${days} jours`);
   return hours >= 1 ? say(lang, `${hours} س${minutes % 60 ? ` و${minutes % 60} د` : ''}`, `${hours} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`, `${hours} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`) : say(lang, `${minutes} دقيقة`, `${minutes} min`, `${minutes} min`);
 }
-async function marketRows(lang: PageLang): Promise<PageRow[]> {
+export async function marketRows(lang: PageLang): Promise<PageRow[]> {
   const quotes = await within(fetchTraderQuotes(MARKETS.map(([, symbol]) => symbol)), 5000) ?? [];
   return MARKETS.map(([id, symbol]): PageRow => {
     const session = TV_SESSIONS.find(item => item.id === id)!, time = sessionTimeline(session, Date.now()), quote = quotes.find(item => item.requestedSymbol === symbol || item.symbol === symbol), move = quote?.available && Number.isFinite(quote.changePercent) ? Number(quote.changePercent) : null;
@@ -51,7 +51,7 @@ async function marketRows(lang: PageLang): Promise<PageRow[]> {
 }
 
 type Story = { id: string; title: string; sourceName?: string; originalUrl?: string; publishedAt: string; symbols?: string[]; companyNames?: string[] };
-async function newsRows(context: PageContext, holdings: Together[]): Promise<PageRow[]> {
+export async function newsRows(context: PageContext, holdings: Together[]): Promise<PageRow[]> {
   const { lang, request } = context, codes = holdings.filter(item => !item.symbol.includes('-')).slice(0, 8).map(item => item.symbol);
   if (!codes.length) return [];
   const url = new URL('/api/market-news', request.url);
@@ -61,7 +61,7 @@ async function newsRows(context: PageContext, holdings: Together[]): Promise<Pag
   return (body?.stories ?? body?.items ?? []).filter(story => story.title && /^https:\/\//.test(story.originalUrl ?? '')).slice(0, 3).map(story => ({ id: story.id, title: story.title, detail: [story.sourceName, moment(story.publishedAt, lang)].filter(Boolean).join(say(lang, '، ', ', ', ', ')), url: story.originalUrl, icon: 'news' }));
 }
 
-async function eventRows(lang: PageLang): Promise<PageRow[]> {
+export async function eventRows(lang: PageLang): Promise<PageRow[]> {
   const iso = (offset: number) => new Date(Date.now() + offset * DAY_MS).toISOString().slice(0, 10), { data } = await getEconomicCalendar({ from: iso(0), to: iso(7) });
   return data.filter(event => String(event.impact).toLowerCase() === 'high' && Date.parse(event.dateTimeUtc) > Date.now()).sort((left, right) => left.dateTimeUtc.localeCompare(right.dateTimeUtc)).slice(0, 3).map(event => ({ id: event.id, title: event.title, detail: moment(event.dateTimeUtc, lang), value: event.currency ?? event.country ?? undefined, icon: 'calendar' as const }));
 }
@@ -82,8 +82,10 @@ export async function investorTodayPage(context: PageContext): Promise<MobileScr
   blocks.push({ kind: 'rows', title: say(lang, 'الأسواق', 'Markets', 'Marchés'), note: say(lang, 'حسب ساعات التداول المعتادة، وقد تختلف أيام العطل.', 'By regular trading hours. Holidays may differ.', 'Selon les horaires habituels, hors jours fériés.'), items: markets });
   if (events?.length) blocks.push({ kind: 'rows', title: say(lang, 'مواعيد مهمة هالأسبوع', 'Key dates this week', 'Dates clés de la semaine'), items: [...events, { id: 'all', title: say(lang, 'كل المواعيد', 'All dates', 'Toutes les dates'), link: { page: 'calendar' } }] });
   if (news?.length) blocks.push({ kind: 'rows', title: say(lang, 'أخبار تخص محفظتك', 'News on your holdings', 'Actualités de vos titres'), items: news });
+  blocks.push({ kind: 'buttons', items: [{ label: say(lang, 'اسمع ملخصك', 'Listen to your summary', 'Écouter votre résumé'), link: { page: 'listen' } }] });
   blocks.push({ kind: 'tiles', title: say(lang, 'أدواتك', 'Your tools', 'Vos outils'), items: [
     { label: say(lang, 'قارن سهمين', 'Compare two stocks', 'Comparer deux actions'), icon: 'scale', link: { page: 'compare' } }, { label: say(lang, 'الأسهم الشرعية', 'Shariah stocks', 'Actions charia'), icon: 'check', link: { page: 'shariah' } },
+    { label: say(lang, 'لو طاح السوق؟', 'If markets fall', 'Si le marché chute'), icon: 'caution', link: { page: 'stress' } }, { label: say(lang, 'شراء كل شهر', 'Monthly buying', 'Achat mensuel'), icon: 'calendar', link: { page: 'monthly-buy' } },
     { label: say(lang, 'دليل الأسواق', 'Market directory', 'Marchés'), icon: 'eye', link: { page: 'markets' } }, { label: say(lang, 'توقعات الذهب', 'Gold forecast', 'Prévision de l’or'), icon: 'metal', link: { page: 'gold' } },
   ] });
   return { title, add: { label: say(lang, 'إضافة استثمار', 'Add investment', 'Ajouter'), link: { page: 'holding-edit' } }, blocks };
@@ -147,7 +149,7 @@ export function sideBySide(left: Candle[], right: Candle[]) {
   return { days: days.filter(keep), left: line(left).filter(keep), right: line(right).filter(keep) };
 }
 
-const POPULAR: Array<[symbol: string, ar: string, en: string]> = [['KFH.KW', 'بيت التمويل الكويتي', 'Kuwait Finance House'], ['NBK.KW', 'بنك الكويت الوطني', 'National Bank of Kuwait'], ['BOUBYAN.KW', 'بنك بوبيان', 'Boubyan Bank'], ['2222.SR', 'أرامكو السعودية', 'Saudi Aramco'], ['1120.SR', 'مصرف الراجحي', 'Al Rajhi Bank'], ['AAPL', 'أبل', 'Apple'], ['MSFT', 'مايكروسوفت', 'Microsoft'], ['NVDA', 'إنفيديا', 'NVIDIA'], ['AMD', 'AMD', 'AMD'], ['BTC-USD', 'بتكوين', 'Bitcoin']];
+export const POPULAR: Array<[symbol: string, ar: string, en: string]> = [['KFH.KW', 'بيت التمويل الكويتي', 'Kuwait Finance House'], ['NBK.KW', 'بنك الكويت الوطني', 'National Bank of Kuwait'], ['BOUBYAN.KW', 'بنك بوبيان', 'Boubyan Bank'], ['2222.SR', 'أرامكو السعودية', 'Saudi Aramco'], ['1120.SR', 'مصرف الراجحي', 'Al Rajhi Bank'], ['AAPL', 'أبل', 'Apple'], ['MSFT', 'مايكروسوفت', 'Microsoft'], ['NVDA', 'إنفيديا', 'NVIDIA'], ['AMD', 'AMD', 'AMD'], ['BTC-USD', 'بتكوين', 'Bitcoin']];
 export async function comparePage(context: PageContext): Promise<MobileScreen> {
   const { lang, params } = context, title = say(lang, 'قارن', 'Compare', 'Comparer'), mine = joined((await valuePortfolio(await holdingRows(context))).holdings).sort((left, right) => right.value - left.value);
   const names = new Map([...POPULAR.map(([symbol, ar, en]): [string, string] => [symbol, say(lang, ar, en, en)]), ...mine.map((item): [string, string] => [item.symbol, item.name])]), clean = (value: string | null) => { const found = (value ?? '').trim().toUpperCase(); return SYMBOL.test(found) ? found : null; };
