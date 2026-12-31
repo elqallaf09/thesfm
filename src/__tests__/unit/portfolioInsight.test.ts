@@ -34,6 +34,12 @@ describe('portfolio insight', () => {
   });
 });
 
+it('does not guess the age of a value that was changed on an unknown day', () => {
+  const property = { kind: 'property' as const, quoteSymbol: null, live: false, purchasedOn: '2023-05-01' };
+  expect(portfolioInsight(portfolio([holding('stake', 167, 150, property)]), [{ id: 'stake' }], NOW).notes).toMatchObject([{ kind: 'old-value', months: null }]);
+  expect(portfolioInsight(portfolio([holding('stake', 167, 150, property)]), [{ id: 'stake', valuation_last_updated_at: '2026-12-01' }], NOW).notes).toEqual([]);
+});
+
 describe('comparison with the market', () => {
   const closes = (from: number, to: number, days = 101) => Array.from({ length: days }, (_, index) => ({ at: NOW - (days - 1 - index) * DAY, close: from + (to - from) * index / (days - 1) }));
   it('puts the same money into the market on the same day', () => {
