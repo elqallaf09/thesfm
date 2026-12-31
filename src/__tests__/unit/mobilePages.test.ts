@@ -120,7 +120,7 @@ describe('phone pages', () => {
 describe('trading pages', () => {
   it('stay closed without trading access', async () => {
     state.trader = false;
-    for (const page of ['command', 'recommendations', 'scanner', 'scan-result', 'performance']) {
+    for (const page of ['command', 'recommendations', 'scanner', 'scan-result', 'performance', 'trade-add', 'signals-brief']) {
       const { status, json } = await call(page);
       expect(status).toBe(403);
       expect(json.message).toContain('المعتمدة');
@@ -139,10 +139,21 @@ describe('trading pages', () => {
     state.rows.trader_scan_results = [{ ...scan, signal: 'hold', confidence: '94', reasons: ['The model selected hold because confidence or signal agreement is not strong enough.'] }];
     const { json } = await call('scanner');
     expect(block(json.screen, 'chips')[0]).toMatchObject({ param: 'signal', value: 'all' });
-    expect(block(json.screen, 'rows')[0].items[0]).toMatchObject({ symbol: 'AAPL', logo: '/api/mobile/logo/AAPL', valueDetail: 'قوة 7 من 10' });
+    expect(block(json.screen, 'rows')[0].items[0]).toMatchObject({ symbol: 'AAPL', logo: '/api/mobile/logo/AAPL', valueDetail: 'قوة 7', share: 0.7, badge: { label: 'انتظار' } });
     expect(JSON.stringify(json.screen)).not.toContain('94');
     const detail = await call('scan-result', { query: `?id=${id}` });
     expect(JSON.stringify(detail.json.screen)).toContain('المحرك اختار الانتظار');
+  });
+  it('finds a stock by its company name and says plainly when there is none', async () => {
+    const found = await call('scanner', { query: '?symbol=apple%20inc' });
+    expect(block(found.json.screen, 'rows')[0].items).toHaveLength(1);
+    const none = await call('scanner', { query: '?symbol=zzzzqqq' });
+    expect(block(none.json.screen, 'rows')[0].items).toHaveLength(0);
+    expect(state.calls.filter(item => item.table === 'trader_scan_results')).toHaveLength(1);
+  });
+  it('counts open signals in words', async () => {
+    const { json } = await call('signals-brief');
+    expect(block(json.screen, 'hero')[0].value).toBe('توصية وحدة الآن');
   });
   it('warns when a scanned price is days old', async () => {
     state.rows.trader_scan_results = [{ ...scan, data_timestamp: '2026-06-08T20:00:00Z' }];
@@ -158,7 +169,7 @@ describe('trading pages', () => {
     expect(state.calls.find(item => item.table === 'trader_followed_trades')?.filters).toContainEqual(['user_id', user]);
   });
   it('refuses a trade whose target is on the wrong side', async () => {
-    const { status } = await call('performance', { body: { action: 'add-trade', values: { symbol: 'AAPL', action: 'buy', entryPrice: '100', targetPrice: '90' } } });
+    const { status } = await call('trade-add', { body: { action: 'add-trade', values: { symbol: 'AAPL', action: 'buy', entryPrice: '100', targetPrice: '90' } } });
     expect(status).toBe(400);
     expect(writes()).toHaveLength(0);
   });

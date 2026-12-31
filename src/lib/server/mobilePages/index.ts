@@ -13,12 +13,12 @@ import { ebooksPage, theoriesPage, theoryPage } from './library';
 import { goldPage, oilPage, realEstatePage, simulatorPage } from './markets';
 import { advisorPage, advisorsPage, monthClosePage } from './planning';
 import { holdingEditPage, holdingPage, portfolioPage } from './portfolio';
-import { commandPage, performancePage, recommendationsPage, scannerPage, scanResultPage } from './trader';
+import { commandPage, performancePage, recommendationsPage, scannerPage, scanResultPage, signalsBriefPage, tradeAddPage } from './trader';
 
 export const MOBILE_PAGES: Record<string, PageBuilder> = {
   'month-close': monthClosePage, khums: khumsPage, 'khums-year': khumsYearPage, charity: charityPage, 'charity-projects': charityProjectsPage, 'charity-project': charityProjectPage,
   advisors: advisorsPage, advisor: advisorPage, theories: theoriesPage, theory: theoryPage, ebooks: ebooksPage,
-  command: commandPage, recommendations: recommendationsPage, scanner: scannerPage, 'scan-result': scanResultPage, performance: performancePage,
+  command: commandPage, recommendations: recommendationsPage, scanner: scannerPage, 'scan-result': scanResultPage, performance: performancePage, 'trade-add': tradeAddPage, 'signals-brief': signalsBriefPage,
   gold: goldPage, oil: oilPage, 'real-estate': realEstatePage, simulator: simulatorPage, sfmer: sfmerPage,
   markets: marketsPage, calendar: calendarPage, integrations: integrationsPage,
   portfolio: context => portfolioPage(context), holding: holdingPage, 'holding-edit': holdingEditPage,
