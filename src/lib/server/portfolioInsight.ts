@@ -13,7 +13,7 @@ const sellable = (holding: Holding) => holding.kind !== 'property';
 export const doubtful = (holding: Holding) => holding.kind === 'crypto' && !holding.quoteSymbol;
 
 export type PortfolioNote =
-  | { kind: 'old-value'; id: string; name: string; months: number; atCost: boolean }
+  | { kind: 'old-value'; id: string; name: string; /** Null when the value was changed on a day nobody recorded. */ months: number | null; atCost: boolean }
   | { kind: 'split'; symbol: string; places: Array<{ platform: string; profitPercent: number | null }> }
   | { kind: 'doubtful'; id: string; name: string };
 /** All records of one asset together. */
@@ -33,9 +33,11 @@ export function portfolioInsight(portfolio: Portfolio, rows: HoldingRow[], now =
   const measured = [...assets.values()].map((items): Ranked => { const profit = items.reduce((sum, item) => sum + item.profit!, 0); return { holding: items[0], count: items.length, profit, profitPercent: profit / items.reduce((sum, item) => sum + item.cost!, 0) * 100 }; }).filter(item => Math.abs(item.profit) >= 0.05);
   const notes: PortfolioNote[] = [];
   for (const item of holdings.filter(holding => holding.kind === 'property')) {
-    const row = saved.get(item.id), valued = time(row?.valuation_last_updated_at) ?? time(item.purchasedOn) ?? time(row?.created_at);
-    const months = valued === null ? 0 : Math.floor((now - valued) / (30.4 * DAY_MS));
-    if (months >= 6) notes.push({ kind: 'old-value', id: item.id, name: item.name, months, atCost: item.profit !== null && Math.abs(item.profit) < 0.001 });
+    const row = saved.get(item.id), atCost = item.profit !== null && Math.abs(item.profit) < 0.001;
+    // A value still equal to the price paid dates from the purchase. Any other undated value has no known age.
+    const valued = time(row?.valuation_last_updated_at) ?? (atCost ? time(item.purchasedOn) ?? time(row?.created_at) : null);
+    const months = valued === null ? null : Math.floor((now - valued) / (30.4 * DAY_MS));
+    if (item.value !== null && (months === null || months >= 6)) notes.push({ kind: 'old-value', id: item.id, name: item.name, months, atCost });
   }
   const bySymbol = new Map<string, Holding[]>();
   for (const item of holdings) if (item.quoteSymbol) bySymbol.set(item.quoteSymbol, [...(bySymbol.get(item.quoteSymbol) ?? []), item]);

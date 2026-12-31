@@ -18,7 +18,7 @@ const months = (count: number, lang: PageLang) => lang === 'ar' ? count > 10 ? `
 
 export function noteWords(note: PortfolioNote, lang: PageLang): { title: string; detail: string; action: string } {
   if (note.kind === 'old-value') return {
-    title: say(lang, `تقييم «${note.name}» من ${months(note.months, lang)}`, `“${note.name}” was valued ${months(note.months, lang)} ago`, `« ${note.name} » évalué il y a ${months(note.months, lang)}`),
+    title: note.months === null ? say(lang, `تقييم «${note.name}» بدون تاريخ`, `The value of “${note.name}” has no date`, `La valeur de « ${note.name} » n’est pas datée`) : say(lang, `تقييم «${note.name}» من ${months(note.months, lang)}`, `“${note.name}” was valued ${months(note.months, lang)} ago`, `« ${note.name} » évalué il y a ${months(note.months, lang)}`),
     detail: note.atCost ? say(lang, 'باقي على سعر الشراء، فربحك الحقيقي مو معروف.', 'Still at its purchase price, so the real gain is unknown.', 'Toujours au prix d’achat : le gain réel est inconnu.') : say(lang, 'قيمته الحالية ممكن تكون مختلفة.', 'Its value may have changed.', 'Sa valeur a pu changer.'),
     action: say(lang, 'حدّث التقييم', 'Update', 'Actualiser'),
   };
