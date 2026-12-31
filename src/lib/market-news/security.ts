@@ -217,6 +217,8 @@ export function sanitizeExternalText(value: unknown, maxLength = 1_000): string 
     .replace(/<!--([\s\S]*?)-->/g, ' ')
     .replace(/&([a-zA-Z0-9#]+);/g, (_match, entity: string) => decodeEntity(entity))
     .replace(/<[^>]*>/g, ' ')
+    // Google News escapes its spacing twice, so one round leaves "&nbsp;" as text.
+    .replace(/&(?:nbsp|#(?:160|xa0));/gi, ' ')
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
     .normalize('NFKC')
     .replace(/\s+/g, ' ')

@@ -211,6 +211,11 @@ const PRECISION_MIN_SAMPLES = clamp(Number(process.env.PRECISION_MIN_SAMPLES) ||
 const TP1_ATR_MULTIPLE = 0.9;
 const SL_ATR_MULTIPLE = 1.8;
 const BACKTEST_HORIZON = 15;
+// A first target closer than this is spread and noise, not a trade. Cash shells that
+// drift a cent a week used to fill the list with "94%" signals worth 0.1%.
+const MIN_TARGET_PERCENT = 1;
+// Average daily value traded, in the listing's currency. Checked for US dollar listings.
+const MIN_DAILY_VALUE_USD = 1_000_000;
 
 function percentChange(current: number, past: number | undefined) {
   if (!Number.isFinite(current) || !past || !Number.isFinite(past) || past === 0) return null;
@@ -439,7 +444,8 @@ function backtestFirstTouch(candles: MarketCandle[], quote: MarketQuote): Backte
     else if (breakdown.totalScore <= -25 && conflict >= agreement) direction = -1;
     if (direction === 0) continue;
 
-    const atrValue = Math.max(snapshot.atr14 ?? 0, entry * 0.004);
+    const atrValue = snapshot.atr14 ?? 0;
+    if (atrValue * TP1_ATR_MULTIPLE / entry * 100 < MIN_TARGET_PERCENT) continue;
     const takeProfit = entry + direction * atrValue * TP1_ATR_MULTIPLE;
     const stopLoss = entry - direction * atrValue * SL_ATR_MULTIPLE;
     let outcome: boolean | null = null;
@@ -454,12 +460,9 @@ function backtestFirstTouch(candles: MarketCandle[], quote: MarketQuote): Backte
       if (hitTarget) { outcome = true; break; }
     }
 
-    if (outcome === null) {
-      const exit = candles[index + horizonDays]?.close;
-      outcome = Number.isFinite(exit) ? (direction === 1 ? exit > entry : exit < entry) : false;
-    }
-
-    samples.push({ success: outcome });
+    // The figure is published as a first-target hit rate, so a trade that ran out of
+    // time without touching its target is not a hit.
+    samples.push({ success: outcome === true });
   }
 
   if (samples.length < 3) {
@@ -519,6 +522,19 @@ export function analyzeStock(input: {
     else if (breakdown.totalScore <= -25 && conflict >= agreement) signal = 'sell';
   }
 
+  // ── A tradable move: far enough to matter, liquid enough to fill ──
+  if (signal !== 'hold') {
+    const targetPercent = snapshot.atr14 === null ? 0 : snapshot.atr14 * TP1_ATR_MULTIPLE / input.quote.price * 100;
+    const dailyValue = snapshot.averageVolume20 === null ? null : snapshot.averageVolume20 * input.quote.price;
+    const illiquid = (input.quote.currency || input.asset.currency) === 'USD' && dailyValue !== null && dailyValue < MIN_DAILY_VALUE_USD;
+    if (targetPercent < MIN_TARGET_PERCENT || illiquid) {
+      signal = 'hold';
+      confidence = Math.min(confidence, 58);
+      reasons.push(illiquid ? 'Too little is traded each day to publish a signal.' : 'The usual price move is too small to publish a signal.');
+      reasonsAr.push(illiquid ? 'التداول اليومي قليل، لذلك لا تُنشر إشارة.' : 'حركة السعر المعتادة صغيرة، لذلك لا تُنشر إشارة.');
+    }
+  }
+
   // ── بوابة الدقة العالية ──────────────────────────────────────
   const backtest = backtestFirstTouch(input.candles, input.quote);
   const precisionMode: NonNullable<StockAnalysisResult['precisionMode']> = {
@@ -554,21 +570,14 @@ export function analyzeStock(input: {
   let targetPrice: number | null = null;
   let target2: number | null = null;
   let stopLoss: number | null = null;
-  if (atrValue !== null && signal === 'buy') {
-    // نفس هندسة الاختبار الخلفي: هدف أول قريب (0.9 ATR) باحتمال إصابة مرتفع + وقف واسع خلف الدعم
-    targetPrice = round(input.quote.price + atrValue * TP1_ATR_MULTIPLE, 2);
-    target2 = round(input.quote.price + atrValue * 2.2, 2);
-    stopLoss = round(Math.min(
-      snapshot.support !== null ? snapshot.support - atrValue * 0.15 : Number.POSITIVE_INFINITY,
-      input.quote.price - atrValue * SL_ATR_MULTIPLE,
-    ), 2);
-  } else if (atrValue !== null && signal === 'sell') {
-    targetPrice = round(input.quote.price - atrValue * TP1_ATR_MULTIPLE, 2);
-    target2 = round(input.quote.price - atrValue * 2.2, 2);
-    stopLoss = round(Math.max(
-      snapshot.resistance !== null ? snapshot.resistance + atrValue * 0.15 : Number.NEGATIVE_INFINITY,
-      input.quote.price + atrValue * SL_ATR_MULTIPLE,
-    ), 2);
+  if (atrValue !== null && signal !== 'hold') {
+    // Exactly the levels the backtest measured. The stop used to sit behind the 20-day
+    // support as well, so the published trade risked far more than the tested one.
+    const direction = signal === 'buy' ? 1 : -1;
+    const digits = input.quote.price < 10 ? 4 : 2;
+    targetPrice = round(input.quote.price + direction * atrValue * TP1_ATR_MULTIPLE, digits);
+    target2 = round(input.quote.price + direction * atrValue * 2.2, digits);
+    stopLoss = round(input.quote.price - direction * atrValue * SL_ATR_MULTIPLE, digits);
   }
 
   if (snapshot.trend === 'bullish') {

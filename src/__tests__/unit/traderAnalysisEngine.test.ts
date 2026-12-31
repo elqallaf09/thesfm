@@ -90,7 +90,7 @@ describe('trader analysis engine', () => {
     vi.resetModules();
     try {
       const { analyzeStock: analyzeRelaxed } = await import('@/lib/trader/analysisEngine');
-      const candles = makeCandles(240, 100, 0.08, 2, 13);
+      const candles = makeCandles(240, 100, 0.45, 2, 13);
       const result = analyzeRelaxed({
         asset,
         quote: makeQuote(candles.at(-1)?.close ?? 207),
@@ -123,5 +123,32 @@ describe('trader analysis engine', () => {
     expect(result.targetPrice).toBeLessThan(result.currentPrice);
     expect(result.stopLoss).toBeGreaterThan(result.currentPrice);
     expect(result.scoreBreakdown.totalScore).toBeLessThan(0);
+  });
+
+  it('never publishes a signal on a price that barely moves, however often it drifts to target', () => {
+    // A cash shell near 10 that gains a cent a day: the old engine called this a 90%+ buy.
+    const candles = Array.from({ length: 300 }, (_, index) => {
+      const close = 10 + index * 0.002;
+      return { timestamp: new Date(Date.UTC(2025, 0, 1) + index * 86_400_000).toISOString(), open: close, high: close + 0.01, low: close - 0.01, close, volume: 2_000_000 };
+    });
+    const result = analyzeStock({ asset, quote: makeQuote(candles.at(-1)!.close), candles });
+    expect(result.signal).toBe('hold');
+    expect(result.targetPrice).toBeNull();
+    expect(result.confidence).toBeLessThanOrEqual(58);
+  });
+
+  it('holds when too little is traded each day', () => {
+    const candles = makeCandles(240, 220, -0.45).map(candle => ({ ...candle, volume: 500 }));
+    const result = analyzeStock({ asset, quote: makeQuote(candles.at(-1)!.close), candles });
+    expect(result.signal).toBe('hold');
+    expect(result.reasons.join(' ')).toContain('Too little is traded');
+  });
+
+  it('publishes the same stop and target that the backtest measured', () => {
+    const candles = makeCandles(240, 220, -0.45);
+    const result = analyzeStock({ asset, quote: makeQuote(candles.at(-1)!.close), candles });
+    const reward = result.currentPrice - result.targetPrice!, risk = result.stopLoss! - result.currentPrice;
+    expect(result.signal).toBe('sell');
+    expect(risk / reward).toBeCloseTo(result.backtest!.slAtrMultiple / result.backtest!.tpAtrMultiple, 1);
   });
 });

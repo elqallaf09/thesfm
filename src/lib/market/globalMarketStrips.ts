@@ -142,9 +142,9 @@ export const GLOBAL_MARKET_STRIPS: GlobalMarketStripConfig[] = [
     id: 'uae_dfm', kind: 'equity', countryCode: 'AE', exchangeCode: 'DFM', newsRegion: 'gulf',
     labelAr: 'الإمارات — سوق دبي المالي', labelEn: 'UAE — Dubai Financial Market', labelFr: 'Émirats arabes unis — Marché financier de Dubaï',
     items: [
-      { symbol: 'EMAAR.DU', name: 'Emaar Properties', nameAr: 'إعمار العقارية', sector: 'real_estate' },
-      { symbol: 'DIB.DU', name: 'Dubai Islamic Bank', nameAr: 'بنك دبي الإسلامي', sector: 'bank' },
-      { symbol: 'EMIRATESNBD.DU', name: 'Emirates NBD', nameAr: 'الإمارات دبي الوطني', sector: 'bank' },
+      { symbol: 'EMAAR.AE', name: 'Emaar Properties', nameAr: 'إعمار العقارية', sector: 'real_estate' },
+      { symbol: 'DIB.AE', name: 'Dubai Islamic Bank', nameAr: 'بنك دبي الإسلامي', sector: 'bank' },
+      { symbol: 'EMIRATESNBD.AE', name: 'Emirates NBD', nameAr: 'الإمارات دبي الوطني', sector: 'bank' },
       { symbol: 'DEWA.AE', name: 'DEWA', nameAr: 'ديوا', sector: 'energy' },
       { symbol: 'SALIK.AE', name: 'Salik', nameAr: 'سالك', sector: 'transportation' },
       { symbol: 'AIRARABIA.AE', name: 'Air Arabia', nameAr: 'العربية للطيران', sector: 'transportation' },
