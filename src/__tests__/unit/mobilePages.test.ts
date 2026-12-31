@@ -22,7 +22,7 @@ const createClient = vi.hoisted(() => () => ({
     const answer = () => call.op === 'select' ? { data: match(), count: match().length, error: null } : { data: call.op === 'update' && !state.updated ? [] : [written()], error: null };
     const one = async () => call.op === 'select' ? { data: match()[0] ?? null, error: null } : { data: written(), error: null };
     const query: Record<string, unknown> = {};
-    for (const name of ['select', 'order', 'limit', 'or', 'like', 'in', 'is', 'gt', 'gte', 'lt', 'range', 'returns']) query[name] = () => query;
+    for (const name of ['select', 'order', 'limit', 'or', 'like', 'in', 'is', 'gt', 'gte', 'lt', 'lte', 'range', 'returns']) query[name] = () => query;
     query.in = (key: string, values: unknown[]) => { call.filters.push([`in:${key}`, values]); return query; };
     query.eq = (key: string, value: unknown) => { call.filters.push([key, value]); return query; };
     for (const op of ['insert', 'update', 'delete']) query[op] = (values?: unknown) => { call.op = op; call.values = values; return query; };
@@ -38,6 +38,7 @@ const history = vi.hoisted(() => ({ body: {} as unknown, status: 200, analyses: 
 vi.mock('@/app/api/market/history/route', () => ({ GET: async () => Response.json(history.body, { status: history.status }) }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/market/fetchYahooQuote', () => ({ fetchYahooNormalizedQuote: async () => ({ available: true, symbolUsed: 'KFH.KW', price: 772, change: 1, changePercent: 0.5, currency: 'KWF', marketTime: '2026-12-30T10:00:00Z' }) }));
+vi.mock('@/lib/trader/marketQuotes', async original => ({ ...await original<object>(), fetchTraderQuotes: async (symbols: string[]) => symbols.map(symbol => ({ symbol, requestedSymbol: symbol, providerSymbol: symbol, available: true, price: 0.772, changePercent: 0.5, currency: symbol.endsWith('.KW') ? 'KWD' : 'USD', source: 'test', updatedAt: '2026-12-30T10:00:00Z' })) }));
 vi.mock('@/lib/market/fxRates', () => ({ getFxRate: async () => ({ available: true, rate: 1 }) }));
 vi.mock('@/lib/market/fetchAssetProfile', () => ({ fetchAssetProfile: async () => ({ profile: null }) }));
 vi.mock('@/app/api/intelligence/analyze/route', () => ({ POST: async (request: Request) => { history.asked.push(await request.json()); const next = history.analyses.shift()!; return Response.json(next.body, { status: next.status }); } }));
@@ -51,7 +52,10 @@ import { handleMobilePage, MOBILE_PAGES } from '@/lib/server/mobilePages';
 import type { MobileScreen, PageBlock } from '@/lib/mobile/pageContract';
 import { assetPrice, relativeStrength, tradingDays } from '@/lib/server/mobilePages/asset';
 import { priceSymbol } from '@/lib/server/mobilePages/directory';
-import { newestPerSymbol, reasonText, signalCard } from '@/lib/server/mobilePages/trader';
+import { reasonText, signalCard, tradeResult } from '@/lib/server/mobilePages/trader';
+import { forgetScan, newestPerSymbol, signalOutcome } from '@/lib/server/mobilePages/traderData';
+import { positionSize } from '@/lib/server/mobilePages/traderTools';
+import { alertResult, deliverTraderAlerts } from '@/lib/server/traderAlertDelivery';
 
 const id = '969e672f-e56c-456a-8e42-cf13e8f9d8a7', user = state.user;
 async function call(page: string, options: { query?: string; body?: unknown; token?: boolean } = {}) {
@@ -65,6 +69,7 @@ const block = <K extends PageBlock['kind']>(screen: MobileScreen, kind: K) => sc
 
 const scan = { id, symbol: 'AAPL', signal: 'buy', confidence: '89.00', current_price: '100', target_price: '104', stop_loss: '96', risk_level: 'low', total_score: '7', reasons: ['RSI 14 is 64.1, used as a momentum filter rather than a prediction.'], data_timestamp: '2026-12-30T20:00:00Z', delayed: true };
 beforeEach(() => {
+  forgetScan();
   state.calls = []; state.rpc = []; state.mfa = 'none'; state.trader = true; state.updated = true;
   process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://auth.example'; process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'public-only';
   const time = { created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T10:00:00Z' };
@@ -78,12 +83,15 @@ beforeEach(() => {
     payments: [{ id, user_id: user, client_id: id, subscription_id: id, amount_due: 30, amount_paid: 0, currency: 'KWD', due_date: '2026-12-01', status: 'pending', ...time }],
     investment_items: [{ id, user_id: user, name: 'KFH', type: 'stocks', asset_type: 'stock', symbol: 'KFH', provider_symbol: 'KFH.KW', currency: 'KWD', user_currency: 'KWD', price_currency: 'KWD', quantity: 263, purchase_price: 0.766, purchase_total: 201.486, current_value: 202.51, purchase_date: '2026-06-09', ...time }],
     projects: [{ id, user_id: user, name: 'Cafe', ...time }],
+    trader_followed_trades: [{ id, user_id: user, symbol: 'AAPL', action: 'buy', entry_price: 0.7, current_price: 0.7, target_price: 0.9, stop_loss: 0.6, status: 'open', source_type: 'manual', opened_at: '2026-12-01T10:00:00Z', payload: {} }],
+    trader_alerts: [{ id, user_id: user, symbol: 'AAPL', condition_type: 'price_above', target_price: 900, status: 'active', payload: { lang: 'ar' }, created_at: '2026-12-01T10:00:00Z' }],
+    market_watchlist: [{ id, user_id: user, symbol: 'KFH', name: 'بيت التمويل', provider_symbol: 'KFH.KW', asset_type: 'stock' }],
     sfmer_posts: [{ id, author_id: 'c52a014b-e3fc-4e4c-9279-418377c22600', display_name: 'Sara', body: 'A question about saving', created_at: '2026-12-30T10:00:00Z' }],
   };
 });
 
 /** Pages that read live prices or a separate engine are covered by those engines' own tests. */
-const LIVE = new Set(['gold', 'oil', 'performance', 'asset', 'analysis', 'analyst', 'markets', 'calendar']);
+const LIVE = new Set(['gold', 'oil', 'follow', 'asset', 'analysis', 'analyst', 'markets', 'calendar']);
 const QUERY: Record<string, string> = { theory: 'personal-budgeting' };
 
 describe('phone pages', () => {
@@ -121,7 +129,7 @@ describe('phone pages', () => {
 describe('trading pages', () => {
   it('stay closed without trading access', async () => {
     state.trader = false;
-    for (const page of ['command', 'recommendations', 'scanner', 'scan-result', 'performance', 'trade-add', 'signals-brief']) {
+    for (const page of ['command', 'recommendations', 'scanner', 'scan-result', 'performance', 'trade-add', 'signals-brief', 'trade', 'trade-alerts']) {
       const { status, json } = await call(page);
       expect(status).toBe(403);
       expect(json.message).toContain('المعتمدة');
@@ -139,8 +147,8 @@ describe('trading pages', () => {
   it('names companies, ranks by strength and shows no confidence for a wait', async () => {
     state.rows.trader_scan_results = [{ ...scan, signal: 'hold', confidence: '94', reasons: ['The model selected hold because confidence or signal agreement is not strong enough.'] }];
     const { json } = await call('scanner');
-    expect(block(json.screen, 'chips')[0]).toMatchObject({ param: 'signal', value: 'all' });
-    expect(block(json.screen, 'rows')[0].items[0]).toMatchObject({ symbol: 'AAPL', logo: '/api/mobile/logo/AAPL', valueDetail: 'قوة 7', share: 0.7, badge: { label: 'انتظار' } });
+    expect(block(json.screen, 'chips').map(item => item.param)).toEqual(['list', 'signal', 'risk']);
+    expect(block(json.screen, 'rows')[0].items[0]).toMatchObject({ symbol: 'AAPL', logo: '/api/mobile/logo/AAPL', valueDetail: 'قوة 7', share: 0.7 });
     expect(JSON.stringify(json.screen)).not.toContain('94');
     const detail = await call('scan-result', { query: `?id=${id}` });
     expect(JSON.stringify(detail.json.screen)).toContain('المحرك اختار الانتظار');
@@ -150,14 +158,16 @@ describe('trading pages', () => {
     expect(block(found.json.screen, 'rows')[0].items).toHaveLength(1);
     const none = await call('scanner', { query: '?symbol=zzzzqqq' });
     expect(block(none.json.screen, 'rows')[0].items).toHaveLength(0);
-    expect(state.calls.filter(item => item.table === 'trader_scan_results')).toHaveLength(1);
+    const asked = state.calls.filter(item => item.table === 'trader_scan_results').flatMap(item => item.filters.filter(([key]) => key === 'in:symbol').map(([, value]) => value));
+    expect(asked.every(value => Array.isArray(value) && value.length > 0)).toBe(true);
   });
   it('reads the whole market from the last three runs, without an older pass', async () => {
     const run = (key: string, completed_at: string) => ({ id: key, completed_at, successful_assets: 3000, failed_assets: 100 });
     state.rows.trader_scan_runs = [run('a', '2026-12-30T20:00:00Z'), run('b', '2026-12-30T18:00:00Z'), run('old', '2026-12-28T18:00:00Z')];
     const { json } = await call('command');
-    expect(block(json.screen, 'hero')[0].value).toBe('6,000');
-    const read = state.calls.filter(item => item.table === 'trader_scan_results');
+    expect(JSON.stringify(json.screen)).toContain('6,000');
+    const read = state.calls.filter(item => item.table === 'trader_scan_results' && item.filters.some(([key]) => key === 'in:scan_run_id'));
+    expect(read.length).toBeGreaterThan(5);
     expect(read.every(item => item.filters.some(([key, value]) => key === 'in:scan_run_id' && String(value) === 'a,b'))).toBe(true);
     expect(newestPerSymbol([{ symbol: 'FYC', created_at: '2026-12-30T18:00:00Z' }, { symbol: 'A' }, { symbol: 'FYC', created_at: '2026-12-30T20:00:00Z' }]).map(row => row.created_at ?? row.symbol)).toEqual(['A', '2026-12-30T20:00:00Z']);
   });
@@ -171,13 +181,80 @@ describe('trading pages', () => {
     expect(block((await call('scan-result', { query: `?id=${id}` })).json.screen, 'text')[0].title).toBe('السعر قديم');
   });
   it('loads only the reader’s own trades', async () => {
-    state.rows.trader_followed_trades = [{ id, user_id: user, symbol: 'AAPL', action: 'buy', entry_price: 100, current_price: 100, target_price: 110, stop_loss: 90, status: 'open', source_type: 'manual', opened_at: '2026-12-01T10:00:00Z', payload: {} }];
+    state.rows.trader_followed_trades = [{ id, user_id: user, symbol: 'AAPL', action: 'buy', entry_price: 0.7, current_price: 0.7, target_price: 0.9, stop_loss: 0.6, status: 'open', source_type: 'manual', opened_at: '2026-12-01T10:00:00Z', payload: {} }];
     const { status, json } = await call('performance');
     expect(status).toBe(200);
     expect(block(json.screen, 'rows')[0].items).toHaveLength(1);
     const read = state.calls.filter(item => item.op === 'select').map(item => item.table);
     for (const table of ['market_signals', 'signal_history', 'investment_items', 'trader_recommendation_history']) expect(read).not.toContain(table);
     expect(state.calls.find(item => item.table === 'trader_followed_trades')?.filters).toContainEqual(['user_id', user]);
+  });
+  it('measures a finished trade at the price it ended at, not at today’s price', async () => {
+    const trade = { entryPrice: 100, targetPrice: 110, stopLoss: 95, currentPrice: 180, action: 'buy', status: 'won', payload: {} };
+    expect(tradeResult(trade as never)).toBeCloseTo(10);
+    expect(tradeResult({ ...trade, status: 'lost' } as never)).toBeCloseTo(-5);
+    expect(tradeResult({ ...trade, action: 'sell', status: 'lost', payload: { exitPrice: 104 } } as never)).toBeCloseTo(-4);
+    expect(tradeResult({ ...trade, status: 'open' } as never)).toBeNull();
+  });
+  it('closes and deletes only the reader’s own trade', async () => {
+    for (const action of ['close', 'delete']) {
+      state.calls = [];
+      const { json } = await call('trade', { query: `?id=${id}`, body: { action, id } });
+      expect(json.screen.done).toBe(true);
+      const change = writes().at(-1)!;
+      expect(change).toMatchObject({ table: 'trader_followed_trades', op: action === 'close' ? 'update' : 'delete' });
+      expect(change.filters).toEqual(expect.arrayContaining([['id', id], ['user_id', user]]));
+      if (action === 'close') expect(change.values).toMatchObject({ status: 'won', payload: { exitPrice: 0.772, closedBy: 'owner' } });
+    }
+    expect((await call('trade', { query: '?id=11111111-2222-4333-8444-555555555555' })).status).toBe(400);
+  });
+  it('shows the record of the current rules beside the recommendations', async () => {
+    const at = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    state.rows.trader_scan_results = [{ ...scan, created_at: at(10) }, { ...scan, signal: 'hold', current_price: '105', created_at: at(8) }];
+    const { status, json } = await call('recommendations');
+    expect(status).toBe(200);
+    const [current, old] = block(json.screen, 'figures');
+    expect(current.items.map(item => item.value)).toEqual(['1 من 1', '100%', '+4.0%']);
+    expect(current.note).toContain('قليل');
+    expect(old.items[2]).toMatchObject({ value: '−1.7%', tone: 'fall' });
+  });
+  it('sizes a position by the loss at its stop and never above the money available', () => {
+    expect(positionSize({ capital: 10_000, risk: 1, entry: 100, stop: 95 })).toEqual({ shares: 20, cost: 2000, loss: 100, limitedByMoney: false });
+    expect(positionSize({ capital: 1000, risk: 2, entry: 100, stop: 99 })).toMatchObject({ shares: 10, limitedByMoney: true });
+    expect(positionSize({ capital: 100, risk: 0.5, entry: 200, stop: 190 }).shares).toBe(0);
+  });
+  it('follows a signal to its first level and leaves an unfinished one open', () => {
+    const signal = { symbol: 'A', signal: 'buy' as const, entry: 100, target: 102, stop: 96, at: '2026-12-01T00:00:00Z' }, now = Date.parse('2026-12-31T00:00:00Z');
+    const at = (day: string, price: number) => ({ at: `2026-12-${day}T00:00:00Z`, price });
+    expect(signalOutcome(signal, [at('05', 95), at('03', 103)], now)).toEqual({ outcome: 'target', result: expect.closeTo(2) });
+    // A price already past the stop is what the reader would have got.
+    expect(signalOutcome(signal, [at('03', 90), at('05', 103)], now)).toEqual({ outcome: 'stop', result: expect.closeTo(-10) });
+    expect(signalOutcome(signal, [at('03', 101)], now)).toEqual({ outcome: 'time', result: expect.closeTo(1) });
+    expect(signalOutcome(signal, [at('03', 101)], Date.parse('2026-12-05T00:00:00Z')).outcome).toBe('open');
+  });
+  it('sends an alert once, when its condition is met on a fresh price', async () => {
+    const now = Date.parse('2026-12-31T00:00:00Z'), reading = { symbol: 'AAPL', signal: 'buy' as const, currentPrice: 101, dataTimestamp: '2026-12-30T21:00:00Z' };
+    const change = { condition_type: 'signal_change', target_price: null, payload: { lang: 'ar', reading: 'hold' } };
+    expect(alertResult(change, reading, now)).toBe('تغيرت القراءة من انتظار إلى شراء');
+    expect(alertResult(change, { ...reading, signal: 'hold' }, now)).toBeNull();
+    expect(alertResult(change, { ...reading, dataTimestamp: '2026-12-01T21:00:00Z' }, now)).toBeNull();
+    expect(alertResult({ condition_type: 'price_above', target_price: '101', payload: { lang: 'en' } }, reading, now)).toBe('Price is 101');
+    expect(alertResult({ condition_type: 'price_below', target_price: 100, payload: {} }, reading, now)).toBeNull();
+    expect(alertResult({ condition_type: 'price_above', target_price: null, payload: {} }, reading, now)).toBeNull();
+    const fresh = { ...reading, currentPrice: 950, dataTimestamp: new Date().toISOString() };
+    expect(await deliverTraderAlerts(createClient() as never, [fresh])).toEqual({ sent: 1 });
+    expect(writes().map(item => `${item.op} ${item.table}`)).toEqual(['update trader_alerts', 'insert notifications']);
+    state.calls = []; state.updated = false;
+    expect(await deliverTraderAlerts(createClient() as never, [fresh])).toEqual({ sent: 0 });
+    expect(writes().some(item => item.table === 'notifications')).toBe(false);
+  });
+  it('keeps the follow tab useful without trading access', async () => {
+    state.trader = false;
+    const { status, json } = await call('follow');
+    expect(status).toBe(200);
+    expect(block(json.screen, 'rows')[0].items[0]).toMatchObject({ title: 'بيت التمويل' });
+    expect(block(json.screen, 'tiles')[0].items).toHaveLength(1);
+    expect(state.calls.some(item => item.table === 'trader_scan_results' || item.table === 'trader_followed_trades')).toBe(false);
   });
   it('refuses a trade whose target is on the wrong side', async () => {
     const { status } = await call('trade-add', { body: { action: 'add-trade', values: { symbol: 'AAPL', action: 'buy', entryPrice: '100', targetPrice: '90' } } });
@@ -273,13 +350,15 @@ describe('stock page', () => {
 });
 
 describe('analysis and Shariah pages', () => {
-  const reading = { recommendation: 'WAIT', confidence: 64, risk: 'LOW', factors: [{ factor: 'TECHNICAL', availability: 'AVAILABLE', directionalBias: 'BEARISH' }], marketPrice: { available: true, value: 3532.4, currency: 'USD', observedAt: '2026-12-30T20:04:00Z' }, dataCompleteness: { percentage: 87 }, asset: { name: 'Gold / US Dollar' } };
+  const reading = { recommendation: 'WAIT', confidence: 64, risk: 'LOW', factors: [{ factor: 'TECHNICAL', availability: 'AVAILABLE', directionalBias: 'BEARISH', normalizedScore: -11, evidence: [{ labelKey: 'intelligence_evidence_price_vs_sma20', value: -1.4 }, { labelKey: 'intelligence_evidence_rsi14', value: 46.8 }] }], recommendationDecision: { reasonCode: 'SCORE_WITHIN_WAIT_BAND' }, marketPrice: { available: true, value: 3532.4, currency: 'USD', observedAt: '2026-12-30T20:04:00Z' }, dataCompleteness: { percentage: 87 }, asset: { name: 'Gold / US Dollar' } };
   it('asks again once when the price source is slow, and sends only what the site sends', async () => {
     history.asked = []; history.analyses = [{ status: 504, body: { ok: false, error: { code: 'PROVIDER_TIMEOUT' } } }, { status: 200, body: { ok: true, result: reading } }];
     const { status, json } = await call('analysis', { query: '?symbol=XAUUSD&type=COMMODITY&lang=en' });
     expect(status).toBe(200);
     expect(block(json.screen, 'headline')[0]).toMatchObject({ value: 'Wait', share: 0.64 });
-    expect(block(json.screen, 'rows')[0].items[0]).toMatchObject({ title: 'Technical trend', value: 'Down', tone: 'fall' });
+    expect(block(json.screen, 'balance')[0].items[0]).toEqual({ label: 'Technical trend', value: 'Down', share: -0.5 });
+    expect(block(json.screen, 'figures')[1].items).toMatchObject([{ value: '−1.4%', tone: 'fall' }, { value: '47' }]);
+    expect(block(json.screen, 'text')[0].body).toContain('neither');
     expect(history.asked).toHaveLength(2);
     expect(history.asked[0]).toMatchObject({ asset: { symbol: 'XAUUSD', assetType: 'COMMODITY' } });
   });

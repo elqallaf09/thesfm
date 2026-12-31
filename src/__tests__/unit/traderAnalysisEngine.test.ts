@@ -1,3 +1,4 @@
+import { scanMeasures } from '@/lib/trader/scanMeasures';
 import { describe, expect, it, vi } from 'vitest';
 import { analyzeStock } from '@/lib/trader/analysisEngine';
 import type { MarketCandle, MarketQuote, TradableAsset } from '@/lib/trader/types';
@@ -150,5 +151,20 @@ describe('trader analysis engine', () => {
     const reward = result.currentPrice - result.targetPrice!, risk = result.stopLoss! - result.currentPrice;
     expect(result.signal).toBe('sell');
     expect(risk / reward).toBeCloseTo(result.backtest!.slAtrMultiple / result.backtest!.tpAtrMultiple, 1);
+  });
+
+  it('counts each past case once, never two that share the same days', () => {
+    // The target is about eight days away, so 141 days hold fewer than twenty separate cases. Counting every third day gave 47.
+    const slow = makeCandles(240, 100, 0.45).map(candle => ({ ...candle, high: candle.close + 4, low: candle.close - 4 }));
+    const samples = analyzeStock({ asset, quote: makeQuote(slow.at(-1)!.close), candles: slow }).backtest!.samples;
+    expect(samples).toBeGreaterThan(5);
+    expect(samples).toBeLessThan(20);
+  });
+
+  it('stores why a reading was or was not published', () => {
+    const falling = makeCandles(240, 220, -0.45);
+    const read = (candles: MarketCandle[]) => scanMeasures(analyzeStock({ asset, quote: makeQuote(candles.at(-1)!.close), candles }));
+    expect(read(falling)).toMatchObject({ rules: 2, gate: 'passed', trend: 'bearish' });
+    expect(read(falling.map(candle => ({ ...candle, volume: 500 })))).toMatchObject({ gate: 'thin' });
   });
 });

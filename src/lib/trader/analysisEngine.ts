@@ -431,7 +431,11 @@ function backtestFirstTouch(candles: MarketCandle[], quote: MarketQuote): Backte
   const limit = candles.length - horizonDays;
   const start = Math.max(60, Math.min(200, Math.floor(candles.length * 0.35)));
 
-  for (let index = start; index < limit; index += 3) {
+  // Each case starts after the previous one ended. Cases that share the same days are
+  // one move counted several times, which made a lucky month look like a dozen wins.
+  let index = start, next = start;
+  for (; index < limit; index = next) {
+    next = index + 3;
     const entry = candles[index].close;
     if (!Number.isFinite(entry) || entry <= 0) continue;
 
@@ -449,6 +453,7 @@ function backtestFirstTouch(candles: MarketCandle[], quote: MarketQuote): Backte
     const takeProfit = entry + direction * atrValue * TP1_ATR_MULTIPLE;
     const stopLoss = entry - direction * atrValue * SL_ATR_MULTIPLE;
     let outcome: boolean | null = null;
+    let ended = index + horizonDays;
 
     // محاكاة أول ملامسة: أيهما يُلمس أولا، الهدف الأول أم الوقف؟
     for (let step = index + 1; step <= index + horizonDays; step += 1) {
@@ -456,6 +461,7 @@ function backtestFirstTouch(candles: MarketCandle[], quote: MarketQuote): Backte
       if (!candle || !Number.isFinite(candle.high) || !Number.isFinite(candle.low)) continue;
       const hitStop = direction === 1 ? candle.low <= stopLoss : candle.high >= stopLoss;
       const hitTarget = direction === 1 ? candle.high >= takeProfit : candle.low <= takeProfit;
+      if (hitStop || hitTarget) ended = step;
       if (hitStop) { outcome = false; break; } // تحفظي: تلامس الاثنين بنفس الشمعة يُحسب خسارة
       if (hitTarget) { outcome = true; break; }
     }
@@ -463,6 +469,7 @@ function backtestFirstTouch(candles: MarketCandle[], quote: MarketQuote): Backte
     // The figure is published as a first-target hit rate, so a trade that ran out of
     // time without touching its target is not a hit.
     samples.push({ success: outcome === true });
+    next = ended + 1;
   }
 
   if (samples.length < 3) {
@@ -517,6 +524,7 @@ export function analyzeStock(input: {
   confidence = clamp(Math.round(confidence), 0, 100);
 
   let signal: 'buy' | 'sell' | 'hold' = 'hold';
+  let gate: NonNullable<StockAnalysisResult['gate']> = 'no-direction';
   if (candleCount >= 60 && !stale && confidence >= 55) {
     if (breakdown.totalScore >= 25 && agreement >= conflict) signal = 'buy';
     else if (breakdown.totalScore <= -25 && conflict >= agreement) signal = 'sell';
@@ -529,6 +537,7 @@ export function analyzeStock(input: {
     const illiquid = (input.quote.currency || input.asset.currency) === 'USD' && dailyValue !== null && dailyValue < MIN_DAILY_VALUE_USD;
     if (targetPercent < MIN_TARGET_PERCENT || illiquid) {
       signal = 'hold';
+      gate = illiquid ? 'thin' : 'small-move';
       confidence = Math.min(confidence, 58);
       reasons.push(illiquid ? 'Too little is traded each day to publish a signal.' : 'The usual price move is too small to publish a signal.');
       reasonsAr.push(illiquid ? 'التداول اليومي قليل، لذلك لا تُنشر إشارة.' : 'حركة السعر المعتادة صغيرة، لذلك لا تُنشر إشارة.');
@@ -548,11 +557,13 @@ export function analyzeStock(input: {
   if (signal !== 'hold') {
     if (backtest.winRate === null || backtest.samples < PRECISION_MIN_SAMPLES) {
       signal = 'hold';
+      gate = 'few-cases';
       confidence = Math.min(confidence, 58);
       reasons.push(`Precision mode: backtest samples (${backtest.samples}) are insufficient to prove a ${PRECISION_MIN_WINRATE}% hit rate, so no signal is published.`);
       reasonsAr.push(`وضع الدقة العالية: عينات الاختبار الخلفي (${backtest.samples}) غير كافية لإثبات نسبة نجاح ${PRECISION_MIN_WINRATE}%، لذلك لا تُنشر الإشارة.`);
     } else if (backtest.winRate < PRECISION_MIN_WINRATE) {
       signal = 'hold';
+      gate = 'below-required';
       confidence = Math.min(confidence, 62);
       reasons.push(`Precision mode: this setup's historical first-target hit rate is ${backtest.winRate}%, below the required ${PRECISION_MIN_WINRATE}%.`);
       reasonsAr.push(`وضع الدقة العالية: نسبة إصابة هذا الإعداد تاريخياً ${backtest.winRate}% وهي أقل من الحد المطلوب ${PRECISION_MIN_WINRATE}%.`);
@@ -560,6 +571,7 @@ export function analyzeStock(input: {
       // ثقة مبنية على النتائج المقاسة (تنعيم لابلاس لتجنب المبالغة مع العينات القليلة)
       const smoothedWinRate = ((backtest.wins + 2) / (backtest.samples + 4)) * 100;
       precisionMode.passed = true;
+      gate = 'passed';
       confidence = clamp(Math.round(Math.min(96, smoothedWinRate * 0.7 + confidence * 0.3)), 62, 96);
       reasons.push(`Passed the precision filter: ${backtest.winRate}% first-target hit rate across ${backtest.samples} historical trades on this symbol.`);
       reasonsAr.push(`اجتاز فلتر الدقة العالية: إصابة الهدف الأول ${backtest.winRate}% عبر ${backtest.samples} صفقة تاريخية على نفس الرمز.`);
@@ -636,5 +648,6 @@ export function analyzeStock(input: {
     currency: input.quote.currency || input.asset.currency,
     backtest,
     precisionMode,
+    gate,
   };
 }

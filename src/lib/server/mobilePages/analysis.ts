@@ -6,7 +6,7 @@ import { INTELLIGENCE_ASSET_TYPES, type AnalysisResult, type DirectionalBias, ty
 import type { MobileScreen, PageBlock, PageTone } from '@/lib/mobile/pageContract';
 import { loadShariahPublicCatalog } from '@/lib/server/shariahPublicCatalog';
 import { assetPrice } from './asset';
-import { day, invalid, moment, PageProblem, plain, say, unavailable, type PageContext, type PageLang } from './context';
+import { change, day, invalid, moment, PageProblem, plain, say, toneOf, unavailable, type PageContext, type PageLang } from './context';
 
 const SYMBOL = /^[A-Za-z0-9.^=:_/-]{1,32}$/;
 type Catalog = Awaited<ReturnType<typeof loadShariahPublicCatalog>>['items'];
@@ -99,18 +99,52 @@ const FACTORS: Record<IntelligenceFactorKey, [string, string, string]> = {
   MOMENTUM: ['قوة الحركة', 'Momentum', 'Momentum'], LIQUIDITY: ['السيولة', 'Liquidity', 'Liquidité'], VOLATILITY: ['التذبذب', 'Volatility', 'Volatilité'], RISK: ['المخاطرة', 'Risk', 'Risque'], SHARIA: ['الشريعة', 'Shariah', 'Charia'],
 };
 
+/** The largest score each factor can give today. Trend is an average of three signs, so it never passes 22. */
+const FULL_SCALE: Partial<Record<IntelligenceFactorKey, number>> = { TECHNICAL: 22, MOMENTUM: 60, FUNDAMENTAL: 40, SENTIMENT: 100, NEWS: 100, MACRO: 100 };
+
+function reasonFor(result: AnalysisResult, lang: PageLang): string {
+  switch (result.recommendationDecision?.reasonCode) {
+    case 'SCORE_WITHIN_WAIT_BAND': return say(lang, 'الأدلة ما ترجح شراء ولا بيع. هذا هو الغالب: المحرك متحفظ، ونادر يطلع منه غير الانتظار.', 'The evidence favours neither buying nor selling. That is the usual answer: the engine is cautious and rarely says anything else.', 'Les données ne favorisent ni l’achat ni la vente. C’est la réponse habituelle : le moteur est prudent.');
+    case 'STRONG_SIGNALS_CONFLICT': return say(lang, 'الأدلة القوية متضاربة: جزء يدعمه وجزء ضده.', 'Strong evidence conflicts: some for it, some against.', 'Des données fortes se contredisent.');
+    case 'VERY_HIGH_RISK_PREVENTS_DIRECTIONAL_OUTPUT': case 'HIGH_RISK_BLOCKED_BUY': return say(lang, 'المخاطرة عالية، فما يعطي المحرك إشارة شراء.', 'Risk is high, so the engine gives no buy.', 'Le risque est élevé : pas de signal d’achat.');
+    case 'DIRECTIONAL_CONFIDENCE_BELOW_THRESHOLD': return say(lang, 'البيانات المتوفرة ما تكفي لثقة بالاتجاه.', 'There is too little evidence for a direction.', 'Trop peu de données pour une direction.');
+    default: return '';
+  }
+}
+
+const EVIDENCE: Record<string, { ar: string; en: string; fr: string; show: (value: number, lang: PageLang) => string; signed?: boolean }> = {
+  price_vs_sma20: { ar: 'السعر عن متوسط 20 يوم', en: 'Price vs 20-day average', fr: 'Cours / moyenne 20 j', show: change, signed: true },
+  sma20_vs_sma50: { ar: 'متوسط 20 عن متوسط 50', en: '20-day vs 50-day average', fr: 'Moyenne 20 j / 50 j', show: change, signed: true },
+  rsi14: { ar: 'مؤشر القوة النسبية', en: 'Relative strength', fr: 'Force relative', show: (value, lang) => plain(value, lang, 0) },
+  change_5_period: { ar: 'آخر 5 جلسات', en: 'Last 5 sessions', fr: '5 dernières séances', show: change, signed: true },
+  change_20_period: { ar: 'آخر 20 جلسة', en: 'Last 20 sessions', fr: '20 dernières séances', show: change, signed: true },
+  price_earnings_ratio: { ar: 'مكرر الربح', en: 'Price to earnings', fr: 'Cours / bénéfice', show: (value, lang) => plain(value, lang, 1) },
+  annualized_volatility: { ar: 'التذبذب السنوي', en: 'Yearly volatility', fr: 'Volatilité annuelle', show: (value, lang) => `${plain(value, lang, 0)}%` },
+  // Fewer shares than usual says the market is quiet, not that the stock is hard to sell.
+  recent_volume_ratio: { ar: 'التداول في 5 جلسات عن المعتاد', en: '5-session trading vs usual', fr: 'Échanges sur 5 séances / habituel', show: (value, lang) => `${plain(value, lang, 2)}×` },
+};
+function evidenceFigures(result: AnalysisResult, lang: PageLang) {
+  const found = result.factors.flatMap(factor => factor.availability === 'UNAVAILABLE' ? [] : factor.evidence ?? []);
+  return Object.entries(EVIDENCE).flatMap(([key, shape]) => {
+    const value = Number(found.find(item => item.labelKey.endsWith(key))?.value ?? Number.NaN);
+    return Number.isFinite(value) ? [{ label: say(lang, shape.ar, shape.en, shape.fr), value: shape.show(value, lang), ...(shape.signed ? { tone: toneOf(value) } : {}) }] : [];
+  });
+}
+
 function resultBlocks(result: AnalysisResult, symbol: string, lang: PageLang): PageBlock[] {
   const call = { BUY: [say(lang, 'شراء', 'Buy', 'Achat'), 'rise'], SELL: [say(lang, 'بيع', 'Sell', 'Vente'), 'fall'], WAIT: [say(lang, 'انتظر', 'Wait', 'Attendre'), undefined], INSUFFICIENT_DATA: [say(lang, 'البيانات ما تكفي', 'Not enough data', 'Données insuffisantes'), undefined] }[result.recommendation] as [string, PageTone | undefined];
   const risk = { LOW: say(lang, 'منخفضة', 'Low', 'Faible'), MEDIUM: say(lang, 'متوسطة', 'Medium', 'Moyen'), HIGH: say(lang, 'عالية', 'High', 'Élevé'), VERY_HIGH: say(lang, 'عالية جداً', 'Very high', 'Très élevé'), UNAVAILABLE: '—' }[result.risk];
-  const factors = result.factors.filter(factor => factor.availability !== 'UNAVAILABLE' && !['RISK', 'SHARIA', 'LIQUIDITY', 'VOLATILITY'].includes(factor.factor));
-  const price = result.marketPrice;
+  const readable = result.factors.filter(factor => factor.availability !== 'UNAVAILABLE' && factor.normalizedScore !== null && FULL_SCALE[factor.factor]);
+  const price = result.marketPrice, why = reasonFor(result, lang), numbers = evidenceFigures(result, lang);
   return [
     { kind: 'headline', label: say(lang, 'قراءة المحرك', 'Engine reading', 'Lecture du moteur'), value: call[0], tone: call[1], ...(result.recommendation === 'INSUFFICIENT_DATA' ? {} : { share: result.confidence / 100, detail: say(lang, `ثقة ${plain(result.confidence, lang, 0)}% في الأدلة، وليست احتمال ربح`, `${plain(result.confidence, lang, 0)}% confidence in the evidence, not odds of profit`, `Confiance de ${plain(result.confidence, lang, 0)} % dans les données, pas une probabilité de gain`) }) },
     { kind: 'figures', items: [
       ...(price.available ? [{ label: say(lang, 'السعر', 'Price', 'Cours'), value: assetPrice(price.value, symbol.endsWith('.KW') && price.value > 20 ? '' : symbol, price.currency, lang), detail: price.observedAt ? moment(price.observedAt, lang) : undefined }] : []),
       { label: say(lang, 'المخاطرة', 'Risk', 'Risque'), value: risk }, { label: say(lang, 'اكتمال البيانات', 'Data coverage', 'Couverture des données'), value: `${plain(result.dataCompleteness.percentage, lang, 0)}%` },
     ] },
-    { kind: 'rows', title: say(lang, 'على أي أساس؟', 'Based on what?', 'Sur quelle base ?'), empty: say(lang, 'ما توفرت عوامل كافية.', 'Too few factors were available.', 'Trop peu de facteurs disponibles.'), items: factors.map(factor => ({ id: factor.factor, title: say(lang, ...FACTORS[factor.factor]), ...bias(factor.directionalBias, lang) })) },
+    ...(why ? [{ kind: 'text' as const, title: say(lang, 'ليش هذي القراءة؟', 'Why this reading?', 'Pourquoi cette lecture ?'), body: why }] : []),
+    ...(readable.length ? [{ kind: 'balance' as const, title: say(lang, 'شنو يدعمه وشنو يضعفه', 'What supports and what weighs', 'Ce qui soutient et ce qui pèse'), items: readable.map(factor => ({ label: say(lang, ...FACTORS[factor.factor]), value: bias(factor.directionalBias, lang).value, share: Math.max(-1, Math.min(1, factor.normalizedScore! / FULL_SCALE[factor.factor]!)) })) }] : []),
+    ...(numbers.length ? [{ kind: 'figures' as const, title: say(lang, 'الأرقام اللي اعتمد عليها', 'The figures behind it', 'Les chiffres utilisés'), items: numbers }] : []),
   ];
 }
 
