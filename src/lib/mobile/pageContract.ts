@@ -20,7 +20,7 @@ export type PageAction = {
   prompt?: string;
 };
 
-export type PageIcon = 'stock' | 'property' | 'crypto' | 'metal' | 'other' | 'target' | 'radar' | 'trend' | 'bars';
+export type PageIcon = 'stock' | 'property' | 'crypto' | 'metal' | 'other' | 'target' | 'radar' | 'trend' | 'bars' | 'up' | 'bell' | 'calendar' | 'scale' | 'eye';
 
 export type PageFigure = { label: string; value: string; detail?: string; tone?: PageTone };
 export type PageRow = {
@@ -41,6 +41,12 @@ export type PageRow = {
   badge?: { label: string; tone?: PageTone };
   /** A small bar beside `valueDetail`, 0 to 1. */
   share?: number;
+  /** Where a line crosses the `share` bar, 0 to 1. With it the bar is wide and stands alone. */
+  mark?: number;
+  /** A bar under the row, with a word at each end. */
+  progress?: { share: number; start: string; end: string };
+  /** Recent prices, oldest first, for a small line. */
+  spark?: number[];
   actions?: PageAction[];
 };
 export type PageBar = { label: string; value: string; share: number; tone?: PageTone };
@@ -76,12 +82,16 @@ export type PageField = {
 
 export type PageBlock =
   /** The one figure a page is about, on the brand colour. */
-  | { kind: 'hero'; label: string; value: string; change?: string; changeTone?: PageTone; changeLabel?: string; detail?: string; segments?: Array<{ label: string; value: string; share: number }>; share?: number; stats?: Array<{ label: string; value: string }> }
-  /** One-tap filters. The choice becomes the page parameter `param`. With `menu`, one small menu under that name. */
-  | { kind: 'chips'; menu?: string; param: string; value: string; options: Array<{ value: string; label: string; icon?: PageIcon }> }
+  | { kind: 'hero'; label: string; value: string; change?: string; changeTone?: PageTone; changeLabel?: string; detail?: string; segments?: Array<{ label: string; value: string; share: number }>; share?: number; stats?: Array<{ label: string; value: string }>; points?: number[] }
+  /** One-tap filters. The choice becomes the page parameter `param`. With `menu`, one small menu under that name; with `grid`, large buttons two by two. */
+  | { kind: 'chips'; menu?: string; grid?: boolean; param: string; value: string; options: Array<{ value: string; label: string; icon?: PageIcon }> }
   | { kind: 'buttons'; items: Array<{ label: string; primary?: boolean; link?: PageLink; action?: PageAction }> }
   /** Square shortcuts to other pages. */
   | { kind: 'tiles'; title?: string; items: Array<{ label: string; icon: PageIcon; link: PageLink }> }
+  /** What pulls a reading up and what pulls it down. `share` runs from -1 to 1. */
+  | { kind: 'balance'; title?: string; items: Array<{ label: string; value: string; share: number }> }
+  /** One setting that is on or off. `action` is what a tap sends. */
+  | { kind: 'switch'; label: string; detail?: string; on: boolean; action: PageAction }
   | { kind: 'text'; title?: string; body: string; muted?: boolean }
   /** `logo` is a path on this site that answers with a PNG, or 404 when no verified logo exists. */
   | { kind: 'asset'; symbol: string; name: string; logo: string; price: string; change?: string; detail?: string; tone?: PageTone }
