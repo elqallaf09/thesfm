@@ -181,6 +181,7 @@ describe('market-news normalization and security', () => {
     expect(parsed.rejectedByReason.missing_or_invalid_date).toBe(1);
     expect(parsed.rejectedByReason.missing_or_unsafe_url).toBe(1);
     expect(sanitizeExternalText('<img src=x onerror=alert(1)>Clean')).toBe('Clean');
+    expect(sanitizeExternalText('Service fees&amp;nbsp;&amp;nbsp;Argaam')).toBe('Service fees Argaam');
   });
 
   it('drops a publisher outage page without dropping news about maintenance', () => {
