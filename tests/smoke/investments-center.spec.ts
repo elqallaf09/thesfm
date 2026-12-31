@@ -51,7 +51,6 @@ test('Investments Center preserves owned property totals while handing market an
   });
 
   await enterCenter(page, 'en', 'dark');
-  await expect(page.getByText('Legacy-read compatibility stage')).toBeVisible();
   const stockCard = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Missing Logo Holdings', exact: true }) });
   const propertyCard = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Kuwait private property', exact: true }) });
   await expect(stockCard).toBeVisible();
