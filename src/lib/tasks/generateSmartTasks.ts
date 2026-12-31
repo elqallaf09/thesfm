@@ -1,3 +1,4 @@
+import { nextRenewalDate } from '@/lib/subscriptions/monthlySubscriptions';
 import { normalizeDigits } from '@/lib/locale';
 import { summarizeWorkflowReportReadiness } from '@/lib/reports/reportReadiness';
 import { calculateDebtSchedule, debtPaymentMonth } from '@/lib/debts/calculateDebtSchedule';
@@ -500,6 +501,12 @@ function daysUntil(value: unknown, today = new Date()) {
   return Math.round((target - base) / DAY_MS);
 }
 
+/** The recorded renewal is one of many. The reminder is about the next one. */
+function comingRenewal(value: unknown, cycle: unknown, now: Date) {
+  const recorded = parseDate(value);
+  return recorded ? nextRenewalDate(dateKey(recorded), cycle === 'weekly' || cycle === 'quarterly' || cycle === 'yearly' || cycle === 'daily' ? cycle : 'monthly', now) : null;
+}
+
 function amount(value: unknown) {
   if (typeof value === 'string') {
     const parsed = Number(normalizeDigits(value).replace(/[^\d.-]/g, ''));
@@ -717,7 +724,7 @@ export function generateSmartTasks({
     const isSubscription = marker.includes('subscription');
     const status = String(enhanced.subscription_status ?? enhanced.status ?? row.status ?? 'active').toLowerCase();
     const due = isSubscription
-      ? enhanced.next_renewal_date ?? row.next_renewal_date ?? row.date
+      ? comingRenewal(enhanced.next_renewal_date ?? row.next_renewal_date ?? row.date, enhanced.billing_frequency, now)
       : row.due_date;
     const diff = daysUntil(due, now);
     if (isClosedStatus(status) || ['paid', 'paused', 'expired'].includes(status) || diff === null || diff > 7) return;

@@ -159,7 +159,7 @@ export function InvestmentCenter({ assetClass = 'overview' }: { assetClass?: Inv
         {isLoading ? <section className={styles.state}>{text('loading')}</section> : error ? <section className={styles.state} role="alert">{text('error')}</section> : (
           <>
             <section className={styles.summaryGrid} aria-label={text('overview')}>
-              <Metric label={text('totalValue')} value={valueCoverage ? formatCurrency(totalValue, currency, lang) : text('unavailable')} detail={`${valueCoverage}/${items.length} · ${text('excluded')}`} />
+              <Metric label={text('totalValue')} value={valueCoverage ? formatCurrency(totalValue, currency, lang) : text('unavailable')} detail={valueCoverage < items.length ? `${valueCoverage}/${items.length} · ${text('excluded')}` : `${valueCoverage}/${items.length}`} />
               <Metric label={text('totalInvested')} value={costCoverage ? formatCurrency(totalCost, currency, lang) : text('unavailable')} detail={`${costCoverage}/${items.length} · ${text('recordedOnly')}`} />
               <Metric label={text('gainLoss')} value={text('unavailable')} detail={text('notCalculated')} />
               <Metric label={text('valueCoverage')} value={`${valueCoverage}/${items.length}`} detail={text('recordedOnly')} />

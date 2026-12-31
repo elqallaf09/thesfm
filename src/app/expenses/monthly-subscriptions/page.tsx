@@ -721,7 +721,9 @@ export default function MonthlySubscriptionsPage() {
     const monthlyNative = toNumber(meta.monthly_amount ?? row.amount ?? monthlyEquivalent(originalAmount, billingCycle));
     const annualNative = toNumber(meta.yearly_amount ?? annualEquivalent(originalAmount, billingCycle));
     const startDate = String(meta.subscription_start_date ?? row.start_date ?? row.date ?? '').slice(0, 10);
-    const renewal = String(meta.next_renewal_date ?? row.date ?? nextRenewalDate(startDate, billingCycle) ?? '').slice(0, 10);
+    const recordedRenewal = String(meta.next_renewal_date ?? row.date ?? startDate ?? '').slice(0, 10);
+    // An active subscription renews again every cycle; a stopped one keeps its last recorded date.
+    const renewal = ['active', 'trial'].includes(status) ? nextRenewalDate(recordedRenewal, billingCycle) ?? recordedRenewal : recordedRenewal;
     const convertedMonthly = convertCurrencyAmount(monthlyNative, currency, baseCurrency, fxRates);
     return {
       row,
@@ -1038,7 +1040,8 @@ export default function MonthlySubscriptionsPage() {
   }
 
   function renewalText(view: SubscriptionView) {
-    if (view.daysUntilRenewal === null) return copy.missingDate;
+    // A paused subscription keeps an old date. Counting days since then says nothing.
+    if (view.daysUntilRenewal === null || view.daysUntilRenewal < 0) return copy.missingDate;
     if (view.daysUntilRenewal === 0) return copy.today;
     if (view.daysUntilRenewal === 1) return copy.tomorrow;
     return `${copy.remaining} ${view.daysUntilRenewal} ${copy.day}`;
@@ -1091,7 +1094,7 @@ export default function MonthlySubscriptionsPage() {
           <Kpi icon={ReceiptIcon} label={copy.summaryMonthly} value={formatSubscriptionMoney(totals.monthly, baseCurrency, locale)} />
           <Kpi icon={CalendarDays} label={copy.summaryAnnual} value={formatSubscriptionMoney(totals.yearly, baseCurrency, locale)} />
           <Kpi icon={CreditCard} label={copy.activeCount} value={String(totals.activeCount)} />
-          <Kpi icon={Sparkles} label={copy.highest} value={totals.highest ? `${totals.highest.name} ? ${formatSubscriptionMoney(totals.highest.monthlyBase ?? 0, baseCurrency, locale)}` : formatSubscriptionMoney(0, baseCurrency, locale)} />
+          <Kpi icon={Sparkles} label={copy.highest} value={totals.highest ? `${totals.highest.name} · ${formatSubscriptionMoney(totals.highest.monthlyBase ?? 0, baseCurrency, locale)}` : formatSubscriptionMoney(0, baseCurrency, locale)} />
         </section>
 
         {formOpen && (
