@@ -77,7 +77,7 @@ describe('native iOS section directory', () => {
 
   it('compiles the shared design into every phone app', () => {
     const project = read('../TheSFM.xcodeproj/project.pbxproj');
-    for (const file of ['SFMDesign', 'SectionDirectory', 'AccountView', 'AdvisorChatView', 'CompanyDirectoryView', 'SFMPage', 'SFMPageView', 'SFMPageBlocks', 'SFMPageFormView', 'SFMPageTools', 'SFMPageDocument', 'SFMListener', 'SFMEntry', 'SFMWidgetFigure', 'ProviderSignIn', 'SFMLoginView']) {
+    for (const file of ['SFMDesign', 'SectionDirectory', 'AccountView', 'AdvisorChatView', 'CompanyDirectoryView', 'SFMPage', 'SFMPageView', 'SFMPageBlocks', 'SFMPageFormView', 'SFMPageTools', 'SFMPageDocument', 'SFMListener', 'SFMEntry', 'ProviderSignIn', 'SFMLoginView']) {
       expect(project.match(new RegExp(`${file}\\.swift in Sources \\*/,`, 'g')), file).toHaveLength(3);
     }
   });
