@@ -1153,7 +1153,7 @@
 				DEVELOPMENT_TEAM = "";
 				CODE_SIGN_ENTITLEMENTS = TheSFM/App/Investor.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
+				INFOPLIST_FILE = TheSFM/App/InvestorConfig.plist;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Investor";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Investor بصمة الوجه لحماية بيانات حسابك.";
@@ -1162,7 +1162,6 @@
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "يتعرف على كلامك عشان يعبّي المصروف بدالك. ما نحفظ التسجيل.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
-				INFOPLIST_KEY_UIBackgroundModes = audio;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -1197,7 +1196,7 @@
 				DEVELOPMENT_TEAM = "";
 				CODE_SIGN_ENTITLEMENTS = TheSFM/App/Investor.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = TheSFM/App/ClientConfig.plist;
+				INFOPLIST_FILE = TheSFM/App/InvestorConfig.plist;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Investor";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Investor بصمة الوجه لحماية بيانات حسابك.";
@@ -1206,7 +1205,6 @@
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "يتعرف على كلامك عشان يعبّي المصروف بدالك. ما نحفظ التسجيل.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
-				INFOPLIST_KEY_UIBackgroundModes = audio;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
