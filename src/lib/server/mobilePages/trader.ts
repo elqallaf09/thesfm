@@ -1,10 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { NextRequest } from 'next/server';
-import { GET as loadTrades, POST as saveTrade } from '@/app/api/followed-trades/route';
+import { POST as saveTrade } from '@/app/api/followed-trades/route';
 import type { MobileScreen, PageBlock, PageSignal } from '@/lib/mobile/pageContract';
 import { createServerSupabaseAdmin } from '@/lib/server/adminAccess';
 import { getTraderAccess } from '@/lib/server/traderAccess';
-import type { TradePerformanceRecord, TradePerformanceSummary, TradeStatus } from '@/lib/trader/tradePerformance';
+import { loadOwnTrades, type TradePerformanceRecord, type TradePerformanceSummary, type TradeStatus } from '@/lib/trader/tradePerformance';
+import { getUsStockUniverse } from '@/lib/trader/usStockUniverse';
 import { change, CURRENCY, invalid, moment, notSaved, numberFrom, PageProblem, plain, say, toneOf, unavailable, UUID, type PageContext, type PageLang } from './context';
 
 const SYMBOL = /^[A-Za-z0-9.^=:_/-]{1,40}$/;
@@ -28,8 +29,7 @@ function disclaimer(lang: PageLang): PageBlock {
 
 /** The scanner is shared, so its rows are read with the server key after the reader's access is checked. */
 async function traderAccess(context: PageContext): Promise<SupabaseClient> {
-  const owner = await context.owner();
-  const access = await getTraderAccess(context.request);
+  const [owner, access] = await Promise.all([context.owner(), getTraderAccess(context.request)]);
   if (!access.allowed || access.userId !== owner.userId) {
     throw new PageProblem('FORBIDDEN', 403, say(context.lang, 'هذا القسم مفتوح للحسابات المعتمدة في التداول فقط. اطلب التفعيل من الدعم.', 'This section is open to approved trading accounts only. Ask support to enable it.', 'Cette section est réservée aux comptes de trading approuvés. Demandez l’activation au support.'));
   }
@@ -67,8 +67,26 @@ export function reasonText(reason: string, lang: PageLang) {
   if (rsi) return say(lang, `مؤشر القوة النسبية ${rsi[1]}.`, reason, `Indice de force relative : ${rsi[1]}.`);
   const volume = reason.match(/^Volume ratio is ([\d.]+)x/);
   if (volume) return say(lang, `حجم التداول ${volume[1]} مرة من متوسط 20 يوماً.`, reason, `Volume : ${volume[1]} fois la moyenne sur 20 jours.`);
+  if (/^Trend signals are mixed/.test(reason)) return say(lang, 'إشارات الاتجاه متضاربة.', reason, 'Les signaux de tendance divergent.');
+  if (/^The model selected hold/.test(reason)) return say(lang, 'المحرك اختار الانتظار لأن الإشارات غير متفقة بما يكفي.', reason, 'Le moteur attend : les signaux ne concordent pas assez.');
+  if (/^Too little is traded/.test(reason)) return say(lang, 'التداول اليومي قليل، فما ننشر له إشارة.', reason, 'Trop peu d’échanges quotidiens pour publier un signal.');
+  if (/^The usual price move is too small/.test(reason)) return say(lang, 'حركة السعر المعتادة صغيرة، فما ننشر له إشارة.', reason, 'La variation habituelle est trop faible pour publier un signal.');
+  const measured = reason.match(/historical first-target hit rate is ([\d.]+)%, below the required ([\d.]+)%/);
+  if (measured) return say(lang, `وصل لهدفه الأول في ${measured[1]}% من الحالات السابقة، والمطلوب ${measured[2]}%.`, reason, `Premier objectif atteint dans ${measured[1]} % des cas passés ; ${measured[2]} % requis.`);
+  if (/^Precision mode: backtest samples/.test(reason)) return say(lang, 'الحالات السابقة قليلة، فما نقدر نقيس نجاح الإشارة.', reason, 'Trop peu de cas passés pour mesurer ce signal.');
   return reason;
 }
+
+/** Company names for the symbols on one screen. A name that is only the symbol again adds nothing. */
+async function companyNames(symbols: string[]): Promise<Map<string, string>> {
+  if (!symbols.length) return new Map();
+  const assets = await getUsStockUniverse(symbols).catch(() => []);
+  return new Map(assets.filter(asset => asset.name && asset.name.toUpperCase() !== asset.symbol).map(asset => [asset.symbol, asset.name.slice(0, 60)]));
+}
+const logoOf = (symbol: string) => `/api/mobile/logo/${encodeURIComponent(symbol)}`;
+/** A price older than this says nothing about today's market. */
+const STALE_MS = 5 * 86_400_000;
+const market = (lang: PageLang) => say(lang, 'السوق الأمريكي', 'US market', 'Marché américain');
 
 export function signalCard(row: ScanRow, lang: PageLang): PageSignal | null {
   const now = number(row.current_price), target = number(row.target_price), stop = number(row.stop_loss);
@@ -86,11 +104,10 @@ export function signalCard(row: ScanRow, lang: PageLang): PageSignal | null {
   };
 }
 
-async function tradeRequest(context: PageContext, handler: (request: NextRequest) => Promise<Response>, body?: unknown) {
-  const headers = new Headers({ authorization: context.request.headers.get('authorization') ?? '' });
-  if (body) headers.set('content-type', 'application/json');
+async function tradeRequest(context: PageContext, handler: (request: NextRequest) => Promise<Response>, body: unknown) {
+  const headers = new Headers({ authorization: context.request.headers.get('authorization') ?? '', 'content-type': 'application/json' });
   const response = await handler(new NextRequest(new URL('/api/followed-trades', context.request.url), {
-    method: body ? 'POST' : 'GET', headers, ...(body ? { body: JSON.stringify(body) } : {}),
+    method: 'POST', headers, body: JSON.stringify(body),
   }));
   return { status: response.status, payload: await response.json().catch(() => null) as Record<string, unknown> | null };
 }
@@ -130,11 +147,9 @@ export async function recommendationsPage(context: PageContext): Promise<MobileS
   return {
     title: say(lang, 'التوصيات', 'Recommendations', 'Recommandations'), message,
     blocks: [
-      { kind: 'form', method: 'GET', submit: say(lang, 'عرض', 'Show', 'Afficher'), note: runNote(run, lang), fields: [{
-        key: 'side', type: 'choice', label: say(lang, 'النوع', 'Type', 'Type'), value: side,
-        options: [{ value: 'all', label: say(lang, 'الكل', 'All', 'Toutes') }, { value: 'buy', label: sideLabel('buy', lang) }, { value: 'sell', label: sideLabel('sell', lang) }],
-      }] },
-      { kind: 'signals', items: rows.map(row => signalCard(row, lang)).filter((card): card is PageSignal => Boolean(card)), empty: say(lang, 'ما فيه توصيات من هذا النوع في آخر فحص.', 'The last scan found none of this type.', 'La dernière analyse n’en contient aucune.') },
+      { kind: 'chips', param: 'side', value: side, options: [{ value: 'all', label: say(lang, 'الكل', 'All', 'Toutes') }, { value: 'buy', label: sideLabel('buy', lang) }, { value: 'sell', label: sideLabel('sell', lang) }] },
+      { kind: 'text', muted: true, body: `${market(lang)} · ${runNote(run, lang)}` },
+      { kind: 'signals', items: rows.map(row => signalCard(row, lang)).filter((card): card is PageSignal => Boolean(card)), empty: say(lang, 'ما فيه توصية تستاهل الآن. ما ننشر إلا إذا كان الهدف واضح والسيولة كافية.', 'Nothing worth publishing now. A signal needs a real target and enough trading.', 'Rien à publier pour l’instant. Un signal exige un objectif réel et assez d’échanges.') },
       disclaimer(lang),
     ],
   };
@@ -194,26 +209,29 @@ export async function scannerPage(context: PageContext): Promise<MobileScreen> {
     if (symbol) query = query.gte('symbol', symbol).lt('symbol', `${symbol}\u{10FFFF}`);
     if (signal !== 'all') query = query.eq('signal', signal);
     if (risk !== 'all') query = query.eq('risk_level', risk);
-    query = symbol ? query.order('symbol') : query.order('confidence', { ascending: false, nullsFirst: false }).order('symbol');
+    // Technical strength ranks the market. The engine's confidence in "wait" would put quiet, untraded names first.
+    query = symbol ? query.order('symbol') : query.gte('data_timestamp', new Date(Date.now() - STALE_MS).toISOString()).order('total_score', { ascending: signal === 'sell', nullsFirst: false }).order('symbol');
     const { data, error } = await query.range(page * 40, page * 40 + 40);
     if (error) throw unavailable(lang);
     rows = data as unknown as ScanRow[];
   }
-  const shown = rows.slice(0, 40);
+  const shown = rows.slice(0, 40), names = await companyNames(shown.map(row => row.symbol));
   const all = say(lang, 'الكل', 'All', 'Tous');
+  const strength = (row: ScanRow) => { const score = number(row.total_score); return score === null ? undefined : say(lang, `قوة ${plain(score, lang, 1)} من 10`, `Strength ${plain(score, lang, 1)}/10`, `Force ${plain(score, lang, 1)}/10`); };
   const paging = (target: number, id: string, title: string) => ({ id, title, link: { page: 'scanner', params: { symbol, signal, risk, page: String(target) } } });
   return {
     title: say(lang, 'ماسح السوق', 'Market scanner', 'Scanner du marché'),
     blocks: [
-      { kind: 'form', method: 'GET', submit: say(lang, 'ابحث', 'Search', 'Rechercher'), note: runNote(run, lang), fields: [
-        { key: 'symbol', type: 'text', label: say(lang, 'رمز الأصل', 'Symbol', 'Symbole'), value: symbol, placeholder: 'AAPL' },
-        { key: 'signal', type: 'choice', label: say(lang, 'الإشارة', 'Signal', 'Signal'), value: signal, options: [{ value: 'all', label: all }, ...['buy', 'sell', 'hold'].map(value => ({ value, label: sideLabel(value, lang) }))] },
+      { kind: 'chips', param: 'signal', value: signal, options: [{ value: 'all', label: all }, ...['buy', 'sell', 'hold'].map(value => ({ value, label: sideLabel(value, lang) }))] },
+      { kind: 'form', method: 'GET', submit: say(lang, 'ابحث', 'Search', 'Rechercher'), note: `${market(lang)} · ${runNote(run, lang)}`, fields: [
+        { key: 'symbol', type: 'text', label: say(lang, 'رمز السهم', 'Symbol', 'Symbole'), value: symbol, placeholder: 'AAPL' },
         { key: 'risk', type: 'choice', label: say(lang, 'المخاطرة', 'Risk', 'Risque'), value: risk, options: [{ value: 'all', label: all }, ...['low', 'medium', 'high'].map(value => ({ value, label: riskLabel(value, lang) }))] },
       ] },
       { kind: 'rows', empty: say(lang, 'ما فيه نتائج بهالتصفية.', 'Nothing matches these filters.', 'Aucun résultat pour ces filtres.'), items: [
         ...shown.map(row => ({
-          id: row.id, title: row.symbol, detail: `${sideLabel(row.signal, lang)} · ${riskLabel(row.risk_level, lang)}`,
-          value: price(number(row.current_price), lang), valueDetail: number(row.confidence) === null ? undefined : say(lang, `ثقة ${plain(number(row.confidence)!, lang, 0)}%`, `${plain(number(row.confidence)!, lang, 0)}% confidence`, `Confiance ${plain(number(row.confidence)!, lang, 0)} %`),
+          id: row.id, title: names.get(row.symbol) ?? row.symbol, symbol: row.symbol, logo: logoOf(row.symbol),
+          detail: [names.has(row.symbol) ? row.symbol : '', sideLabel(row.signal, lang), riskLabel(row.risk_level, lang)].filter(Boolean).join(' · '),
+          value: price(number(row.current_price), lang), valueDetail: strength(row),
           tone: row.signal === 'buy' ? 'rise' as const : row.signal === 'sell' ? 'fall' as const : undefined,
           link: { page: 'scan-result', params: { id: row.id } },
         })),
@@ -239,12 +257,18 @@ export async function scanResultPage(context: PageContext): Promise<MobileScreen
   const row = data as ScanRow | null;
   if (!row) throw invalid(lang, 'النتيجة غير موجودة.', 'That result does not exist.', 'Ce résultat n’existe pas.');
   const card = signalCard(row, lang);
-  const reasons = (row.reasons ?? []).slice(card ? 2 : 0);
+  const reasons = (row.reasons ?? []).slice(card ? 2 : 0), name = (await companyNames([row.symbol])).get(row.symbol) ?? row.symbol;
+  const old = row.data_timestamp !== null && Date.now() - Date.parse(row.data_timestamp) > STALE_MS;
   return {
-    title: row.symbol, message,
+    title: name, message,
     blocks: [
+      ...(old ? [{ kind: 'text' as const, title: say(lang, 'السعر قديم', 'This price is old', 'Cours ancien'), body: say(lang, 'ما وصل سعر جديد لهذا السهم من أيام، فلا تعتمد على القراءة.', 'No new price has arrived for days, so do not rely on this reading.', 'Aucun nouveau cours depuis plusieurs jours : ne vous fiez pas à cette lecture.') }] : []),
       card ? { kind: 'signals', items: [card] } : { kind: 'headline', label: sideLabel(row.signal, lang), value: price(number(row.current_price), lang), detail: riskLabel(row.risk_level, lang) },
       ...(reasons.length ? [{ kind: 'rows' as const, title: say(lang, 'أسباب القراءة', 'Why', 'Pourquoi'), items: reasons.map((reason, index) => ({ id: String(index), title: reasonText(reason, lang) })) }] : []),
+      { kind: 'buttons', items: [
+        { label: say(lang, 'حلّل', 'Analyse', 'Analyser'), primary: true, link: { page: 'analysis', params: { symbol: row.symbol, type: 'STOCK', name } } },
+        { label: say(lang, 'الرسم البياني', 'Chart', 'Graphique'), link: { page: 'asset', params: { symbol: row.symbol, name } } },
+      ] },
       ...(row.data_timestamp ? [{ kind: 'text' as const, muted: true, body: say(lang, `وقت السعر: ${moment(row.data_timestamp, lang)}`, `Price time: ${moment(row.data_timestamp, lang)}`, `Heure du cours : ${moment(row.data_timestamp, lang)}`) }] : []),
       disclaimer(lang),
     ],
@@ -266,7 +290,7 @@ function summarize(trades: TradePerformanceRecord[]): Pick<TradePerformanceSumma
 
 export async function performancePage(context: PageContext): Promise<MobileScreen> {
   const { lang, values } = context;
-  await traderAccess(context);
+  const db = await traderAccess(context), owner = await context.owner();
   let message: string | undefined;
   if (context.action === 'add-trade') {
     const symbol = (values.symbol ?? '').trim().toUpperCase(), entryPrice = numberFrom(values.entryPrice);
@@ -284,9 +308,7 @@ export async function performancePage(context: PageContext): Promise<MobileScree
     if (saved.status !== 200 || !saved.payload?.ok) throw notSaved(lang);
     message = say(lang, 'انحفظت الصفقة.', 'Trade saved.', 'Transaction enregistrée.');
   }
-  const loaded = await tradeRequest(context, loadTrades);
-  if (loaded.status !== 200 || !loaded.payload?.ok) throw unavailable(lang);
-  const trades = (loaded.payload.trades as TradePerformanceRecord[]).filter(trade => OWN_TRADES.has(trade.sourceType));
+  const trades = (await loadOwnTrades(db as unknown as Parameters<typeof loadOwnTrades>[0], owner.userId)).filter(trade => OWN_TRADES.has(trade.sourceType));
   const { won, lost, open } = summarize(trades);
   const closed = won + lost;
   return {
