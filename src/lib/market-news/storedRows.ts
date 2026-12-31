@@ -1,6 +1,6 @@
 import type { createServerSupabaseAdmin } from '@/lib/server/adminAccess';
 
-type AdminClient = NonNullable<ReturnType<typeof createServerSupabaseAdmin>>;
+export type AdminClient = NonNullable<ReturnType<typeof createServerSupabaseAdmin>>;
 export type UnknownRecord = Record<string, unknown>;
 
 const WRITE_CHUNK_SIZE = 200;

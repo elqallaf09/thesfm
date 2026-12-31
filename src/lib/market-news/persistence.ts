@@ -10,7 +10,7 @@ import type {
 } from './types';
 import { areDuplicateStories } from './processing';
 import { publisherNetworkKey } from './providers/shared';
-import { changedRows, chunks, comparable, READ_CHUNK_SIZE, upsertRows, type UnknownRecord } from './storedRows';
+import { changedRows, chunks, comparable, READ_CHUNK_SIZE, upsertRows, type AdminClient, type UnknownRecord } from './storedRows';
 
 
 export type StoredNewsSort = 'latest' | 'importance' | 'official' | 'relevance';
