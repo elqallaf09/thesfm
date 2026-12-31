@@ -3,7 +3,7 @@ import { fetchTraderQuotes } from '@/lib/trader/marketQuotes';
 import { loadOwnTrades, type TradePerformanceRecord } from '@/lib/trader/tradePerformance';
 import { assetPrice } from './asset';
 import { change, day, invalid, money, moment, notSaved, numberFrom, PageProblem, plain, say, toneOf, unavailable, UUID, type PageContext, type PageLang } from './context';
-import { companyNames, disclaimer, logoOf, marketHero, move, OWN_TRADES, price, runNote, sideLabel, signalsText, statusLabel, SYMBOL, traderAccess, tradeResult, tradeRow } from './trader';
+import { companyNames, logoOf, marketHero, move, OWN_TRADES, price, runNote, sideLabel, signalsText, statusLabel, SYMBOL, traderAccess, tradeResult, tradeRow } from './trader';
 import { addAlert, loadAlerts, type TraderAlert } from './traderChoices';
 import { countRows, dailyReadings, latestPass, MEASURES, number } from './traderData';
 

@@ -38,6 +38,7 @@ const history = vi.hoisted(() => ({ body: {} as unknown, status: 200, analyses: 
 vi.mock('@/app/api/market/history/route', () => ({ GET: async () => Response.json(history.body, { status: history.status }) }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/market/fetchYahooQuote', () => ({ fetchYahooNormalizedQuote: async () => ({ available: true, symbolUsed: 'KFH.KW', price: 772, change: 1, changePercent: 0.5, currency: 'KWF', marketTime: '2026-12-30T10:00:00Z' }) }));
+vi.mock('@/lib/trader/marketQuotes', async original => ({ ...await original<object>(), fetchTraderQuotes: async (symbols: string[]) => symbols.map(symbol => ({ symbol, requestedSymbol: symbol, providerSymbol: symbol, available: true, price: 0.772, changePercent: 0.5, currency: symbol.endsWith('.KW') ? 'KWD' : 'USD', source: 'test', updatedAt: '2026-12-30T10:00:00Z' })) }));
 vi.mock('@/lib/market/fxRates', () => ({ getFxRate: async () => ({ available: true, rate: 1 }) }));
 vi.mock('@/lib/market/fetchAssetProfile', () => ({ fetchAssetProfile: async () => ({ profile: null }) }));
 vi.mock('@/app/api/intelligence/analyze/route', () => ({ POST: async (request: Request) => { history.asked.push(await request.json()); const next = history.analyses.shift()!; return Response.json(next.body, { status: next.status }); } }));
