@@ -51,7 +51,7 @@ import {
   annualEquivalent,
   isSpendActiveStatus,
   monthlyEquivalent,
-  nextRenewalDate,
+  comingRenewal, nextRenewalDate,
   normalizeSubscriptionSearch,
   type BillingCycle,
   type SubscriptionCategory,
@@ -721,9 +721,7 @@ export default function MonthlySubscriptionsPage() {
     const monthlyNative = toNumber(meta.monthly_amount ?? row.amount ?? monthlyEquivalent(originalAmount, billingCycle));
     const annualNative = toNumber(meta.yearly_amount ?? annualEquivalent(originalAmount, billingCycle));
     const startDate = String(meta.subscription_start_date ?? row.start_date ?? row.date ?? '').slice(0, 10);
-    const recordedRenewal = String(meta.next_renewal_date ?? row.date ?? startDate ?? '').slice(0, 10);
-    // An active subscription renews again every cycle; a stopped one keeps its last recorded date.
-    const renewal = ['active', 'trial'].includes(status) ? nextRenewalDate(recordedRenewal, billingCycle) ?? recordedRenewal : recordedRenewal;
+    const renewal = comingRenewal(meta.next_renewal_date ?? row.date ?? startDate, billingCycle, ['active', 'trial'].includes(status));
     const convertedMonthly = convertCurrencyAmount(monthlyNative, currency, baseCurrency, fxRates);
     return {
       row,
@@ -1040,7 +1038,6 @@ export default function MonthlySubscriptionsPage() {
   }
 
   function renewalText(view: SubscriptionView) {
-    // A paused subscription keeps an old date. Counting days since then says nothing.
     if (view.daysUntilRenewal === null || view.daysUntilRenewal < 0) return copy.missingDate;
     if (view.daysUntilRenewal === 0) return copy.today;
     if (view.daysUntilRenewal === 1) return copy.tomorrow;

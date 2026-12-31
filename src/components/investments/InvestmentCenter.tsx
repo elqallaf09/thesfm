@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowUpRight, BrainCircuit, CircleAlert, FileText, FolderClock, Plus, ShieldCheck, WalletCards } from 'lucide-react';
+import { ArrowUpRight, BrainCircuit, CircleAlert, FileText, Plus, ShieldCheck, WalletCards } from 'lucide-react';
 import { AssetAvatar } from '@/components/asset/AssetAvatar';
 import { PlatformIdentity } from '@/components/invest/PlatformIdentity';
 import { DashboardPageShell } from '@/components/DashboardPageShell';
@@ -20,6 +20,7 @@ import { realEstateInvestmentHref } from '@/lib/investments/realEstateHandoff';
 import { useCurrency } from '@/lib/useCurrency';
 import type { Investment } from '@/types/investment';
 import { recordedValue, recordedBaseValue, recordedBaseCost, valuationTimestamp, freshness } from '@/lib/investments/recordedPortfolio';
+import { useLivePortfolio, type LiveHolding } from '@/hooks/useLivePortfolio';
 import styles from './InvestmentCenter.module.css';
 
 type Copy = Record<'ar' | 'en' | 'fr', string>;
@@ -30,8 +31,6 @@ const COPY: Record<string, Copy> = {
   description: { ar: 'عرض موحّد لملكية الأصول وقيمتها ومصادرها دون تكرار تحليلات الذكاء الاصطناعي.', en: 'One portfolio view for asset ownership, value, and sources—without duplicating AI analysis.', fr: 'Une vue portefeuille pour la propriété, la valeur et les sources, sans dupliquer l’analyse IA.' },
   add: { ar: 'إضافة استثمار', en: 'Add investment', fr: 'Ajouter un investissement' },
   manage: { ar: 'إدارة السجلات الحالية', en: 'Manage current records', fr: 'Gérer les enregistrements actuels' },
-  migration: { ar: 'مرحلة توافق القراءة القديمة', en: 'Legacy-read compatibility stage', fr: 'Étape de compatibilité en lecture héritée' },
-  migrationBody: { ar: 'تُعرض السجلات الأصلية كما هي أثناء التحقق من الاستيراد. لا تُملأ القيم أو التقييمات أو الثقة الناقصة تلقائياً.', en: 'Original records remain visible while the additive import is verified. Missing values, valuations, and confidence are never filled in automatically.', fr: 'Les enregistrements d’origine restent visibles pendant la vérification de l’import additif. Les valeurs, évaluations et niveaux de confiance manquants ne sont jamais complétés automatiquement.' },
   totalValue: { ar: 'إجمالي القيمة الحالية', en: 'Total current value', fr: 'Valeur actuelle totale' },
   totalInvested: { ar: 'رأس المال المستثمر', en: 'Invested capital', fr: 'Capital investi' },
   gainLoss: { ar: 'الربح والخسارة غير المحققة', en: 'Unrealized gain/loss', fr: 'Gain/perte non réalisé(e)' },
@@ -39,6 +38,7 @@ const COPY: Record<string, Copy> = {
   excluded: { ar: 'مستبعد لعدم توفر تحويل أو قيمة موثقة', en: 'Excluded when conversion or a recorded value is unavailable', fr: 'Exclu lorsqu’une conversion ou une valeur enregistrée est indisponible' },
   unavailable: { ar: 'غير متاح', en: 'Unavailable', fr: 'Indisponible' },
   recordedOnly: { ar: 'القيمة المسجلة فقط', en: 'Recorded values only', fr: 'Valeurs enregistrées uniquement' },
+  livePrices: { ar: 'بأسعار السوق الآن', en: 'At market prices now', fr: 'Aux cours actuels' },
   notCalculated: { ar: 'لا يُحسب حتى التحقق', en: 'Not calculated until verified', fr: 'Non calculé avant vérification' },
   bestWorst: { ar: 'أفضل وأسوأ أداء', en: 'Best and worst performers', fr: 'Meilleures et moins bonnes performances' },
   bestWorstBody: { ar: 'لا يظهر ترتيب أداء حتى تتوفر قيم وتكلفة موثقة بالعملة نفسها.', en: 'Performance ranking stays unavailable until values and cost basis are verified in the same currency.', fr: 'Le classement reste indisponible tant que les valeurs et le coût ne sont pas vérifiés dans la même devise.' },
@@ -97,6 +97,8 @@ export function InvestmentCenter({ assetClass = 'overview' }: { assetClass?: Inv
   const { currency } = useCurrency();
   const { user, isGuest } = useAuth();
   const { items, isLoading, error } = useInvestments();
+  // The same valuation the phone apps and the widget show. Recorded values stand in until it answers.
+  const live = useLivePortfolio(Boolean(user) && !isGuest && items.length > 0, currency);
   const text = (key: keyof typeof COPY) => COPY[key][lang === 'en' || lang === 'fr' ? lang : 'ar'];
   const filtered = assetClass === 'overview' ? items : items.filter(item => investmentMatchesCenterAssetClass(item, assetClass));
   const baseValues = items.map(item => recordedBaseValue(item, currency));
@@ -112,7 +114,7 @@ export function InvestmentCenter({ assetClass = 'overview' }: { assetClass?: Inv
     groups.set(value.currency, { amount: current.amount + value.amount, count: current.count + 1 });
     return groups;
   }, new Map());
-  const staleCount = items.filter(item => freshness(item) === 'stale').length;
+  const staleCount = items.filter(item => !live?.holdings[item.id]?.live && freshness(item) === 'stale').length;
   const missingValuationCount = items.filter(item => !recordedValue(item)).length;
 
   return (
@@ -151,18 +153,13 @@ export function InvestmentCenter({ assetClass = 'overview' }: { assetClass?: Inv
           </section>
         ) : null}
 
-        <section className={styles.migrationNotice} aria-label={text('migration')}>
-          <FolderClock size={18} aria-hidden="true" />
-          <div><strong>{text('migration')}</strong><p>{text('migrationBody')}</p></div>
-        </section>
-
         {isLoading ? <section className={styles.state}>{text('loading')}</section> : error ? <section className={styles.state} role="alert">{text('error')}</section> : (
           <>
             <section className={styles.summaryGrid} aria-label={text('overview')}>
-              <Metric label={text('totalValue')} value={valueCoverage ? formatCurrency(totalValue, currency, lang) : text('unavailable')} detail={valueCoverage < items.length ? `${valueCoverage}/${items.length} · ${text('excluded')}` : `${valueCoverage}/${items.length}`} />
-              <Metric label={text('totalInvested')} value={costCoverage ? formatCurrency(totalCost, currency, lang) : text('unavailable')} detail={`${costCoverage}/${items.length} · ${text('recordedOnly')}`} />
-              <Metric label={text('gainLoss')} value={text('unavailable')} detail={text('notCalculated')} />
-              <Metric label={text('valueCoverage')} value={`${valueCoverage}/${items.length}`} detail={text('recordedOnly')} />
+              <Metric label={text('totalValue')} value={live ? formatCurrency(live.value, currency, lang) : valueCoverage ? formatCurrency(totalValue, currency, lang) : text('unavailable')} detail={live ? text('livePrices') : valueCoverage < items.length ? `${valueCoverage}/${items.length} · ${text('excluded')}` : `${valueCoverage}/${items.length}`} />
+              <Metric label={text('totalInvested')} value={live && live.cost > 0 ? formatCurrency(live.cost, currency, lang) : costCoverage ? formatCurrency(totalCost, currency, lang) : text('unavailable')} detail={live ? `${Object.values(live.holdings).filter(item => item.cost !== null).length}/${items.length}` : `${costCoverage}/${items.length} · ${text('recordedOnly')}`} />
+              <Metric label={text('gainLoss')} value={live && live.cost > 0 ? formatCurrency(live.profit, currency, lang) : text('unavailable')} detail={live?.profitPercent != null ? `${live.profitPercent > 0 ? '+' : ''}${live.profitPercent.toFixed(1)}%` : text('notCalculated')} />
+              <Metric label={text('valueCoverage')} value={`${live ? Object.values(live.holdings).filter(item => item.live).length : valueCoverage}/${items.length}`} detail={text(live ? 'livePrices' : 'recordedOnly')} />
             </section>
 
             {assetClass === 'overview' ? (
@@ -201,8 +198,8 @@ export function InvestmentCenter({ assetClass = 'overview' }: { assetClass?: Inv
             ) : null}
 
             <section className={styles.holdings} aria-label={text(LABEL_KEY_BY_CLASS[assetClass])}>
-              <div className={styles.sectionHead}><div><p>{text('recordedOnly')}</p><h2>{text(LABEL_KEY_BY_CLASS[assetClass])}</h2></div><span>{filtered.length}</span></div>
-              {filtered.length ? <div className={styles.cards}>{filtered.map(investment => <InvestmentCard key={investment.id} investment={investment} lang={lang} copy={text} />)}</div> : <div className={styles.empty}>{text('empty')}</div>}
+              <div className={styles.sectionHead}><div><p>{text(live ? 'livePrices' : 'recordedOnly')}</p><h2>{text(LABEL_KEY_BY_CLASS[assetClass])}</h2></div><span>{filtered.length}</span></div>
+              {filtered.length ? <div className={styles.cards}>{filtered.map(investment => <InvestmentCard key={investment.id} investment={investment} live={live?.holdings[investment.id]} currency={currency} checkedAt={live?.checkedAt} lang={lang} copy={text} />)}</div> : <div className={styles.empty}>{text('empty')}</div>}
             </section>
           </>
         )}
@@ -215,12 +212,12 @@ function Metric({ label, value, detail }: { label: string; value: string; detail
   return <article className={styles.metric}><span>{label}</span><strong dir="ltr">{value}</strong><small>{detail}</small></article>;
 }
 
-function InvestmentCard({ investment, lang, copy }: { investment: Investment; lang: 'ar' | 'en' | 'fr'; copy: (key: keyof typeof COPY) => string }) {
-  const value = recordedValue(investment);
-  const updated = valuationTimestamp(investment);
+function InvestmentCard({ investment, live, currency, checkedAt, lang, copy }: { investment: Investment; live?: LiveHolding; currency: string; checkedAt?: string; lang: 'ar' | 'en' | 'fr'; copy: (key: keyof typeof COPY) => string }) {
+  const value = live?.live && live.value !== null ? { amount: live.value, currency } : recordedValue(investment);
+  const updated = live?.live && checkedAt ? checkedAt : valuationTimestamp(investment);
   const assetType = investmentCenterAssetClassFor(investment.assetType ?? investment.type);
   const sourceName = investment.purchasePlatformName?.trim();
-  const state = freshness(investment);
+  const state = live?.live ? 'recorded' : freshness(investment);
   const valuation = investment.valuationSource?.trim() || investment.dataSource?.trim();
   const analystHref = realEstateInvestmentHref(investment) ?? investmentAnalysisHref(investment);
   return (
