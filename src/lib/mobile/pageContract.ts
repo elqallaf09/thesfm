@@ -81,7 +81,8 @@ export type PageField = {
   value?: string;
   placeholder?: string;
   required?: boolean;
-  options?: Array<{ value: string; label: string }>;
+  /** Options with icons are drawn as a grid of large buttons. */
+  options?: Array<{ value: string; label: string; icon?: PageIcon }>;
 };
 
 export type PageBlock =
@@ -105,7 +106,7 @@ export type PageBlock =
   /** Upright bars side by side, oldest first. `shares` run from 0 to 1, one for each name in `series`. The last bar stands out. */
   | { kind: 'columns'; title?: string; series?: string[]; items: Array<{ label: string; value?: string; shares: number[] }> }
   /** One line to type or say. It opens `page` with the words in `param`, or fills that parameter when it is already on that page. */
-  | { kind: 'quick'; placeholder: string; value?: string; submit: string; page: string; param: string }
+  | { kind: 'quick'; placeholder: string; value?: string; submit: string; page: string; param: string; /** Parameters a new line empties. */ clear?: string[] }
   /** A number with a minus and a plus button. The new number becomes the page parameter `param`. */
   | { kind: 'stepper'; label: string; text: string; detail?: string; value: number; step: number; param: string }
   /** Options side by side. `best` is the column that does better, from 0. */

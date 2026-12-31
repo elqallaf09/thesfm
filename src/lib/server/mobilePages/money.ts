@@ -30,7 +30,7 @@ async function load(context: PageContext): Promise<Loaded> {
   };
 }
 
-const quick = (lang: PageLang, value?: string): PageBlock => ({ kind: 'quick', page: 'expense-add', param: 'text', value, placeholder: say(lang, 'اكتب أو قول: قهوة 2.750', 'Type or say: coffee 2.750', 'Écrivez ou dites : café 2.750'), submit: say(lang, 'سجّل', 'Record', 'Noter') });
+const quick = (lang: PageLang, value?: string): PageBlock => ({ kind: 'quick', page: 'expense-add', param: 'text', clear: ['category'], value, placeholder: say(lang, 'اكتب أو قول: قهوة 2.750', 'Type or say: coffee 2.750', 'Écrivez ou dites : café 2.750'), submit: say(lang, 'سجّل', 'Record', 'Noter') });
 const comingRow = (item: Coming, currency: string, lang: PageLang): PageRow => ({ id: item.id, title: item.name || nameOf(item.kind === 'debt' ? 'debt' : 'subscriptions', lang), detail: shortDay(item.day, lang), value: money(item.amount, currency, lang), icon: item.kind === 'debt' ? 'debt' : 'subscriptions' });
 
 type LimitState = { category: Spending; limit: number; spent: number };
@@ -89,19 +89,18 @@ export async function expenseAddPage(context: PageContext): Promise<MobileScreen
     };
     return { title, done: true, blocks: [{ kind: 'text', body: say(lang, `انحفظ: ${name} ${cash}`, `Saved: ${name} ${cash}`, `Enregistré : ${name} ${cash}`) }] };
   }
-  const { rows, currency } = await load(context), text = normalizeDigits(params.get('text') ?? '').slice(0, 200), heard = readExpense(text), category = CHOICES.find(item => item === params.get('category')) ?? heard.category;
+  const { rows, currency } = await load(context), text = normalizeDigits(params.get('text') ?? '').slice(0, 200), heard = readExpense(text), category = SPENDING.find(item => item === params.get('category')) ?? heard.category;
   const seen = new Set<string>(), repeats = spending(rows, currency, addDays(kuwaitDay(), -60), kuwaitDay()).filter(item => item.category !== 'debt' && item.category !== 'subscriptions' && item.name && !seen.has(item.name) && seen.add(item.name)).slice(0, 3);
   return { title, blocks: [
     quick(lang, text),
     ...(text && heard.amount === null ? [{ kind: 'text' as const, warning: true, body: say(lang, 'ما لقينا المبلغ في كلامك. اكتبه تحت.', 'No amount was found. Enter it below.', 'Aucun montant trouvé. Saisissez-le ci-dessous.') }] : []),
-    { kind: 'chips', param: 'category', value: category, grid: true, options: CHOICES.map(value => ({ value, label: nameOf(value, lang), icon: value === 'other' ? 'other' as const : value as Exclude<Spending, 'other'> })) },
     { kind: 'form', method: 'POST', action: 'save', submit: say(lang, 'احفظ المصروف', 'Save expense', 'Enregistrer'), fields: [
       { key: 'amount', type: 'number', required: true, label: say(lang, `المبلغ (${currency})`, `Amount (${currency})`, `Montant (${currency})`), value: heard.amount === null ? '' : String(heard.amount) },
       { key: 'name', type: 'text', required: true, label: say(lang, 'على شنو؟', 'What for?', 'Pour quoi ?'), value: heard.name || (text ? nameOf(category, lang) : '') },
       { key: 'date', type: 'date', label: say(lang, 'التاريخ', 'Date', 'Date'), value: kuwaitDay() },
-      { key: 'category', type: 'choice', label: say(lang, 'التصنيف', 'Category', 'Catégorie'), value: category, options: SPENDING.filter(item => item !== 'debt' && item !== 'subscriptions').map(value => ({ value, label: nameOf(value, lang) })) },
+      { key: 'category', type: 'choice', label: say(lang, 'التصنيف', 'Category', 'Catégorie'), value: category, options: (CHOICES.includes(category) ? CHOICES : [...CHOICES, category]).map(value => ({ value, label: nameOf(value, lang), icon: value })) },
     ] },
-    ...(repeats.length ? [{ kind: 'rows' as const, title: say(lang, 'كررها بضغطة', 'Repeat', 'Répéter'), items: repeats.map((item, index) => ({ id: String(index), title: item.name, value: money(item.amount, currency, lang), icon: item.category === 'other' ? 'other' as const : item.category as Exclude<Spending, 'other'>, link: { page: 'expense-add', params: { text: `${item.name} ${item.amount}`, category: item.category } } })) }] : []),
+    ...(repeats.length ? [{ kind: 'rows' as const, title: say(lang, 'كررها بضغطة', 'Repeat', 'Répéter'), items: repeats.map((item, index) => ({ id: String(index), title: item.name, value: money(item.amount, currency, lang), icon: item.category, link: { page: 'expense-add', params: { text: `${item.name} ${item.amount}`, category: item.category } } })) }] : []),
   ] };
 }
 
