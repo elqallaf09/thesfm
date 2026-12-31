@@ -54,6 +54,14 @@ function subscriptions(rows: FinancialRow[]) {
   });
 }
 
+/** Only what the reader wrote down, each entry once on its own day. A renewal nobody recorded is not in it. */
+export function recordedSpending(rows: MoneyRows, currency: string, from: Day, to: Day, now = new Date()): Spent[] {
+  return realizedExpenseRows(personalExpenseRows(rows.expenses).filter(row => isCurrency(row, currency)), now).flatMap((row): Spent[] => {
+    const date = financialRowDate(row, 'expense'), amount = firstNumber(row, ['amount']);
+    return date && amount && amount > 0 ? [{ day: dayOf(date), amount, category: row.debt_id ? 'debt' : isSubscription(row) ? 'subscriptions' : spendingCategory(row.category), name: firstText(row, ['name']) ?? '' }] : [];
+  }).filter(item => item.day >= from && item.day <= to).sort((left, right) => right.day.localeCompare(left.day));
+}
+
 /** What was spent from `from` to `to`. An active subscription counts on each day it renews. */
 export function spending(rows: MoneyRows, currency: string, from: Day, to: Day, now = new Date()): Spent[] {
   const mine = personalExpenseRows(rows.expenses).filter(row => isCurrency(row, currency));

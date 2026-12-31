@@ -1,5 +1,5 @@
 import type { MobileScreen, PageBlock, PageRow } from '@/lib/mobile/pageContract';
-import { addMonths, byCategory, daysBetween, kuwaitDay, spending } from '@/lib/finance/moneyPlan';
+import { addMonths, byCategory, daysBetween, kuwaitDay, recordedSpending } from '@/lib/finance/moneyPlan';
 import { formatDate } from '@/lib/locale';
 import { invalid, money, notSaved, plain, say, unavailable, UUID, type PageContext, type PageLang } from './context';
 import { load, nameOf, shortDay } from './money';
@@ -10,15 +10,14 @@ export async function yearPage(context: PageContext): Promise<MobileScreen> {
   const { lang, params } = context, { rows, currency } = await load(context), today = kuwaitDay(), now = Number(today.slice(0, 4));
   // In January the year people look back on is the one that just ended.
   const usual = today.slice(5, 7) === '01' ? now - 1 : now, asked = Number(params.get('year')), year = asked >= now - 3 && asked <= now ? asked : usual;
-  const last = `${year}-12-31`, end = last > today ? today : last, items = spending(rows, currency, `${year}-01-01`, end), cash = (value: number) => money(value, currency, lang), title = say(lang, `سنتك ${year}`, `Your ${year}`, `Votre année ${year}`);
+  const last = `${year}-12-31`, end = last > today ? today : last, items = recordedSpending(rows, currency, `${year}-01-01`, end), cash = (value: number) => money(value, currency, lang), title = say(lang, `سنتك ${year}`, `Your ${year}`, `Votre année ${year}`);
   const chips: PageBlock = { kind: 'chips', param: 'year', value: String(year), options: [now, now - 1].map(value => ({ value: String(value), label: String(value) })) };
   if (!items.length) return { title, blocks: [chips, { kind: 'text', title: say(lang, 'ما فيه مصاريف مسجلة', 'No spending recorded', 'Aucune dépense notée'), body: say(lang, `ما سجلت مصاريف في ${year}.`, `Nothing was recorded in ${year}.`, `Rien n’a été noté en ${year}.`) }] };
   const total = items.reduce((sum, item) => sum + item.amount, 0), name = (month: string) => formatDate(`${month}-01`, lang, { month: 'long' });
   const first = items.at(-1)!.day.slice(0, 7), final = items[0].day.slice(0, 7), count = Number(final.slice(5)) - Number(first.slice(5)) + 1;
   const months = Array.from({ length: count }, (_, index) => addMonths(`${first}-01`, index).slice(0, 7)).map(month => ({ month, total: items.filter(item => item.day.startsWith(month)).reduce((sum, item) => sum + item.amount, 0) }));
   const top = months.toSorted((left, right) => right.total - left.total)[0], biggest = items.toSorted((left, right) => right.amount - left.amount)[0], most = Math.max(...months.map(item => item.total));
-  // Subscriptions renew by themselves, so only written expenses show how far the record goes.
-  const written = items.find(item => item.category !== 'subscriptions')?.day ?? null, gap = written ? daysBetween(written, end) : null;
+  const written = items[0].day, gap = daysBetween(written, end);
   const parts = [...byCategory(items)].sort((left, right) => Number(left[0] === 'other') - Number(right[0] === 'other') || right[1] - left[1]);
   const span = count === 1 ? say(lang, `في ${name(first)}`, `In ${name(first)}`, `En ${name(first)}`) : say(lang, `من ${name(first)} إلى ${name(final)}`, `From ${name(first)} to ${name(final)}`, `De ${name(first)} à ${name(final)}`);
   return { title, blocks: [
@@ -28,7 +27,7 @@ export async function yearPage(context: PageContext): Promise<MobileScreen> {
     ...(count > 1 ? [{ kind: 'columns' as const, items: months.map(item => ({ label: formatDate(`${item.month}-01`, lang, { month: 'short' }), value: plain(item.total, lang, 0), shares: [item.total / most] })) }] : []),
     { kind: 'rows', title: say(lang, 'وين راحت؟', 'Where did it go?', 'Où est-il passé ?'), items: parts.map(([category, value]): PageRow => ({ id: category, icon: category, title: category === 'other' ? say(lang, 'بدون تصنيف وغيرها', 'Unsorted and other', 'Non classé et autres') : nameOf(category, lang),
       detail: category === 'other' && value > total * 0.2 ? say(lang, 'صنّفها ويصير الملخص أدق', 'Sort these for a truer summary', 'Classez-les pour un meilleur résumé') : say(lang, `${plain(value / total * 100, lang, 0)}% من مصاريفك`, `${plain(value / total * 100, lang, 0)}% of spending`, `${plain(value / total * 100, lang, 0)} % des dépenses`), value: cash(value), ...(category === 'other' ? { link: { page: 'resource', params: { id: 'expenses' } } } : {}) })) },
-    ...(written && gap !== null && gap > 31 ? [{ kind: 'text' as const, warning: true, title: say(lang, 'الملخص ناقص.', 'This summary is incomplete.', 'Ce résumé est incomplet.'), body: say(lang, `آخر مصروف سجلته يوم ${shortDay(written, lang)}، والاشتراكات بعده محسوبة بروحها.`, `Your last recorded expense was on ${shortDay(written, lang)}. Later subscriptions are counted by themselves.`, `Votre dernière dépense notée date du ${shortDay(written, lang)}. Les abonnements suivants sont comptés automatiquement.`) }] : []),
+    ...(gap > 31 ? [{ kind: 'text' as const, warning: true, title: say(lang, 'الملخص ناقص.', 'This summary is incomplete.', 'Ce résumé est incomplet.'), body: say(lang, `آخر مصروف سجلته يوم ${shortDay(written, lang)}. تجديد الاشتراكات بعده ما ينحسب هني إلا إذا سجلته.`, `Your last recorded expense was on ${shortDay(written, lang)}. Subscription renewals after it count here only if you record them.`, `Votre dernière dépense notée date du ${shortDay(written, lang)}. Les renouvellements suivants ne comptent que si vous les notez.`) }] : []),
     { kind: 'document', label: say(lang, 'شارك ملخص السنة PDF', 'Share the year as PDF', 'Partager l’année en PDF'), file: `year-${year}`, title, subtitle: span, lines: [...parts.map(([category, value]) => ({ label: nameOf(category, lang), value: cash(value) })), { label: say(lang, 'المجموع', 'Total', 'Total'), value: cash(total), strong: true }] },
   ] };
 }

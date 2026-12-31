@@ -556,6 +556,11 @@ describe('the nine tools of version four', () => {
     }
     expect(writes()).toHaveLength(0);
   });
+  it('counts in the year only what was recorded, not renewals nobody wrote', async () => {
+    state.rows.expense_items = [{ id: 'sub', user_id: user, name: 'Net', amount: 10, category: 'subscriptions', currency: 'KWD', date: '2026-07-05', created_at: '2026-07-05T10:00:00Z' }, { id: 'one', user_id: user, name: 'Bag', amount: 40, category: 'shopping', currency: 'KWD', date: '2026-08-01', created_at: '2026-08-01T10:00:00Z' }];
+    const { screen } = (await call('year', { query: '?year=2026&lang=en' })).json;
+    expect(block(screen, 'hero')[0]).toMatchObject({ value: 'KWD 50.000', detail: 'From July to August' });
+  });
   it('tells when a goal is reached and keeps the plan beside other preferences', async () => {
     state.rows.financial_goals = [goal];
     expect(arrival(1000, 100, '2026-12-31')).toEqual({ months: 10, month: '2027-10-01' });
