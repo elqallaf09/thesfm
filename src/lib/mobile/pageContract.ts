@@ -92,7 +92,12 @@ export type PageBlock =
   | { kind: 'balance'; title?: string; items: Array<{ label: string; value: string; share: number }> }
   /** One setting that is on or off. `action` is what a tap sends. */
   | { kind: 'switch'; label: string; detail?: string; on: boolean; action: PageAction }
-  | { kind: 'text'; title?: string; body: string; muted?: boolean }
+  /** `warning` draws the text on an amber ground, with `title` as its first words. */
+  | { kind: 'text'; title?: string; body: string; muted?: boolean; warning?: boolean }
+  /** How one total divides, as a coloured bar with a line of words for each part. `share` runs from 0 to 1. */
+  | { kind: 'split'; title?: string; items: Array<{ label: string; amount: string; value: string; share: number }> }
+  /** Two changes over the same days, in percent. The first line is the reader's own. */
+  | { kind: 'compare'; title?: string; note?: string; start: string; end: string; lines: Array<{ label: string; value: string; tone?: PageTone; points: number[] }> }
   /** `logo` is a path on this site that answers with a PNG, or 404 when no verified logo exists. */
   | { kind: 'asset'; symbol: string; name: string; logo: string; price: string; change?: string; detail?: string; tone?: PageTone }
   /** Closing prices, oldest first. `ranges` are the windows the reader can pick, in days. */

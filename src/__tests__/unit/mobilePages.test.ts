@@ -318,6 +318,23 @@ describe('stock page', () => {
     expect((await call('asset', { query: '?symbol=NONE' })).status).toBe(400);
     expect((await call('asset', { query: '?symbol=../x' })).status).toBe(400);
   });
+  it('shows where the money is, what needs attention and one alert on the whole portfolio', async () => {
+    const [stock] = state.rows.investment_items;
+    state.rows.investment_items = [stock, { ...stock, id: 'land', name: 'أرض', type: 'realEstate', asset_type: 'realEstate', symbol: null, provider_symbol: null, quantity: null, purchase_price: null, purchase_total: 4100, current_value: 4100, purchase_date: '2020-01-01' }];
+    state.rows.trader_alerts = [];
+    const { screen } = (await call('portfolio')).json;
+    expect(block(screen, 'text').find(item => item.warning)?.title).toContain('95%');
+    expect(block(screen, 'split')[0].items.map(item => item.value)).toEqual(['95.3%', '4.7%']);
+    expect(block(screen, 'rows').find(item => item.title === 'يحتاج انتباهك')?.items[0].link).toEqual({ page: 'holding-edit', params: { id: 'land' } });
+    expect(block(screen, 'switch')[0]).toMatchObject({ on: false, action: { action: 'alert-on' } });
+    await call('portfolio', { body: { action: 'alert-on' } });
+    expect(writes()).toHaveLength(1);
+    expect(writes()[0]).toMatchObject({ table: 'trader_alerts', op: 'insert', values: { user_id: user, symbol: 'PORTFOLIO', payload: { baseline: { [stock.id as string]: [263, expect.any(Number)] } } } });
+    state.calls = [];
+    await call('portfolio', { body: { action: 'alert-off' } });
+    expect(writes()[0]).toMatchObject({ op: 'update', values: { status: 'cancelled' } });
+    expect(writes()[0].filters).toEqual(expect.arrayContaining([['user_id', user], ['symbol', 'PORTFOLIO']]));
+  });
   it('saves a holding for the signed-in account, reading fils as dinars', async () => {
     const values = { name: 'KFH', symbol: 'KFH.KW', quantity: '١٠٠', price: '772', currency: 'FILS', platform: '', date: '2026-12-01', notes: '' };
     const added = await call('holding-edit', { body: { action: 'save', values } });

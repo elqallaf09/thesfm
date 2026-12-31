@@ -3,6 +3,9 @@ import { fetchYahooNormalizedQuote } from '@/lib/market/fetchYahooQuote';
 import { normalizeMarketPrice, resolveMarketCurrency } from '@/lib/market/marketCurrency';
 import { createServerSupabaseAdmin } from '@/lib/server/adminAccess';
 import { HOLDING_COLUMNS, holdingKind, valuePortfolio, type Holding, type HoldingKind, type HoldingRow } from '@/lib/server/portfolioValue';
+import { hasPortfolioAlert, setPortfolioAlert } from '@/lib/server/portfolioAlert';
+import { portfolioInsight, startComparison, doubtful, type PortfolioNote, type Ranked } from '@/lib/server/portfolioInsight';
+import { alertWords, comparisonWords, concentrationWords, noteWords } from '@/lib/server/portfolioWords';
 import { assetPage, assetPrice } from './asset';
 import { change, DATE, day, invalid, money, notSaved, numberFrom, plain, say, toneOf, unavailable, UUID, type PageContext, type PageLang } from './context';
 
@@ -28,7 +31,7 @@ function holdingRow(holding: Holding, currency: string, lang: PageLang): PageRow
   const detail = [amount, holding.platform ?? holding.location].filter(Boolean).join(say(lang, '، ', ', ', ', '));
   return {
     id: holding.id, title: holding.name, detail: detail || undefined, value: holding.value === null ? say(lang, 'بدون قيمة', 'No value', 'Sans valeur') : money(holding.value, currency, lang),
-    valueDetail: holding.profitPercent === null ? undefined : change(holding.profitPercent, lang), tone: holding.profitPercent === null ? undefined : toneOf(holding.profitPercent),
+    valueDetail: holding.profitPercent === null || doubtful(holding) ? undefined : change(holding.profitPercent, lang), tone: holding.profitPercent === null || doubtful(holding) ? undefined : toneOf(holding.profitPercent),
     logo: logoOf(holding.quoteSymbol), symbol: holding.symbol ?? undefined, icon: holding.kind, link: { page: 'holding', params: { id: holding.id } },
   };
 }
@@ -40,15 +43,40 @@ export async function portfolioPage(context: PageContext, message?: string): Pro
     { kind: 'text', title: say(lang, 'محفظتك فاضية', 'Your portfolio is empty', 'Votre portefeuille est vide'), body: say(lang, 'أضف أول استثمار، سهم أو عقار أو عملة رقمية أو معدن، وتشوف قيمته هنا.', 'Add your first stock, property, crypto or metal to see its value here.', 'Ajoutez une action, un bien, une crypto ou un métal pour voir sa valeur ici.') },
     { kind: 'buttons', items: [{ label: add.label, primary: true, link: add.link }] },
   ] };
-  const portfolio = await valuePortfolio(rows), { currency, holdings } = portfolio;
+  const compare = startComparison(rows), portfolio = await valuePortfolio(rows), { currency, holdings } = portfolio;
+  if (context.action === 'alert-on' || context.action === 'alert-off') {
+    const { client, userId } = await context.owner(), on = context.action === 'alert-on';
+    if (!await setPortfolioAlert(client, userId, on ? holdings : null, lang)) throw notSaved(lang);
+    message = on ? say(lang, 'اشتغل التنبيه.', 'Alert on.', 'Alerte activée.') : say(lang, 'وقف التنبيه.', 'Alert off.', 'Alerte désactivée.');
+  }
   const groups = KINDS.map(kind => { const items = holdings.filter(item => item.kind === kind); return { kind, items, total: items.reduce((sum, item) => sum + (item.value ?? 0), 0) }; }).filter(group => group.items.length);
   const chosen = groups.find(group => group.kind === params.get('type'))?.kind, share = (total: number) => portfolio.value > 0 ? total / portfolio.value : 0;
+  const insight = portfolioInsight(portfolio, rows), warning = concentrationWords(insight, currency, lang);
+  // The page does not wait long for the comparison. Its prices keep loading and are ready on the next visit.
+  const [comparison, alertOn] = await Promise.all([compare(portfolio, 3500), context.owner().then(({ client, userId }) => hasPortfolioAlert(client, userId)).catch(() => false)]);
+  const ranked = (item: Ranked): PageRow => ({ ...holdingRow(item.holding, currency, lang), ...(item.count > 1 ? { detail: say(lang, `${plain(item.count, lang)} سجلات`, `${plain(item.count, lang)} records`, `${plain(item.count, lang)} lignes`) } : {}), value: signedMoney(item.profit, currency, lang), valueDetail: change(item.profitPercent, lang), tone: toneOf(item.profit) });
+  const noteRow = (note: PortfolioNote, index: number): PageRow => { const { title, detail } = noteWords(note, lang); return { id: `note-${index}`, title, detail, icon: note.kind === 'old-value' ? 'property' : note.kind === 'split' ? 'scale' : 'crypto', link: note.kind === 'split' ? { page: 'portfolio', params: { type: 'stock' } } : note.kind === 'old-value' ? { page: 'holding-edit', params: { id: note.id } } : { page: 'holding', params: { id: note.id } } }; };
   const lead: PageBlock[] = [{
-    kind: 'hero', label: say(lang, 'قيمة محفظتك', 'Portfolio value', 'Valeur du portefeuille'), value: money(portfolio.value, currency, lang),
+    kind: 'hero', label: say(lang, 'قيمة محفظتك بأسعار اليوم', 'Portfolio value at today’s prices', 'Valeur du portefeuille aux cours du jour'), value: money(portfolio.value, currency, lang),
     ...(portfolio.dayChange === null || portfolio.dayPercent === null ? {} : { change: `${signedMoney(portfolio.dayChange, currency, lang)} (${change(portfolio.dayPercent, lang, 2)})`, changeTone: toneOf(portfolio.dayChange), changeLabel: say(lang, 'آخر جلسة', 'Last session', 'Dernière séance') }),
-    detail: portfolio.profitPercent === null ? undefined : say(lang, `الربح منذ الشراء ${signedMoney(portfolio.profit, currency, lang)} (${change(portfolio.profitPercent, lang)})`, `Since purchase ${signedMoney(portfolio.profit, currency, lang)} (${change(portfolio.profitPercent, lang)})`, `Depuis l’achat ${signedMoney(portfolio.profit, currency, lang)} (${change(portfolio.profitPercent, lang)})`),
-    segments: groups.toSorted((left, right) => right.total - left.total).map(group => ({ label: kindName(group.kind, lang), value: `${plain(share(group.total) * 100, lang, 1)}%`, share: share(group.total) })),
+    ...(portfolio.profitPercent === null ? {} : { stats: [
+      { label: say(lang, 'دفعت', 'Paid', 'Payé'), value: money(portfolio.cost, currency, lang) },
+      { label: say(lang, 'الربح', 'Gain', 'Gain'), value: signedMoney(portfolio.profit, currency, lang) },
+      { label: say(lang, 'النسبة', 'Return', 'Rendement'), value: change(portfolio.profitPercent, lang) },
+    ] }),
   }];
+  if (!chosen) {
+    if (warning) lead.push({ kind: 'text', warning: true, ...warning });
+    if (groups.length > 1) lead.push({ kind: 'split', title: say(lang, 'وين فلوسك؟', 'Where is your money?', 'Où est votre argent ?'), items: groups.toSorted((left, right) => right.total - left.total).map(group => ({ label: kindName(group.kind, lang), amount: money(group.total, currency, lang), value: `${plain(share(group.total) * 100, lang, 1)}%`, share: share(group.total) })) });
+    if (comparison) {
+      const words = comparisonWords(comparison.count, lang), line = (label: string, points: number[]) => ({ label, value: change(points.at(-1)!, lang), tone: toneOf(points.at(-1)!), points: points.map(point => Number(point.toFixed(2))) });
+      lead.push({ kind: 'compare', title: words.title, note: words.note, start: day(comparison.days[0], lang), end: day(comparison.days.at(-1), lang), lines: [line(words.mine, comparison.mine), line(words.market, comparison.market)] });
+    }
+    if (insight.best.length) lead.push({ kind: 'rows', title: say(lang, 'الأكثر ربحاً', 'Biggest gains', 'Plus fortes hausses'), items: insight.best.map(ranked) });
+    if (insight.worst.length) lead.push({ kind: 'rows', title: say(lang, 'الأكثر خسارة', 'Biggest losses', 'Plus fortes baisses'), items: insight.worst.map(ranked) });
+    if (insight.notes.length) lead.push({ kind: 'rows', title: say(lang, 'يحتاج انتباهك', 'Needs your attention', 'À vérifier'), items: insight.notes.map(noteRow) });
+    if (alertOn || holdings.some(item => item.live && item.quoteSymbol && item.quantity)) { const words = alertWords(lang); lead.push({ kind: 'switch', label: words.title, detail: words.detail, on: alertOn, action: { action: alertOn ? 'alert-off' : 'alert-on', label: words.title } }); }
+  }
   if (groups.length > 1) lead.push({ kind: 'chips', param: 'type', value: chosen ?? '', options: [{ value: '', label: say(lang, 'الكل', 'All', 'Tout') }, ...groups.map(group => ({ value: group.kind, label: kindName(group.kind, lang) }))] });
   const saved = holdings.filter(item => !item.live && item.quoteSymbol).length;
   return { title, message, add, blocks: [
