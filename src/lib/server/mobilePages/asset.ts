@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { GET as loadHistory } from '@/app/api/market/history/route';
+import { HOLDING_COLUMNS, holdingQuoteSymbol, valuePortfolio, type HoldingRow } from '@/lib/server/portfolioValue';
 import { fetchAssetProfile } from '@/lib/market/fetchAssetProfile';
 import type { MobileScreen, PageBlock, PageFigure } from '@/lib/mobile/pageContract';
 import { shariahBlock } from './analysis';
@@ -60,27 +61,47 @@ function readings(days: Candle[], price: (value: number) => string, lang: PageLa
   return items.length ? { kind: 'figures', title: say(lang, 'قراءة فنية', 'Technical reading', 'Lecture technique'), items } : null;
 }
 
+/** A year of daily prices as the website reads them. */
+export async function priceHistory(symbol: string, request: Request) {
+  const url = new URL('/api/market/history', request.url);
+  url.searchParams.set('symbol', symbol); url.searchParams.set('range', '1y');
+  const response = await loadHistory(new NextRequest(url, { headers: { 'x-forwarded-for': request.headers.get('x-forwarded-for') ?? '' } }));
+  const history = await response.json().catch(() => null) as { points?: Candle[]; currency?: string | null } | null;
+  return { status: response.status, currency: history?.currency ?? null, candles: tradingDays((history?.points ?? []).filter(candle => Number.isFinite(candle.close) && candle.close > 0)) };
+}
+
+/** What the signed-in reader holds of this symbol. A visitor, or a failed read, holds nothing. */
+async function ownedOf(symbol: string, context: PageContext) {
+  if (!context.request.headers.get('authorization')) return null;
+  try {
+    const { client, userId } = await context.owner(), { data, error } = await client.from('investment_items').select(HOLDING_COLUMNS).eq('user_id', userId).limit(300);
+    const rows = (data ?? []) as unknown as HoldingRow[];
+    if (error || !rows.some(row => holdingQuoteSymbol(row) === symbol)) return null;
+    const { currency, value, holdings } = await valuePortfolio(rows), mine = holdings.filter(item => item.quoteSymbol === symbol), sum = (values: Array<number | null>) => values.reduce<number>((total, item) => total + (item ?? 0), 0);
+    const quantity = sum(mine.map(item => item.quantity)), same = mine.every(item => item.purchasePrice !== null && item.quantity && item.currency === (item.priceCurrency ?? item.currency));
+    return { currency, value: sum(mine.map(item => item.value)), profit: mine.every(item => item.profit !== null) ? sum(mine.map(item => item.profit)) : null, quantity, share: value > 0 ? sum(mine.map(item => item.value)) / value : 0, paid: same && quantity > 0 ? sum(mine.map(item => item.purchasePrice! * item.quantity!)) / quantity : null };
+  } catch { return null; }
+}
+
 export async function assetPage(context: PageContext): Promise<MobileScreen> {
   const { lang, params, request } = context;
   const symbol = (params.get('symbol') ?? '').trim().toUpperCase();
   if (!SYMBOL.test(symbol)) throw invalid(lang, 'الرمز غير صحيح.', 'That symbol is not valid.', 'Ce symbole n’est pas valide.');
-  const url = new URL('/api/market/history', request.url);
-  url.searchParams.set('symbol', symbol); url.searchParams.set('range', '1y');
   const profileTimeout = new Promise<null>(resolve => { setTimeout(resolve, 6000, null); });
-  const [response, profile, shariah] = await Promise.all([
-    loadHistory(new NextRequest(url, { headers: { 'x-forwarded-for': request.headers.get('x-forwarded-for') ?? '' } })),
+  const [response, profile, shariah, owned] = await Promise.all([
+    priceHistory(symbol, request),
     Promise.race([fetchAssetProfile({ symbol, providerSymbol: symbol, language: lang }).then(result => result.profile).catch(() => null), profileTimeout]),
     shariahBlock(symbol, lang),
+    ownedOf(symbol, context),
   ]);
-  const history = await response.json().catch(() => null) as { points?: Candle[]; currency?: string | null } | null;
-  const candles = tradingDays((history?.points ?? []).filter(candle => Number.isFinite(candle.close) && candle.close > 0));
+  const { candles } = response;
   const name = params.get('name')?.trim().slice(0, 120) || profile?.name || symbol;
   const last = candles.at(-1), previous = candles.at(-2);
   if (!last || !previous) {
     if (response.status >= 500) throw unavailable(lang);
     throw invalid(lang, 'ما فيه أسعار متوفرة لهذا الرمز حالياً.', 'No prices are available for this symbol right now.', 'Aucun cours disponible pour ce symbole.');
   }
-  const currency = history?.currency ?? null, price = (value: number) => assetPrice(value, symbol, currency, lang);
+  const { currency } = response, price = (value: number) => assetPrice(value, symbol, currency, lang);
   const move = (last.close / previous.close - 1) * 100;
   const high = Math.max(...candles.map(candle => candle.high ?? candle.close)), low = Math.min(...candles.map(candle => candle.low ?? candle.close));
   const volumes = candles.slice(-20).map(candle => candle.volume).filter(volume => volume > 0), reading = readings(candles, price, lang), marketCap = Number(profile?.marketCap);
@@ -93,8 +114,17 @@ export async function assetPage(context: PageContext): Promise<MobileScreen> {
         { label: say(lang, 'حلّل', 'Analyze', 'Analyser'), primary: true, link: { page: 'analysis', params: { symbol, name } } },
         ...(/^\^|=[XF]$/.test(symbol) ? [] : [{ label: say(lang, 'أضفه لمحفظتي', 'Add to my portfolio', 'Ajouter au portefeuille'), link: { page: 'holding-edit', params: { symbol, name, type: /-[A-Z]{3}$/.test(symbol) ? 'crypto' : 'stock' } } }]),
       ] },
+      ...(/^\^|=[XF]$/.test(symbol) ? [] : [{ kind: 'buttons' as const, items: [
+        { label: say(lang, 'قبل ما تشتري', 'Before you buy', 'Avant d’acheter'), link: { page: 'before-buy', params: { symbol, name } } },
+        { label: say(lang, 'قارنه بغيره', 'Compare', 'Comparer'), link: { page: 'compare', params: { a: symbol } } },
+      ] }]),
       ...shariah,
-      { kind: 'chart', points: candles.map(candle => ({ date: candle.time.slice(0, 10), label: day(candle.time, lang), value: candle.close, text: price(candle.close) })), ranges: [[30, 'شهر', '1M', '1M'], [91, '3 أشهر', '3M', '3M'], [182, '6 أشهر', '6M', '6M'], [366, 'سنة', '1Y', '1A']].map(([days, ar, en, fr]) => ({ days: Number(days), label: say(lang, String(ar), String(en), String(fr)) })) },
+      { kind: 'chart', points: candles.map(candle => ({ date: candle.time.slice(0, 10), label: day(candle.time, lang), value: candle.close, text: price(candle.close) })), mark: owned?.paid ? { value: owned.paid, text: say(lang, `سعر شرائك ${price(owned.paid)}`, `You paid ${price(owned.paid)}`, `Votre prix ${price(owned.paid)}`) } : undefined, ranges: [[30, 'شهر', '1M', '1M'], [91, '3 أشهر', '3M', '3M'], [182, '6 أشهر', '6M', '6M'], [366, 'سنة', '1Y', '1A']].map(([days, ar, en, fr]) => ({ days: Number(days), label: say(lang, String(ar), String(en), String(fr)) })) },
+      ...(owned ? [{ kind: 'figures' as const, title: say(lang, 'ملكيتك', 'What you own', 'Ce que vous possédez'), items: [
+        { label: say(lang, 'القيمة الآن', 'Value now', 'Valeur actuelle'), value: money(owned.value, owned.currency, lang) },
+        ...(owned.profit === null ? [] : [{ label: owned.profit < 0 ? say(lang, 'الخسارة', 'Loss', 'Perte') : say(lang, 'الربح', 'Gain', 'Gain'), value: `${owned.profit > 0 ? '+' : ''}${money(owned.profit, owned.currency, lang)}`, tone: toneOf(owned.profit) }]),
+        { label: say(lang, 'الكمية', 'Quantity', 'Quantité'), value: plain(owned.quantity, lang, 6) }, { label: say(lang, 'من محفظتك', 'Of your portfolio', 'De votre portefeuille'), value: `${plain(owned.share * 100, lang, 1)}%` },
+      ] }] : []),
       { kind: 'figures', title: say(lang, 'أداء السعر', 'Price performance', 'Performance du cours'), items: returnFigures(candles, lang) },
       { kind: 'figures', title: say(lang, 'أرقام مهمة', 'Key figures', 'Chiffres clés'), items: [
         { label: say(lang, 'أعلى سعر في سنة', '1-year high', 'Plus haut sur 1 an'), value: price(high) }, { label: say(lang, 'أقل سعر في سنة', '1-year low', 'Plus bas sur 1 an'), value: price(low) },
