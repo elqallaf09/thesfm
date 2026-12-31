@@ -391,6 +391,15 @@ describe('analysis and Shariah pages', () => {
     expect(history.asked).toHaveLength(2);
     expect(history.asked[0]).toMatchObject({ asset: { symbol: 'XAUUSD', assetType: 'COMMODITY' } });
   });
+  it('reads a fund that a scan called a share, and stops after one other try', async () => {
+    const refused = { status: 422, body: { ok: false, error: { code: 'UNSUPPORTED_ASSET' } } }, types = () => history.asked.map(item => (item as { asset: { assetType: string } }).asset.assetType);
+    history.asked = []; history.analyses = [refused, { status: 200, body: { ok: true, result: reading } }];
+    expect((await call('analysis', { query: '?symbol=QDF&type=STOCK' })).status).toBe(200);
+    expect(types()).toEqual(['STOCK', 'FUND']);
+    history.asked = []; history.analyses = [refused, refused];
+    expect((await call('analysis', { query: '?symbol=QDF&type=FUND' })).status).toBe(400);
+    expect(types()).toEqual(['FUND', 'STOCK']);
+  });
   it('explains a failure instead of blaming the connection', async () => {
     history.analyses = [{ status: 422, body: { ok: false, error: { code: 'INSUFFICIENT_MARKET_DATA' } } }];
     const { status, json } = await call('analysis', { query: '?symbol=ZZZ' });
