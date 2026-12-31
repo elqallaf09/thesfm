@@ -55,6 +55,10 @@ import { handleMobilePage, MOBILE_PAGES } from '@/lib/server/mobilePages';
 import type { MobileScreen, PageBlock } from '@/lib/mobile/pageContract';
 import { kuwaitDay } from '@/lib/finance/moneyPlan';
 import { sideBySide, traits } from '@/lib/server/mobilePages/investing';
+import { monthlyBuys } from '@/lib/server/mobilePages/investingMore';
+import { arrival } from '@/lib/server/mobilePages/moneyMore';
+import { cashSteps, nextInvoiceNumber, phoneDigits, readInvoice, usualDelay, writeInvoice } from '@/lib/finance/invoices';
+import { addDays } from '@/lib/finance/moneyPlan';
 import { assetPrice, relativeStrength, tradingDays } from '@/lib/server/mobilePages/asset';
 import { priceSymbol } from '@/lib/server/mobilePages/directory';
 import { reasonText, signalCard, tradeResult } from '@/lib/server/mobilePages/trader';
@@ -104,7 +108,7 @@ beforeEach(() => {
 });
 
 /** Pages that read live prices or a separate engine are covered by those engines' own tests. */
-const LIVE = new Set(['investor-today', 'before-buy', 'compare', 'gold', 'oil', 'follow', 'asset', 'analysis', 'analyst', 'markets', 'calendar']);
+const LIVE = new Set(['investor-today', 'before-buy', 'compare', 'gold', 'oil', 'follow', 'asset', 'analysis', 'analyst', 'markets', 'calendar', 'monthly-buy', 'listen']);
 const QUERY: Record<string, string> = { theory: 'personal-budgeting' };
 
 describe('phone pages', () => {
@@ -534,5 +538,83 @@ describe('investor pages', () => {
     const { screen } = (await call('asset', { query: '?symbol=KFH.KW' })).json;
     expect(block(screen, 'chart')[0].mark).toEqual({ value: 0.766, text: 'سعر شرائك 766 فلس' });
     expect(block((await call('asset', { query: '?symbol=KFH.KW', token: false })).json.screen, 'chart')[0].mark).toBeUndefined();
+  });
+});
+
+describe('the nine tools of version four', () => {
+  const goal = { id, user_id: user, goal: 'Trip', amount: 1200, current_amount: 200, duration: null, duration_unit: null, created_at: '2026-12-01T10:00:00Z' };
+  const quoteNotes = (sent = false) => writeInvoice({ lines: [{ name: 'Site', quantity: 1, price: 300 }], discount: 0, notes: '', quote: { until: addDays(kuwaitDay(), 5), sent } });
+
+  it('draws every new page without an empty figure in three languages', async () => {
+    state.rows.financial_goals = [goal];
+    history.status = 200; history.body = { currency: 'KWD', points: Array.from({ length: 200 }, (_, index) => ({ time: new Date(Date.UTC(2026, 0, 10 + index)).toISOString(), high: 0.7, low: 0.7, close: 0.7, volume: 10 })) };
+    for (const lang of ['ar', 'en', 'fr']) for (const page of ['year', 'goal', 'stress', 'monthly-buy', 'listen', 'customer', 'customer-files', 'cash', 'quotes', 'quote-new']) {
+      const { status, json } = await call(page, { query: `?id=${id}&lang=${lang}` });
+      expect([page, status]).toEqual([page, 200]);
+      expect(JSON.stringify(json.screen)).not.toMatch(/undefined|NaN|Infinity|Invalid/);
+      if (lang !== 'ar') expect(JSON.stringify(json.screen).replace(/خبر|بيت التمويل/g, '')).not.toMatch(/[ء-ي]/);
+    }
+    expect(writes()).toHaveLength(0);
+  });
+  it('counts in the year only what was recorded, not renewals nobody wrote', async () => {
+    state.rows.expense_items = [{ id: 'sub', user_id: user, name: 'Net', amount: 10, category: 'subscriptions', currency: 'KWD', date: '2026-07-05', created_at: '2026-07-05T10:00:00Z' }, { id: 'one', user_id: user, name: 'Bag', amount: 40, category: 'shopping', currency: 'KWD', date: '2026-08-01', created_at: '2026-08-01T10:00:00Z' }];
+    const { screen } = (await call('year', { query: '?year=2026&lang=en' })).json;
+    expect(block(screen, 'hero')[0]).toMatchObject({ value: 'KWD 50.000', detail: 'From July to August' });
+  });
+  it('tells when a goal is reached and keeps the plan beside other preferences', async () => {
+    state.rows.financial_goals = [goal];
+    expect(arrival(1000, 100, '2026-12-31')).toEqual({ months: 10, month: '2027-10-01' });
+    const { screen } = (await call('goal', { query: `?id=${id}&monthly=100` })).json;
+    expect(block(screen, 'headline')[1].detail).toBe('بعد 10 شهر');
+    expect(block(screen, 'reminders')).toHaveLength(0);
+    const saved = await call('goal', { query: `?id=${id}&monthly=100`, body: { action: 'plan', id: `${id}:100` } });
+    expect(block(saved.json.screen, 'reminders')[0].items).toHaveLength(10);
+    expect(writes()[0]).toMatchObject({ table: 'profiles', values: { dashboard_prefs: { theme: 'kept', budgets: { food: 110 }, goal_plans: { [id]: 100 } } } });
+    expect((await call('goal', { body: { action: 'plan', id: `${id}:-5` } })).status).toBe(400);
+  });
+  it('moves only stocks when the market falls', async () => {
+    const [stock] = state.rows.investment_items;
+    state.rows.investment_items = [stock, { ...stock, id: 'land', name: 'Land', type: 'realEstate', asset_type: 'realEstate', symbol: null, provider_symbol: null, quantity: null, purchase_price: null, purchase_total: 4100, current_value: 4100 }];
+    const { screen } = (await call('stress', { query: '?drop=10&lang=en' })).json;
+    expect(block(screen, 'hero')[0].value).toBe('KWD 4,282.732');
+    expect(block(screen, 'text')[0].title).toContain('Property');
+  });
+  it('buys whole shares at the first close of each full month', () => {
+    const at = (time: string, close: number) => ({ time, close, high: close, low: close, volume: 1 });
+    expect(monthlyBuys([at('2025-12-31T00:00:00Z', 9), at('2026-01-04T00:00:00Z', 0.7), at('2026-01-05T00:00:00Z', 5), at('2026-02-01T00:00:00Z', 0.8)], 50)).toEqual([{ month: '2026-01', price: 0.7, units: 71 }, { month: '2026-02', price: 0.8, units: 62 }]);
+  });
+  it('offers every amount a receipt showed', async () => {
+    const { screen } = (await call('expense-add', { query: `?text=${encodeURIComponent('Cafe 4.250')}&amounts=4.250,3.500,x,3.500` })).json;
+    expect(block(screen, 'quick')[0].scan).toBe('amounts');
+    expect(block(screen, 'chips')[0]).toMatchObject({ param: 'text', value: 'Cafe 4.25', options: [{ value: 'Cafe 4.25' }, { value: 'Cafe 3.5' }] });
+  });
+  it('remembers the day an invoice was paid and learns the habit from it', async () => {
+    await call('invoice', { query: `?id=${id}`, body: { action: 'paid', id } });
+    const { notes } = writes()[0].values as { notes: string };
+    expect(readInvoice(notes).paidOn).toBe(kuwaitDay());
+    const row = { id, amount: 1, currency: 'KWD', invoice_date: null, title: null, invoice_number: null, customer_id: id };
+    expect(usualDelay([{ ...row, status: 'paid', due_date: '2026-12-01', notes: '• ✓ 2026-12-11' }, { ...row, status: 'paid', due_date: '2026-12-01', notes: null }])).toBe(10);
+    expect(usualDelay([{ ...row, status: 'paid', due_date: '2026-12-01', notes: null }])).toBeNull();
+    expect(phoneDigits('9999 1234')).toBe('96599991234');
+  });
+  it('finds the lowest balance, taking money out first on a shared day', () => {
+    const { lowest, steps } = cashSteps(100, [{ id: 'a', day: '2027-01-02', name: 'in', amount: 200 }, { id: 'b', day: '2027-01-02', name: 'out', amount: -150 }]);
+    expect(lowest).toMatchObject({ balance: -50, move: { id: 'b' } });
+    expect(steps.at(-1)!.balance).toBe(150);
+  });
+  it('saves the business balance and leaves invoices past their date out of it', async () => {
+    const { screen } = (await call('cash', { body: { action: 'balance', values: { amount: '٥٠٠' } } })).json;
+    expect(writes()[0].values).toMatchObject({ dashboard_prefs: { theme: 'kept', business_cash: { amount: 500, day: kuwaitDay(), currency: 'KWD' } } });
+    expect(block(screen, 'headline')[0].value).toBe('455.000 د.ك');
+    expect(block(screen, 'rows').at(-1)!.items[0].id).toBe(id);
+  });
+  it('keeps a quote out of money owed until it becomes an invoice with its own number', async () => {
+    state.rows.business_invoices = [{ ...state.rows.business_invoices[0], invoice_number: 'Q-1007', status: 'draft', due_date: null, amount: 300, notes: quoteNotes(true) }];
+    expect(block((await call('collect')).json.screen, 'headline')[0].value).toBe('0.000 د.ك');
+    expect(block((await call('invoice', { query: `?id=${id}` })).json.screen, 'buttons')[0].items[0].link).toEqual({ page: 'quote', params: { id } });
+    expect(block((await call('quote', { query: `?id=${id}` })).json.screen, 'headline')[0]).toMatchObject({ value: '300.000 د.ك', share: 0.67 });
+    await call('quote', { query: `?id=${id}`, body: { action: 'convert', id } });
+    expect(writes()[0].values).toMatchObject({ invoice_number: '1001', due_date: addDays(kuwaitDay(), 14), notes: '• Site × 1 × 300' });
+    expect(nextInvoiceNumber(['Q-5000', 'INV-1042'])).toBe('1043');
   });
 });

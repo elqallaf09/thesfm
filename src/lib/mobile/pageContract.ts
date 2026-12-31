@@ -90,7 +90,7 @@ export type PageBlock =
   | { kind: 'hero'; label: string; value: string; change?: string; changeTone?: PageTone; changeLabel?: string; detail?: string; segments?: Array<{ label: string; value: string; share: number }>; share?: number; stats?: Array<{ label: string; value: string }>; points?: number[] }
   /** One-tap filters. The choice becomes the page parameter `param`. With `menu`, one small menu under that name; with `grid`, large buttons two by two. */
   | { kind: 'chips'; menu?: string; grid?: boolean; param: string; value: string; options: Array<{ value: string; label: string; icon?: PageIcon }> }
-  | { kind: 'buttons'; items: Array<{ label: string; primary?: boolean; link?: PageLink; action?: PageAction; /** https only. Opens outside the app. */ url?: string }> }
+  | { kind: 'buttons'; items: Array<{ label: string; primary?: boolean; link?: PageLink; action?: PageAction; /** https only. Opens outside the app. */ url?: string; }> }
   /** Square shortcuts to other pages. */
   | { kind: 'tiles'; title?: string; items: Array<{ label: string; icon: PageIcon; link: PageLink }> }
   /** What pulls a reading up and what pulls it down. `share` runs from -1 to 1. */
@@ -106,11 +106,15 @@ export type PageBlock =
   /** Upright bars side by side, oldest first. `shares` run from 0 to 1, one for each name in `series`. The last bar stands out. */
   | { kind: 'columns'; title?: string; series?: string[]; items: Array<{ label: string; value?: string; shares: number[] }> }
   /** One line to type or say. It opens `page` with the words in `param`, or fills that parameter when it is already on that page. */
-  | { kind: 'quick'; placeholder: string; value?: string; submit: string; page: string; param: string; /** Parameters a new line empties. */ clear?: string[] }
+  | { kind: 'quick'; placeholder: string; value?: string; submit: string; page: string; param: string; /** Parameters a new line empties. */ clear?: string[]; /** Adds a camera button. The phone reads the receipt itself and sends the amounts it saw in this parameter. */ scan?: string }
   /** A number with a minus and a plus button. The new number becomes the page parameter `param`. */
   | { kind: 'stepper'; label: string; text: string; detail?: string; value: number; step: number; param: string }
   /** Options side by side. `best` is the column that does better, from 0. */
   | { kind: 'table'; title?: string; note?: string; columns: string[]; rows: Array<{ label: string; cells: string[]; best?: number }> }
+  /** Short texts the phone reads aloud, one after another. */
+  | { kind: 'listen'; title: string; parts: Array<{ label: string; text: string }> }
+  /** Starts a phone call. `phone` holds digits only, with the country code. */
+  | { kind: 'call'; label: string; phone: string }
   /** Notices the phone itself shows at `at`. The reader turns them on; nothing is sent to the website. */
   | { kind: 'reminders'; id: string; label: string; detail?: string; items: Array<{ id: string; title: string; body: string; at: string }> }
   /** A page the app draws as a PDF for the reader to share. */

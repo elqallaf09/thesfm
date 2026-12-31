@@ -10,14 +10,14 @@ const NAMES: Record<Spending, [string, string, string]> = {
   utilities: ['فواتير', 'Bills', 'Factures'], housing: ['سكن', 'Housing', 'Logement'], health: ['صحة', 'Health', 'Santé'], education: ['تعليم', 'Education', 'Éducation'],
   entertainment: ['ترفيه', 'Entertainment', 'Loisirs'], subscriptions: ['اشتراكات', 'Subscriptions', 'Abonnements'], debt: ['أقساط', 'Instalments', 'Mensualités'], other: ['غيرها', 'Other', 'Autres'],
 };
-const nameOf = (category: Spending, lang: PageLang) => say(lang, ...NAMES[category]);
-const shortDay = (value: string, lang: PageLang) => formatDate(value, lang, { month: 'long', day: 'numeric' });
+export const nameOf = (category: Spending, lang: PageLang) => say(lang, ...NAMES[category]);
+export const shortDay = (value: string, lang: PageLang) => formatDate(value, lang, { month: 'long', day: 'numeric' });
 const shortMonth = (value: string, lang: PageLang) => formatDate(`${value}-01`, lang, { month: 'long' });
 const signed = (value: number, currency: string, lang: PageLang) => `${value > 0 ? '+' : ''}${money(value, currency, lang)}`;
 const LIMIT_NEAR = 0.8;
 
 type Loaded = { rows: MoneyRows; currency: string; prefs: Record<string, unknown> };
-async function load(context: PageContext): Promise<Loaded> {
+export async function load(context: PageContext): Promise<Loaded> {
   const { client, userId } = await context.owner();
   const read = (table: string) => client.from(table).select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(1000);
   const [income, expenses, debts, profile] = await Promise.all([read('monthly_income_sources'), read('expense_items'), read('debts'), client.from('profiles').select('default_currency,preferred_currency,currency,dashboard_prefs').eq('id', userId).maybeSingle()]);
@@ -30,7 +30,7 @@ async function load(context: PageContext): Promise<Loaded> {
   };
 }
 
-const quick = (lang: PageLang, value?: string): PageBlock => ({ kind: 'quick', page: 'expense-add', param: 'text', clear: ['category'], value, placeholder: say(lang, 'اكتب أو قول: قهوة 2.750', 'Type or say: coffee 2.750', 'Écrivez ou dites : café 2.750'), submit: say(lang, 'سجّل', 'Record', 'Noter') });
+const quick = (lang: PageLang, value?: string): PageBlock => ({ kind: 'quick', page: 'expense-add', param: 'text', clear: ['category', 'amounts'], scan: 'amounts', value, placeholder: say(lang, 'اكتب أو قول: قهوة 2.750', 'Type or say: coffee 2.750', 'Écrivez ou dites : café 2.750'), submit: say(lang, 'سجّل', 'Record', 'Noter') });
 const comingRow = (item: Coming, currency: string, lang: PageLang): PageRow => ({ id: item.id, title: item.name || nameOf(item.kind === 'debt' ? 'debt' : 'subscriptions', lang), detail: shortDay(item.day, lang), value: money(item.amount, currency, lang), icon: item.kind === 'debt' ? 'debt' : 'subscriptions' });
 
 type LimitState = { category: Spending; limit: number; spent: number };
@@ -67,6 +67,7 @@ export async function financeTodayPage(context: PageContext): Promise<MobileScre
   blocks.push({ kind: 'tiles', title: say(lang, 'أموالك', 'Your money', 'Votre argent'), items: [
     { label: say(lang, 'الميزانية', 'Budget', 'Budget'), icon: 'target', link: { page: 'budget' } }, { label: say(lang, 'وين راحت فلوسك؟', 'Where did it go?', 'Où est-il passé ?'), icon: 'bars', link: { page: 'spending' } },
     { label: say(lang, 'الجاي عليك', 'What is ahead', 'À venir'), icon: 'calendar', link: { page: 'ahead' } }, { label: say(lang, 'كل المصاريف', 'All expenses', 'Toutes les dépenses'), icon: 'shopping', link: { page: 'resource', params: { id: 'expenses' } } },
+    { label: say(lang, 'خطة الهدف', 'Goal plan', 'Plan d’objectif'), icon: 'check', link: { page: 'goal' } }, { label: say(lang, 'ملخص سنتك', 'Your year', 'Votre année'), icon: 'spark', link: { page: 'year' } },
   ] });
   return { title: say(lang, 'اليوم', 'Today', 'Aujourd’hui'), add: { label: say(lang, 'مصروف جديد', 'New expense', 'Nouvelle dépense'), link: { page: 'expense-add' } }, widget: { title: hero.label, value: hero.value, detail: plan.income > 0 ? until : undefined }, blocks };
 }
@@ -90,9 +91,12 @@ export async function expenseAddPage(context: PageContext): Promise<MobileScreen
     return { title, done: true, blocks: [{ kind: 'text', body: say(lang, `انحفظ: ${name} ${cash}`, `Saved: ${name} ${cash}`, `Enregistré : ${name} ${cash}`) }] };
   }
   const { rows, currency } = await load(context), text = normalizeDigits(params.get('text') ?? '').slice(0, 200), heard = readExpense(text), category = SPENDING.find(item => item === params.get('category')) ?? heard.category;
+  // Amounts read from a photographed receipt, largest first. The reader picks another when the guess is wrong.
+  const amounts = [...new Set((params.get('amounts') ?? '').split(',').map(numberFrom).filter((value): value is number => value !== null && value > 0 && value <= 1e9))].slice(0, 4), lines = amounts.map(value => ({ value: `${heard.name} ${value}`.trim(), label: money(value, currency, lang) }));
   const seen = new Set<string>(), repeats = spending(rows, currency, addDays(kuwaitDay(), -60), kuwaitDay()).filter(item => item.category !== 'debt' && item.category !== 'subscriptions' && item.name && !seen.has(item.name) && seen.add(item.name)).slice(0, 3);
   return { title, blocks: [
     quick(lang, text),
+    ...(lines.length > 1 ? [{ kind: 'text' as const, body: say(lang, 'قرينا هذي المبالغ من الفاتورة. إذا المبلغ غلط، اختر الصح.', 'These amounts were read from the receipt. Pick another if the total is wrong.', 'Montants lus sur le reçu. Choisissez-en un autre si le total est faux.') }, { kind: 'chips' as const, param: 'text', value: lines.find((_, index) => amounts[index] === heard.amount)?.value ?? '', options: lines }] : []),
     ...(text && heard.amount === null ? [{ kind: 'text' as const, warning: true, body: say(lang, 'ما لقينا المبلغ في كلامك. اكتبه تحت.', 'No amount was found. Enter it below.', 'Aucun montant trouvé. Saisissez-le ci-dessous.') }] : []),
     { kind: 'form', method: 'POST', action: 'save', submit: say(lang, 'احفظ المصروف', 'Save expense', 'Enregistrer'), fields: [
       { key: 'amount', type: 'number', required: true, label: say(lang, `المبلغ (${currency})`, `Amount (${currency})`, `Montant (${currency})`), value: heard.amount === null ? '' : String(heard.amount) },
