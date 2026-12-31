@@ -1,7 +1,7 @@
 import { tvPackagedOrigin, tvCorsHeaders } from '@/lib/markets-tv/cors';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { isCronApiPath, isCronAuthorized, isProtectedApiPath } from '@/lib/auth/accessPolicy';
+import { isCronApiPath, isCronAuthorized, isSessionlessMobileRequest, isProtectedApiPath } from '@/lib/auth/accessPolicy';
 import { AUTH_ACCESS_COOKIE, EMAIL_MFA_PROOF_COOKIE } from '@/lib/auth/sessionSecurity';
 import {
   applyInternalDestination,
@@ -161,6 +161,7 @@ export async function middleware(request: NextRequest) {
   if (pathname.startsWith('/api/')) {
     if (!isProtectedApiPath(pathname)) return response;
     if (isCronApiPath(pathname) && isCronAuthorized(request)) return response;
+    if (isSessionlessMobileRequest(request)) return response;
     const session = await sessionForRequest(request);
     if (session.status === 'unauthenticated') return apiError('UNAUTHORIZED', 401);
     if (session.status === 'unavailable') return apiError('AUTH_UNAVAILABLE', 503);

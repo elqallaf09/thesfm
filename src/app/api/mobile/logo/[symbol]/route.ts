@@ -14,7 +14,7 @@ export async function GET(request: Request, context: { params: Promise<{ symbol:
   if (limited) return limited;
   const symbol = (await context.params).symbol.toUpperCase();
   if (!/^[A-Z0-9.^=-]{1,24}$/.test(symbol)) return missing();
-  const listing = symbol.endsWith('.KW') ? tvListingMark(symbol, 'XKUW') : symbol.endsWith('.DU') ? tvListingMark(symbol.slice(0, -3), 'DFM') : null;
+  const listing = symbol.endsWith('.KW') ? tvListingMark(symbol, 'XKUW') : /\.(DU|AE)$/.test(symbol) ? tvListingMark(symbol.slice(0, -3), 'DFM') : null;
   const source = listing?.urls[0] ?? resolveAssetLogoUrl({ symbol, providerSymbol: symbol });
   if (!source) return missing();
   const url = new URL(source, request.url), local = source.startsWith('/');
