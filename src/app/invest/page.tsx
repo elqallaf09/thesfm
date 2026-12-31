@@ -1,5 +1,6 @@
 'use client';
 
+import { diversificationText } from '@/lib/investments/diversification';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import dynamic from 'next/dynamic';
@@ -649,6 +650,7 @@ export default function InvestPage() {
   const unavailableConversionCount = useMemo(() => items.filter(item => accountValue(item) === null).length, [accountValue, items]);
   const totalMonthly = useMemo(() => items.reduce((sum, item) => sum + item.monthlyContribution, 0), [items]);
   const uniqueCategories = useMemo(() => new Set(items.map(item => item.type)).size, [items]);
+  const diversification = diversificationText(key => t(key as Parameters<typeof t>[0]), items.map(accountValue), uniqueCategories);
   const weightedRiskScore = useMemo(() => {
     if (totalValue <= 0) return 0;
     return items.reduce((sum, item) => {
@@ -769,14 +771,10 @@ export default function InvestPage() {
       next.push(t('invest_summary_defaultReturn'));
     }
 
-    if (uniqueCategories >= 4) {
-      next.push(t('invest_insights_wellDiversified').replace('{count}', String(uniqueCategories)));
-    } else {
-      next.push(t('invest_insights_diversifyMore').replace('{count}', String(uniqueCategories)));
-    }
+    next.push(diversification);
 
     return next;
-  }, [accountValue, analysisReturn, canShowReturnProjection, items, money, projections, t, totalMonthly, totalValue, typeLabel, uniqueCategories]);
+  }, [accountValue, analysisReturn, canShowReturnProjection, diversification, items, money, projections, t, totalMonthly, totalValue, typeLabel]);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -1230,7 +1228,7 @@ export default function InvestPage() {
               <SummaryCard icon={<WalletCards size={20} />} title={L('إجمالي قيمة الاستثمارات', 'Total investment value', 'Valeur totale des investissements')} value={money(totalValue)} subtitle={unavailableConversionCount > 0 ? L(`لم يتم احتساب ${unavailableConversionCount} أصل بسبب تعذر سعر الصرف`, `${unavailableConversionCount} asset(s) excluded because FX is unavailable`, `${unavailableConversionCount} actif(s) exclus car le FX est indisponible`) : L(`محسوب من ${items.length} أصل وبأسعار صرف حقيقية`, `Calculated from ${items.length} asset(s) with real FX rates`, `Calculé depuis ${items.length} actif(s) avec des taux réels`)} />
               <SummaryCard icon={<TrendingUp size={20} />} title={t('invest_summary_monthlyContribution')} value={money(totalMonthly)} subtitle={t('invest_projections_totalContributions')} />
               <SummaryCard icon={<ShieldAlert size={20} />} title={t('invest_summary_riskLevel')} value={riskLabel(overallRisk)} subtitle={t('invest_summary_notFinancialAdvice')} />
-              <SummaryCard icon={<Layers3 size={20} />} title={t('invest_summary_diversification')} value={t('invest_summary_categoriesCount').replace('{count}', String(uniqueCategories))} subtitle={uniqueCategories >= 4 ? t('invest_insights_wellDiversified').replace('{count}', String(uniqueCategories)) : t('invest_insights_diversifyMore').replace('{count}', String(uniqueCategories))} />
+              <SummaryCard icon={<Layers3 size={20} />} title={t('invest_summary_diversification')} value={t('invest_summary_categoriesCount').replace('{count}', String(uniqueCategories))} subtitle={diversification} />
               <SummaryCard icon={<LineChartIcon size={20} />} title={t('invest_summary_expectedReturn')} value={weightedReturn === null ? t('insufficientData') : pct(weightedReturn)} subtitle={weightedReturn === null ? t('invest_summary_defaultReturn') : t('invest_summary_notFinancialAdvice')} />
             </section>
 

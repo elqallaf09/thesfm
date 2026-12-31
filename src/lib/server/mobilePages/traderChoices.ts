@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { PORTFOLIO_SYMBOL } from '@/lib/server/portfolioAlert';
 import { invalid, notSaved, unavailable, type PageLang } from './context';
 
 /** What one reader watches and wants to hear about. Every query names the reader. */
@@ -20,7 +21,8 @@ const MOST_ALERTS = 50;
 export async function loadAlerts(db: SupabaseClient, userId: string, lang: PageLang): Promise<TraderAlert[]> {
   const { data, error } = await db.from('trader_alerts').select('id,symbol,condition_type,target_price,status,payload,created_at,triggered_at').eq('user_id', userId).in('status', ['active', 'triggered']).order('created_at', { ascending: false }).limit(100);
   if (error) throw unavailable(lang);
-  return data as TraderAlert[];
+  // The alert on the whole portfolio is shown on the portfolio page.
+  return (data as TraderAlert[]).filter(alert => alert.symbol !== PORTFOLIO_SYMBOL);
 }
 
 export async function hasReadingAlert(db: SupabaseClient, userId: string, symbol: string) {

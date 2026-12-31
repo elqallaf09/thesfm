@@ -241,6 +241,9 @@
   --chart-label: #5B6178;
   --chart-tooltip: #FFFFFF;
   --chart-tooltip-border: #E9EBF7;
+  --hero-ground: #312E81;
+  --hero-text: #FFFFFF;
+  --hero-muted: #C7D2FE;
   --chart-1: #4F46E5;
   --chart-2: #5B8C1A;
   --chart-3: #00889C;
@@ -600,6 +603,9 @@
   --chart-label: #9AA4CB;
   --chart-tooltip: #17224E;
   --chart-tooltip-border: #2B3568;
+  --hero-ground: #2A2766;
+  --hero-text: #FFFFFF;
+  --hero-muted: #C7D2FE;
   --chart-1: #7C82F5;
   --chart-2: #7DAA35;
   --chart-3: #1FA0B0;
