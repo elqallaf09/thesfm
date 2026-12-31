@@ -148,14 +148,18 @@ function resultBlocks(result: AnalysisResult, symbol: string, lang: PageLang): P
   ];
 }
 
-async function analyse(context: PageContext, symbol: string, assetType: IntelligenceAssetType, retry = true): Promise<AnalysisResult> {
+/** Scans and links know a symbol but not always whether it is a share or a fund. */
+const OTHER_LISTING: Partial<Record<IntelligenceAssetType, IntelligenceAssetType>> = { STOCK: 'FUND', FUND: 'STOCK' };
+
+async function analyse(context: PageContext, symbol: string, assetType: IntelligenceAssetType, retry = true, other: IntelligenceAssetType | null = OTHER_LISTING[assetType] ?? null): Promise<AnalysisResult> {
   const { lang } = context;
   const response = await runAnalysis(forward(context, '/api/intelligence/analyze', { asset: { symbol, assetType }, horizon: 'SWING', locale: lang, requestedModules: [], source: 'SMART_MARKET_ANALYSIS', forceRefresh: false }));
   const body = await response.json().catch(() => null) as { result?: AnalysisResult; error?: { code?: string } } | null;
   if (response.ok && body?.result) return body.result;
   const code = body?.error?.code ?? '';
   // The first call for an asset can lose its price source; the second normally finds it ready.
-  if (retry && ['PROVIDER_TIMEOUT', 'PROVIDER_UNAVAILABLE'].includes(code)) return analyse(context, symbol, assetType, false);
+  if (retry && ['PROVIDER_TIMEOUT', 'PROVIDER_UNAVAILABLE'].includes(code)) return analyse(context, symbol, assetType, false, other);
+  if (other && ['INVALID_SYMBOL', 'INVALID_ASSET', 'UNSUPPORTED_ASSET'].includes(code)) return analyse(context, symbol, other, retry, null);
   if (response.status === 429) throw new PageProblem('RATE_LIMITED', 429, say(lang, 'طلبات كثيرة. انتظر دقيقة وأعد المحاولة.', 'Too many requests. Wait a minute and retry.', 'Trop de demandes. Patientez une minute.'));
   if (['INVALID_SYMBOL', 'INVALID_ASSET', 'UNSUPPORTED_ASSET', 'INSUFFICIENT_MARKET_DATA', 'STALE_DATA', 'INVALID_REQUEST'].includes(code)) throw invalid(lang, 'ما تتوفر أسعار كافية لتحليل هذا الأصل.', 'There are not enough prices to analyse this asset.', 'Les cours sont insuffisants pour analyser cet actif.');
   throw new PageProblem('PROVIDER_UNAVAILABLE', 503, say(lang, 'مصدر الأسعار ما رد. أعد المحاولة بعد لحظات.', 'The price source did not answer. Try again in a moment.', 'La source de cours n’a pas répondu. Réessayez dans un instant.'));
@@ -164,18 +168,19 @@ async function analyse(context: PageContext, symbol: string, assetType: Intellig
 export async function analysisPage(context: PageContext): Promise<MobileScreen> {
   const { lang, params, values } = context, symbol = (params.get('symbol') ?? '').trim().toUpperCase(), type = analysisType(params.get('type'));
   if (!SYMBOL.test(symbol)) throw invalid(lang, 'الرمز غير صحيح.', 'That symbol is not valid.', 'Ce symbole n’est pas valide.');
+  const result = await analyse(context, symbol, type), { assetType } = result.asset;
   let answer: PageBlock[] = [];
   if (context.action === 'ask') {
     await context.owner();
     const question = values.question?.trim() ?? '';
     if (!question || question.length > 2000) throw invalid(lang, 'اكتب سؤالك.', 'Write your question.', 'Écrivez votre question.');
-    const response = await askMarket(forward(context, '/api/intelligence/chat', { domain: 'market', messages: [{ role: 'user', content: question }], asset: { symbol, assetType: type }, locale: lang, sourceRoute: '/ai-analyst/assistant' }));
+    const response = await askMarket(forward(context, '/api/intelligence/chat', { domain: 'market', messages: [{ role: 'user', content: question }], asset: { symbol, assetType }, locale: lang, sourceRoute: '/ai-analyst/assistant' }));
     const body = await response.json().catch(() => null) as { ok?: boolean; text?: string } | null;
     if (response.status === 429) throw new PageProblem('RATE_LIMITED', 429, say(lang, 'وصلت حد الأسئلة لليوم.', 'You have reached today’s question limit.', 'Limite quotidienne de questions atteinte.'));
     if (!response.ok || !body?.ok || !body.text) throw new PageProblem('PROVIDER_UNAVAILABLE', 503, say(lang, 'المساعد ما رد. أعد المحاولة بعد لحظات.', 'The assistant did not answer. Try again in a moment.', 'L’assistant n’a pas répondu. Réessayez dans un instant.'));
     answer = [{ kind: 'text', title: question, body: body.text }];
   }
-  const [result, shariah] = await Promise.all([analyse(context, symbol, type), type === 'STOCK' || type === 'FUND' ? shariahBlock(symbol, lang) : []]);
+  const shariah = assetType === 'STOCK' || assetType === 'FUND' ? await shariahBlock(symbol, lang) : [];
   return {
     title: params.get('name')?.trim().slice(0, 80) || result.asset.name || symbol,
     blocks: [
