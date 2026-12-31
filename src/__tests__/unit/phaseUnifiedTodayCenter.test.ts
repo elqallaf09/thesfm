@@ -39,6 +39,17 @@ describe('unified Today operational workflow', () => {
     expect(tasks.some(task => task.sourceModule === 'debt' && task.dueDate === '2026-07-15')).toBe(true);
   });
 
+  it('reminds about the coming renewal, not the first one months ago', () => {
+    const renewal = (date: string, billing_frequency = 'monthly') => generateSmartTasks({
+      profile: { onboarding_completed: true }, lang: 'en',
+      data: { income: [{}], expenses: [{ id: 'sub', name: 'Cloud', category: 'subscriptions', date, enhanced: { source: 'subscription', billing_frequency } }], debts: [], debtPayments: [], goals: [{}], savings: [{}], investments: [{}] },
+    }).find(task => task.sourceModule === 'subscription')?.dueDate;
+    expect(renewal('2026-01-17')).toBe('2026-07-17');
+    // The next one is weeks away, so nothing is urgent today.
+    expect(renewal('2026-01-10')).toBeUndefined();
+    expect(renewal('2025-07-18', 'yearly')).toBe('2026-07-18');
+  });
+
   it('keeps Today as the operational surface and Tasks as advanced management', () => {
     const today = read('src/app/today/page.tsx');
     const tasks = read('src/app/tasks/page.tsx');

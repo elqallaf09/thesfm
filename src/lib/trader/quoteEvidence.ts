@@ -7,12 +7,24 @@ export function isCurrentSfmQuote(quote: SfmMarketQuote) {
     && quote.provenance.observation?.marketOpen !== false;
 }
 
-export function referenceQuote(quote: SfmMarketQuote) {
+const NEW_YORK = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+/** Regular New York hours. On a holiday this says open, and the price is then named old rather than closed. */
+function newYorkOpen(now: number) {
+  const parts = Object.fromEntries(NEW_YORK.formatToParts(new Date(now)).map(part => [part.type, part.value])), minutes = Number(parts.hour) * 60 + Number(parts.minute);
+  return !['Sat', 'Sun'].includes(parts.weekday) && minutes >= 570 && minutes < 960;
+}
+/** A US stock's last price between sessions is the latest there is. Three days cover a weekend. */
+function betweenUsSessions(quote: SfmMarketQuote, now: number) {
+  const age = now - Date.parse(quote.provenance.observedAt ?? '');
+  return quote.currency === 'USD' && /^[A-Z][A-Z.-]{0,9}$/.test(quote.symbol) && !quote.symbol.endsWith('-USD') && age >= 0 && age < 3.75 * 86_400_000 && !newYorkOpen(now);
+}
+
+export function referenceQuote(quote: SfmMarketQuote, now = Date.now()) {
   if (isCurrentSfmQuote(quote) || !quote.price || quote.price <= 0) return null;
   const observation = quote.provenance.observation;
   const kind = !quote.provenance.observedAt ? 'time_unknown'
     : observation?.precision === 'date' ? 'daily'
-      : observation?.marketOpen === false ? 'market_closed' : 'stale';
+      : observation?.marketOpen === false || betweenUsSessions(quote, now) ? 'market_closed' : 'stale';
   return {
     kind, price: quote.price, change: quote.change, changePercent: quote.changePercent,
     volume: quote.volume, previousClose: quote.previousClose,
