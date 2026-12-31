@@ -5,6 +5,7 @@ import { GET as searchMarket } from '@/app/api/market/search/route';
 import { INTELLIGENCE_ASSET_TYPES, type AnalysisResult, type DirectionalBias, type IntelligenceAssetType, type IntelligenceFactorKey } from '@/domain/intelligence/contracts';
 import type { MobileScreen, PageBlock, PageTone } from '@/lib/mobile/pageContract';
 import { loadShariahPublicCatalog } from '@/lib/server/shariahPublicCatalog';
+import { openSignal, signalBlocks } from './analysisSignal';
 import { assetPrice } from './asset';
 import { change, day, invalid, moment, PageProblem, plain, say, toneOf, unavailable, type PageContext, type PageLang } from './context';
 
@@ -131,7 +132,7 @@ function evidenceFigures(result: AnalysisResult, lang: PageLang) {
   });
 }
 
-function resultBlocks(result: AnalysisResult, symbol: string, lang: PageLang): PageBlock[] {
+function resultBlocks(result: AnalysisResult, symbol: string, lang: PageLang): [Extract<PageBlock, { kind: 'headline' }>, ...PageBlock[]] {
   const call = { BUY: [say(lang, 'شراء', 'Buy', 'Achat'), 'rise'], SELL: [say(lang, 'بيع', 'Sell', 'Vente'), 'fall'], WAIT: [say(lang, 'انتظر', 'Wait', 'Attendre'), undefined], INSUFFICIENT_DATA: [say(lang, 'البيانات ما تكفي', 'Not enough data', 'Données insuffisantes'), undefined] }[result.recommendation] as [string, PageTone | undefined];
   const risk = { LOW: say(lang, 'منخفضة', 'Low', 'Faible'), MEDIUM: say(lang, 'متوسطة', 'Medium', 'Moyen'), HIGH: say(lang, 'عالية', 'High', 'Élevé'), VERY_HIGH: say(lang, 'عالية جداً', 'Very high', 'Très élevé'), UNAVAILABLE: '—' }[result.risk];
   const readable = result.factors.filter(factor => factor.availability !== 'UNAVAILABLE' && factor.normalizedScore !== null && FULL_SCALE[factor.factor]);
@@ -168,7 +169,7 @@ async function analyse(context: PageContext, symbol: string, assetType: Intellig
 export async function analysisPage(context: PageContext): Promise<MobileScreen> {
   const { lang, params, values } = context, symbol = (params.get('symbol') ?? '').trim().toUpperCase(), type = analysisType(params.get('type'));
   if (!SYMBOL.test(symbol)) throw invalid(lang, 'الرمز غير صحيح.', 'That symbol is not valid.', 'Ce symbole n’est pas valide.');
-  const result = await analyse(context, symbol, type), { assetType } = result.asset;
+  const [result, signal] = await Promise.all([analyse(context, symbol, type), type === 'STOCK' || type === 'FUND' ? openSignal(context, symbol) : null]), { assetType } = result.asset;
   let answer: PageBlock[] = [];
   if (context.action === 'ask') {
     await context.owner();
@@ -181,10 +182,11 @@ export async function analysisPage(context: PageContext): Promise<MobileScreen> 
     answer = [{ kind: 'text', title: question, body: body.text }];
   }
   const shariah = assetType === 'STOCK' || assetType === 'FUND' ? await shariahBlock(symbol, lang) : [];
+  const [headline, ...details] = resultBlocks(result, symbol, lang);
   return {
     title: params.get('name')?.trim().slice(0, 80) || result.asset.name || symbol,
     blocks: [
-      ...answer, ...resultBlocks(result, symbol, lang), ...shariah,
+      ...answer, headline, ...(signal ? signalBlocks(signal, result.recommendation, headline.value, lang) : []), ...details, ...shariah,
       { kind: 'rows', items: [{ id: 'asset', title: say(lang, 'السعر والرسم البياني', 'Price and chart', 'Cours et graphique'), link: { page: 'asset', params: { symbol: symbol === 'XAUUSD' ? 'GC=F' : symbol, name: params.get('name') ?? result.asset.name ?? symbol } } }] },
       { kind: 'form', method: 'POST', action: 'ask', title: say(lang, 'اسأل عن هذا الأصل', 'Ask about this asset', 'Posez une question'), submit: say(lang, 'اسأل', 'Ask', 'Demander'), fields: [{ key: 'question', type: 'multiline', required: true, label: say(lang, 'سؤالك', 'Your question', 'Votre question') }] },
       { kind: 'text', muted: true, body: say(lang, 'قراءة آلية للمعلومات، وليست توصية شخصية بالشراء أو البيع.', 'An automated reading for information, not personal advice to buy or sell.', 'Lecture automatique à titre d’information, sans conseil personnel.') },

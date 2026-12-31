@@ -401,6 +401,31 @@ describe('analysis and Shariah pages', () => {
     expect((await call('analysis', { query: '?symbol=QDF&type=FUND' })).status).toBe(400);
     expect(types()).toEqual(['FUND', 'STOCK']);
   });
+  it('sets an open recommendation beside the reading, and leaves it out when there is none to show', async () => {
+    const read = (recommendation: string) => { history.analyses = [{ status: 200, body: { ok: true, result: { ...reading, recommendation } } }]; };
+    state.rows.trader_scan_results = [{ ...scan, data_timestamp: new Date().toISOString() }];
+    read('WAIT');
+    const differ = (await call('analysis', { query: '?symbol=AAPL&type=STOCK' })).json.screen;
+    expect(differ.blocks.slice(0, 3).map(item => item.kind)).toEqual(['headline', 'rows', 'text']);
+    expect(block(differ, 'rows')[0]).toMatchObject({ title: 'ليش التوصية تقول «شراء»؟', items: [{ value: 'شراء', tone: 'rise', link: { page: 'scan-result', params: { id } } }, { value: 'انتظر' }] });
+    expect(block(differ, 'text')[0].body).toBe('اختلافهم يعني إن الإشارة مو مؤكدة. الصفقة المقترحة تربح 4% عند الهدف، وتخسر 4% عند الوقف.');
+    read('BUY');
+    const agree = (await call('analysis', { query: '?symbol=AAPL&type=STOCK' })).json.screen;
+    expect(block(agree, 'rows')[0].title).toBe('التوصية والتحليل متفقين');
+    expect(block(agree, 'text')[0].body).toContain('ما يضمن الربح');
+    const hidden = async (options: { token?: boolean } = {}) => { read('WAIT'); const { status, json } = await call('analysis', { query: '?symbol=AAPL&type=STOCK', ...options }); return status === 200 && !block(json.screen, 'rows').some(item => item.items.some(entry => entry.id === 'signal')); };
+    expect(await hidden({ token: false })).toBe(true);
+    state.trader = false;
+    expect(await hidden()).toBe(true);
+    state.trader = true;
+    state.rows.trader_scan_results = [{ ...scan, data_timestamp: '2026-06-08T20:00:00Z' }];
+    expect(await hidden()).toBe(true);
+    state.rows.trader_scan_results = [{ ...scan, symbol: 'MSFT', data_timestamp: new Date().toISOString() }];
+    expect(await hidden()).toBe(true);
+    const at = (hour: number) => new Date(Date.now() - hour * 3_600_000).toISOString();
+    state.rows.trader_scan_results = [{ ...scan, data_timestamp: at(4), created_at: at(4) }, { ...scan, signal: 'hold', data_timestamp: at(2), created_at: at(2) }];
+    expect(await hidden()).toBe(true);
+  });
   it('explains a failure instead of blaming the connection', async () => {
     history.analyses = [{ status: 422, body: { ok: false, error: { code: 'INSUFFICIENT_MARKET_DATA' } } }];
     const { status, json } = await call('analysis', { query: '?symbol=ZZZ' });
