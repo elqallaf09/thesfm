@@ -99,6 +99,32 @@
 		5F0000170000000000000017 /* SFMWidgetKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009900000000000099 /* SFMWidgetKey.swift */; };
 		5F0000180000000000000018 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9C0000010000000000000001 /* PrivacyInfo.xcprivacy */; };
 		5F0000190000000000000019 /* TheSFMInvestorWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5F0000080000000000000008 /* TheSFMInvestorWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		9BA281000000000000000000 /* SFMPageTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009810000000000081 /* SFMPageTools.swift */; };
+		9BB281000000000000000000 /* SFMPageTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009810000000000081 /* SFMPageTools.swift */; };
+		9BC281000000000000000000 /* SFMPageTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009810000000000081 /* SFMPageTools.swift */; };
+		9BA282000000000000000000 /* SFMPageDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009820000000000082 /* SFMPageDocument.swift */; };
+		9BB282000000000000000000 /* SFMPageDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009820000000000082 /* SFMPageDocument.swift */; };
+		9BC282000000000000000000 /* SFMPageDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009820000000000082 /* SFMPageDocument.swift */; };
+		9BA283000000000000000000 /* SFMListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009830000000000083 /* SFMListener.swift */; };
+		9BB283000000000000000000 /* SFMListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009830000000000083 /* SFMListener.swift */; };
+		9BC283000000000000000000 /* SFMListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009830000000000083 /* SFMListener.swift */; };
+		9BA284000000000000000000 /* SFMWidgetFigure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009840000000000084 /* SFMWidgetFigure.swift */; };
+		9BB284000000000000000000 /* SFMWidgetFigure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009840000000000084 /* SFMWidgetFigure.swift */; };
+		9BC284000000000000000000 /* SFMWidgetFigure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009840000000000084 /* SFMWidgetFigure.swift */; };
+		9BA285000000000000000000 /* SFMEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009850000000000085 /* SFMEntry.swift */; };
+		9BB285000000000000000000 /* SFMEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009850000000000085 /* SFMEntry.swift */; };
+		9BC285000000000000000000 /* SFMEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009850000000000085 /* SFMEntry.swift */; };
+		9BA286000000000000000000 /* FinanceShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009860000000000086 /* FinanceShortcuts.swift */; };
+		9BC287000000000000000000 /* BusinessShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009870000000000087 /* BusinessShortcuts.swift */; };
+		9BB288000000000000000000 /* InvestorShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009880000000000088 /* InvestorShortcuts.swift */; };
+		6A0000160000000000000016 /* FigureWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F0000200000000000000020 /* FigureWidget.swift */; };
+		6A0000170000000000000017 /* SFMWidgetFigure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009840000000000084 /* SFMWidgetFigure.swift */; };
+		6A0000180000000000000018 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9C0000010000000000000001 /* PrivacyInfo.xcprivacy */; };
+		6A0000190000000000000019 /* TheSFMWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6A0000080000000000000008 /* TheSFMWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		6C0000160000000000000016 /* FigureWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F0000200000000000000020 /* FigureWidget.swift */; };
+		6C0000170000000000000017 /* SFMWidgetFigure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009840000000000084 /* SFMWidgetFigure.swift */; };
+		6C0000180000000000000018 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9C0000010000000000000001 /* PrivacyInfo.xcprivacy */; };
+		6C0000190000000000000019 /* TheSFMBusinessWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6C0000080000000000000008 /* TheSFMBusinessWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -109,6 +135,20 @@
 			remoteGlobalIDString = 5F0000010000000000000001;
 			remoteInfo = TheSFMInvestorWidget;
 		};
+		6A0000140000000000000014 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1A0006010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6A0000010000000000000001;
+			remoteInfo = TheSFMWidget;
+		};
+		6C0000140000000000000014 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1A0006010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6C0000010000000000000001;
+			remoteInfo = TheSFMBusinessWidget;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXTargetDependency section */
@@ -116,6 +156,16 @@
 			isa = PBXTargetDependency;
 			target = 5F0000010000000000000001 /* TheSFMInvestorWidget */;
 			targetProxy = 5F0000140000000000000014 /* PBXContainerItemProxy */;
+		};
+		6A0000130000000000000013 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6A0000010000000000000001 /* TheSFMWidget */;
+			targetProxy = 6A0000140000000000000014 /* PBXContainerItemProxy */;
+		};
+		6C0000130000000000000013 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6C0000010000000000000001 /* TheSFMBusinessWidget */;
+			targetProxy = 6C0000140000000000000014 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -127,6 +177,28 @@
 			dstSubfolderSpec = 13;
 			files = (
 				5F0000190000000000000019 /* TheSFMInvestorWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6A0000150000000000000015 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				6A0000190000000000000019 /* TheSFMWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6C0000150000000000000015 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				6C0000190000000000000019 /* TheSFMBusinessWidget.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -182,6 +254,17 @@
 		5F0000090000000000000009 /* PortfolioWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortfolioWidget.swift; sourceTree = "<group>"; };
 		5F0000100000000000000010 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		5F0000110000000000000011 /* Widget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Widget.entitlements; sourceTree = "<group>"; };
+		9B0000009810000000000081 /* SFMPageTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SFMPageTools.swift; path = ../Pages/SFMPageTools.swift; sourceTree = "<group>"; };
+		9B0000009820000000000082 /* SFMPageDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SFMPageDocument.swift; path = ../Pages/SFMPageDocument.swift; sourceTree = "<group>"; };
+		9B0000009830000000000083 /* SFMListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SFMListener.swift; path = ../Pages/SFMListener.swift; sourceTree = "<group>"; };
+		9B0000009840000000000084 /* SFMWidgetFigure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SFMWidgetFigure.swift; path = ../Widget/SFMWidgetFigure.swift; sourceTree = "<group>"; };
+		9B0000009850000000000085 /* SFMEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SFMEntry.swift; path = ../Widget/SFMEntry.swift; sourceTree = "<group>"; };
+		9B0000009860000000000086 /* FinanceShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceShortcuts.swift; sourceTree = "<group>"; };
+		9B0000009870000000000087 /* BusinessShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusinessShortcuts.swift; sourceTree = "<group>"; };
+		9B0000009880000000000088 /* InvestorShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestorShortcuts.swift; sourceTree = "<group>"; };
+		5F0000200000000000000020 /* FigureWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FigureWidget.swift; sourceTree = "<group>"; };
+		6A0000080000000000000008 /* TheSFMWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TheSFMWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		6C0000080000000000000008 /* TheSFMBusinessWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TheSFMBusinessWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -218,6 +301,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		6A0000030000000000000003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6C0000030000000000000003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -248,6 +345,8 @@
 				1B0000110000000000000011 /* TheSFMInvestor.app */,
 				5F0000080000000000000008 /* TheSFMInvestorWidget.appex */,
 				1C0000110000000000000011 /* TheSFMBusiness.app */,
+				6A0000080000000000000008 /* TheSFMWidget.appex */,
+				6C0000080000000000000008 /* TheSFMBusinessWidget.appex */,
 				1D0000110000000000000011 /* TheSFMtv.app */,
 			);
 			name = Products;
@@ -338,6 +437,7 @@
 		1A0003140000000000000014 /* Dashboard */ = {
 			isa = PBXGroup;
 			children = (
+				9B0000009860000000000086 /* FinanceShortcuts.swift */,
 				1A0000090000000000000009 /* DashboardView.swift */,
 			);
 			path = Dashboard;
@@ -346,6 +446,7 @@
 		1B0003140000000000000014 /* Investor */ = {
 			isa = PBXGroup;
 			children = (
+				9B0000009880000000000088 /* InvestorShortcuts.swift */,
 				9B0000070000000000000070 /* InvestorNewsView.swift */,
 				9B0000060000000000000060 /* InvestorHomeView.swift */,
 				9B0000080000000000000080 /* InvestorOverviewView.swift */,
@@ -357,6 +458,7 @@
 		1C0003140000000000000014 /* Business */ = {
 			isa = PBXGroup;
 			children = (
+				9B0000009870000000000087 /* BusinessShortcuts.swift */,
 				1C0000010000000000000001 /* TheSFMBusinessApp.swift */,
 				1C0000020000000000000002 /* BusinessHomeView.swift */,
 			);
@@ -388,6 +490,11 @@
 				9B0000009400000000000094 /* SFMPageFormView.swift */,
 				9B0000009300000000000093 /* SFMPageBlocks.swift */,
 				9B0000009200000000000092 /* SFMPageView.swift */,
+				9B0000009810000000000081 /* SFMPageTools.swift */,
+				9B0000009820000000000082 /* SFMPageDocument.swift */,
+				9B0000009830000000000083 /* SFMListener.swift */,
+				9B0000009840000000000084 /* SFMWidgetFigure.swift */,
+				9B0000009850000000000085 /* SFMEntry.swift */,
 				9B0000009100000000000091 /* SFMPage.swift */,
 			);
 			path = Design;
@@ -405,6 +512,7 @@
 			isa = PBXGroup;
 			children = (
 				5F0000090000000000000009 /* PortfolioWidget.swift */,
+				5F0000200000000000000020 /* FigureWidget.swift */,
 				5F0000100000000000000010 /* Info.plist */,
 				5F0000110000000000000011 /* Widget.entitlements */,
 			);
@@ -421,10 +529,12 @@
 				1A0005010000000000000001 /* Sources */,
 				1A0002010000000000000001 /* Frameworks */,
 				1A0005020000000000000002 /* Resources */,
+				6A0000150000000000000015 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				6A0000130000000000000013 /* PBXTargetDependency */,
 			);
 			name = TheSFM;
 			productName = TheSFM;
@@ -457,9 +567,12 @@
 				1C0005010000000000000001 /* Sources */,
 				1C0002010000000000000001 /* Frameworks */,
 				1C0005020000000000000002 /* Resources */,
+				6C0000150000000000000015 /* Embed Foundation Extensions */,
 			);
 			buildRules = ();
-			dependencies = ();
+			dependencies = (
+				6C0000130000000000000013 /* PBXTargetDependency */,
+			);
 			name = TheSFMBusiness;
 			productName = TheSFMBusiness;
 			productReference = 1C0000110000000000000011 /* TheSFMBusiness.app */;
@@ -495,6 +608,40 @@
 			name = TheSFMInvestorWidget;
 			productName = TheSFMInvestorWidget;
 			productReference = 5F0000080000000000000008 /* TheSFMInvestorWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		6A0000010000000000000001 /* TheSFMWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6A0000050000000000000005 /* Build configuration list for PBXNativeTarget "TheSFMWidget" */;
+			buildPhases = (
+				6A0000020000000000000002 /* Sources */,
+				6A0000030000000000000003 /* Frameworks */,
+				6A0000040000000000000004 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TheSFMWidget;
+			productName = TheSFMWidget;
+			productReference = 6A0000080000000000000008 /* TheSFMWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		6C0000010000000000000001 /* TheSFMBusinessWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6C0000050000000000000005 /* Build configuration list for PBXNativeTarget "TheSFMBusinessWidget" */;
+			buildPhases = (
+				6C0000020000000000000002 /* Sources */,
+				6C0000030000000000000003 /* Frameworks */,
+				6C0000040000000000000004 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TheSFMBusinessWidget;
+			productName = TheSFMBusinessWidget;
+			productReference = 6C0000080000000000000008 /* TheSFMBusinessWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
@@ -540,6 +687,8 @@
 				1B0004010000000000000001 /* TheSFMInvestor */,
 				1C0004010000000000000001 /* TheSFMBusiness */,
 				1D0004010000000000000001 /* TheSFMtv */,
+				6A0000010000000000000001 /* TheSFMWidget */,
+				6C0000010000000000000001 /* TheSFMBusinessWidget */,
 				5F0000010000000000000001 /* TheSFMInvestorWidget */,
 			);
 		};
@@ -590,6 +739,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		6A0000040000000000000004 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6A0000180000000000000018 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6C0000040000000000000004 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6C0000180000000000000018 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -609,6 +774,12 @@
 				9BA109500000000000000000 /* ProviderSignIn.swift in Sources */,
 				9BA109400000000000000000 /* SFMPageFormView.swift in Sources */,
 				9BA109300000000000000000 /* SFMPageBlocks.swift in Sources */,
+				9BA281000000000000000000 /* SFMPageTools.swift in Sources */,
+				9BA282000000000000000000 /* SFMPageDocument.swift in Sources */,
+				9BA283000000000000000000 /* SFMListener.swift in Sources */,
+				9BA284000000000000000000 /* SFMWidgetFigure.swift in Sources */,
+				9BA285000000000000000000 /* SFMEntry.swift in Sources */,
+				9BA286000000000000000000 /* FinanceShortcuts.swift in Sources */,
 				9BA109200000000000000000 /* SFMPageView.swift in Sources */,
 				9BA109100000000000000000 /* SFMPage.swift in Sources */,
 				1A0001010000000000000001 /* TheSFMApp.swift in Sources */,
@@ -643,6 +814,12 @@
 				9BB109500000000000000000 /* ProviderSignIn.swift in Sources */,
 				9BB109400000000000000000 /* SFMPageFormView.swift in Sources */,
 				9BB109300000000000000000 /* SFMPageBlocks.swift in Sources */,
+				9BB281000000000000000000 /* SFMPageTools.swift in Sources */,
+				9BB282000000000000000000 /* SFMPageDocument.swift in Sources */,
+				9BB283000000000000000000 /* SFMListener.swift in Sources */,
+				9BB284000000000000000000 /* SFMWidgetFigure.swift in Sources */,
+				9BB285000000000000000000 /* SFMEntry.swift in Sources */,
+				9BB288000000000000000000 /* InvestorShortcuts.swift in Sources */,
 				9BB109200000000000000000 /* SFMPageView.swift in Sources */,
 				9BB109100000000000000000 /* SFMPage.swift in Sources */,
 				1B0001010000000000000001 /* TheSFMInvestorApp.swift in Sources */,
@@ -672,6 +849,12 @@
 				9BC109500000000000000000 /* ProviderSignIn.swift in Sources */,
 				9BC109400000000000000000 /* SFMPageFormView.swift in Sources */,
 				9BC109300000000000000000 /* SFMPageBlocks.swift in Sources */,
+				9BC281000000000000000000 /* SFMPageTools.swift in Sources */,
+				9BC282000000000000000000 /* SFMPageDocument.swift in Sources */,
+				9BC283000000000000000000 /* SFMListener.swift in Sources */,
+				9BC284000000000000000000 /* SFMWidgetFigure.swift in Sources */,
+				9BC285000000000000000000 /* SFMEntry.swift in Sources */,
+				9BC287000000000000000000 /* BusinessShortcuts.swift in Sources */,
 				9BC109200000000000000000 /* SFMPageView.swift in Sources */,
 				9BC109100000000000000000 /* SFMPage.swift in Sources */,
 				1C0001010000000000000001 /* TheSFMBusinessApp.swift in Sources */,
@@ -707,6 +890,24 @@
 			files = (
 				5F0000160000000000000016 /* PortfolioWidget.swift in Sources */,
 				5F0000170000000000000017 /* SFMWidgetKey.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6A0000020000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6A0000160000000000000016 /* FigureWidget.swift in Sources */,
+				6A0000170000000000000017 /* SFMWidgetFigure.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6C0000020000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6C0000160000000000000016 /* FigureWidget.swift in Sources */,
+				6C0000170000000000000017 /* SFMWidgetFigure.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -844,6 +1045,8 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Finance";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Finance Face ID لحماية ملخصك المالي.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "يحوّل كلامك إلى نص لما تضغط زر المايك، مثل: قهوة 2.750.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "يتعرف على كلامك عشان يعبّي المصروف بدالك. ما نحفظ التسجيل.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
 				SFM_SUPABASE_ANON_KEY = "";
 				SFM_SUPABASE_URL = "";
@@ -886,6 +1089,8 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Finance";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Finance Face ID لحماية ملخصك المالي.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "يحوّل كلامك إلى نص لما تضغط زر المايك، مثل: قهوة 2.750.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "يتعرف على كلامك عشان يعبّي المصروف بدالك. ما نحفظ التسجيل.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
 				SFM_SUPABASE_ANON_KEY = "";
 				SFM_SUPABASE_URL = "";
@@ -926,6 +1131,8 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Investor";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Investor بصمة الوجه لحماية بيانات حسابك.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "يحوّل كلامك إلى نص لما تضغط زر المايك، مثل: قهوة 2.750.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "يتعرف على كلامك عشان يعبّي المصروف بدالك. ما نحفظ التسجيل.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -966,6 +1173,8 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Investor";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Investor بصمة الوجه لحماية بيانات حسابك.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "يحوّل كلامك إلى نص لما تضغط زر المايك، مثل: قهوة 2.750.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "يتعرف على كلامك عشان يعبّي المصروف بدالك. ما نحفظ التسجيل.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -1006,6 +1215,8 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Business";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Business بصمة الوجه لحماية بيانات حسابك.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "يحوّل كلامك إلى نص لما تضغط زر المايك، مثل: قهوة 2.750.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "يتعرف على كلامك عشان يعبّي المصروف بدالك. ما نحفظ التسجيل.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
 				SFM_SUPABASE_ANON_KEY = "";
 				SFM_SUPABASE_URL = "";
@@ -1043,6 +1254,8 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Business";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Business بصمة الوجه لحماية بيانات حسابك.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "يحوّل كلامك إلى نص لما تضغط زر المايك، مثل: قهوة 2.750.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "يتعرف على كلامك عشان يعبّي المصروف بدالك. ما نحفظ التسجيل.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
 				SFM_SUPABASE_ANON_KEY = "";
 				SFM_SUPABASE_URL = "";
@@ -1139,6 +1352,7 @@
 				);
 				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.investor.widget;
+				SFM_WIDGET_OWNER = com.thesfm.investor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
@@ -1169,8 +1383,135 @@
 				);
 				MARKETING_VERSION = 0.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.investor.widget;
+				SFM_WIDGET_OWNER = com.thesfm.investor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				SFM_API_BASE_URL = "https://www.the-sfm.com";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		6A0000060000000000000006 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Widget/Widget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Widget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Finance";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.finance.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SFM_WIDGET_OWNER = com.thesfm.finance;
+				SFM_API_BASE_URL = "https://www.the-sfm.com";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) SFM_FINANCE";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6A0000070000000000000007 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Widget/Widget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Widget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Finance";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.finance.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SFM_WIDGET_OWNER = com.thesfm.finance;
+				SFM_API_BASE_URL = "https://www.the-sfm.com";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) SFM_FINANCE";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		6C0000060000000000000006 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Widget/Widget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Widget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Business";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.business.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SFM_WIDGET_OWNER = com.thesfm.business;
+				SFM_API_BASE_URL = "https://www.the-sfm.com";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6C0000070000000000000007 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Widget/Widget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Widget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Business";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.business.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SFM_WIDGET_OWNER = com.thesfm.business;
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1233,6 +1574,24 @@
 			buildConfigurations = (
 				5F0000060000000000000006 /* Debug */,
 				5F0000070000000000000007 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		6A0000050000000000000005 /* Build configuration list for PBXNativeTarget "TheSFMWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6A0000060000000000000006 /* Debug */,
+				6A0000070000000000000007 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		6C0000050000000000000005 /* Build configuration list for PBXNativeTarget "TheSFMBusinessWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6C0000060000000000000006 /* Debug */,
+				6C0000070000000000000007 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -9,6 +9,7 @@ enum SFMDestination: Hashable {
     case companies(String)
     case news(String)
     case analystOverview
+    case prices
     /// A section the website describes as data: its id and its parameters.
     case page(String, [String: String])
     case teams
@@ -16,6 +17,14 @@ enum SFMDestination: Hashable {
     case assistant
     case account
     case sections
+}
+
+extension SFMPageLink {
+    /// Record lists are the app's own screens. Everything else is a website page.
+    var destination: SFMDestination {
+        guard page == "resource", let id = params?["id"] else { return .page(page, params ?? [:]) }
+        return params?["add"] == "1" ? .addResource(id) : .resource(id)
+    }
 }
 
 struct SFMSectionItem: Identifiable {
@@ -75,6 +84,9 @@ enum SectionDirectory {
             SFMSectionItem("debts", "creditcard", "الديون", "Debts", "Dettes", .resource("debts")),
             SFMSectionItem("savings", "banknote", "المدخرات", "Savings", "Épargne", .resource("savings")),
             SFMSectionItem("goals", "target", "الأهداف المالية", "Financial goals", "Objectifs financiers", .resource("goals")),
+            SFMSectionItem(page: "budget", "chart.pie", "الميزانية", "Budget", "Budget"),
+            SFMSectionItem(page: "spending", "chart.bar", "وين راحت فلوسك؟", "Where your money went", "Où va votre argent"),
+            SFMSectionItem(page: "ahead", "calendar.badge.clock", "الجاي عليك", "What is ahead", "À venir"),
             SFMSectionItem(page: "month-close", "calendar", "إقفال الشهر", "Month close", "Clôture mensuelle"),
             SFMSectionItem("reports", "chart.bar.doc.horizontal", "مركز التقارير", "Reports center", "Centre des rapports", .reports),
         ]),
@@ -101,6 +113,8 @@ enum SectionDirectory {
     private static let investor: [SFMSectionGroup] = [
         SFMSectionGroup(id: "market", ar: "الأسواق والتحليل", en: "Markets and analysis", fr: "Marchés et analyse", items: [
             SFMSectionItem("analyst", "sparkles", "المحلل الذكي", "Smart analyst", "Analyste intelligent", .analystOverview),
+            SFMSectionItem("prices", "chart.line.uptrend.xyaxis", "أسعار الأسواق", "Market prices", "Cours des marchés", .prices),
+            SFMSectionItem(page: "compare", "arrow.left.arrow.right", "قارن سهمين", "Compare two stocks", "Comparer deux actions"),
             SFMSectionItem(page: "markets", "globe", "دليل الأسواق", "Market directory", "Répertoire des marchés"),
             SFMSectionItem(page: "shariah", "checkmark.shield", "الأسهم الشرعية", "Shariah stocks", "Actions charia"),
             SFMSectionItem(page: "gold", "circle.hexagongrid", "توقعات الذهب", "Gold forecast", "Prévision de l’or"),
@@ -137,6 +151,8 @@ enum SectionDirectory {
 
     private static let business: [SFMSectionGroup] = [
         SFMSectionGroup(id: "business", ar: "الأعمال والمشاريع", en: "Business and projects", fr: "Entreprise et projets", items: [
+            SFMSectionItem(page: "collect", "tray.and.arrow.down", "فلوسك عند العملاء", "Owed by customers", "Dû par les clients"),
+            SFMSectionItem(page: "profit", "chart.bar.xaxis", "ربح وخسارة", "Profit and loss", "Résultat"),
             SFMSectionItem("projects", "folder", "مشاريعي", "My projects", "Mes projets", .resource("projects")),
             SFMSectionItem("teams", "person.3", "فرق العمل", "Teams", "Équipes", .teams),
             SFMSectionItem(page: "clients", "repeat", "العملاء والاشتراكات", "Clients and subscriptions", "Clients et abonnements"),

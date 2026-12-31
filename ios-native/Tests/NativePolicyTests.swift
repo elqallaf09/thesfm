@@ -58,8 +58,9 @@ struct NativePolicyTests {
         // The sample holds every kind of block the website can send, and one it cannot yet.
         let sample = FileManager.default.contents(atPath: CommandLine.arguments[1])!
         let blocks = try! JSONDecoder().decode(SFMPageAnswer.self, from: sample).screen!.blocks
-        precondition(blocks.count == 15)
+        precondition(blocks.count == 26)
         precondition(blocks.filter { if case .unknown = $0 { return true } else { return false } }.count == 1)
+        precondition(SFMPage.outside("https://wa.me/965") != nil && SFMPage.outside("http://wa.me") == nil && SFMPage.outside("tel:1") == nil)
         precondition(SFMPage.path("asset", params: ["symbol": "BTC+USD", "name": "a&b"], language: "ar") == "/api/mobile/pages/asset?name=a%26b&symbol=BTC%2BUSD&lang=ar")
         print("Native protection, MFA, amount parsing and currency checks passed")
     }

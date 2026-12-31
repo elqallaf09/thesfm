@@ -10,6 +10,6 @@
     <key>SFM_API_BASE_URL</key>
     <string>$(SFM_API_BASE_URL)</string>
     <key>SFM_WIDGET_GROUP</key>
-    <string>$(AppIdentifierPrefix)com.thesfm.investor.shared</string>
+    <string>$(AppIdentifierPrefix)$(SFM_WIDGET_OWNER).shared</string>
 </dict>
 </plist>

@@ -97,9 +97,15 @@ private enum StripRegion: String, CaseIterable {
     }
 }
 
+private enum InvestorTab: Hashable {
+    case today, follow, portfolio, news, account
+}
+
 struct InvestorRootView: View {
     @EnvironmentObject private var auth: AuthSessionStore
     @AppStorage("sfm-language") private var language = "ar"
+    @State private var selectedTab: InvestorTab = .today
+    @State private var homePath: [SFMDestination] = []
 
     var body: some View {
         #if DEBUG
@@ -117,17 +123,26 @@ struct InvestorRootView: View {
     }
 
     private var tabs: some View {
-        TabView {
-            stack { InvestorHomeScreen() }
-                .tabItem { Label(sfmText("الأسواق", "Markets", "Marchés"), systemImage: "chart.line.uptrend.xyaxis") }
-            stack { InvestorNewsView(section: "regions") }
-                .tabItem { Label(sfmText("الأخبار", "News", "Actualités"), systemImage: "newspaper") }
-            stack { SFMPageView(page: "portfolio") }
-                .tabItem { Label(sfmText("محفظتي", "Portfolio", "Portefeuille"), systemImage: "chart.pie") }
+        TabView(selection: $selectedTab) {
+            stack($homePath) { today }
+                .tabItem { Label(auth.isAuthenticated ? sfmText("اليوم", "Today", "Aujourd’hui") : sfmText("الأسواق", "Markets", "Marchés"), systemImage: "chart.line.uptrend.xyaxis") }
+                .tag(InvestorTab.today)
             stack { SFMPageView(page: "follow") }
                 .tabItem { Label(sfmText("متابعة", "Follow", "Suivi"), systemImage: "eye") }
+                .tag(InvestorTab.follow)
+            stack { SFMPageView(page: "portfolio") }
+                .tabItem { Label(sfmText("محفظتي", "Portfolio", "Portefeuille"), systemImage: "chart.pie") }
+                .tag(InvestorTab.portfolio)
+            stack { InvestorNewsView(section: "regions") }
+                .tabItem { Label(sfmText("الأخبار", "News", "Actualités"), systemImage: "newspaper") }
+                .tag(InvestorTab.news)
             stack { SFMAccountView(product: .investor) }
                 .tabItem { Label(sfmText("حسابي", "Account", "Compte"), systemImage: "person") }
+                .tag(InvestorTab.account)
+        }
+        .sfmEntry(home: "investor-today") { path in
+            homePath = path
+            selectedTab = .today
         }
         .task(id: [auth.identityRevision.uuidString, language, String(auth.isAuthenticated && !auth.isDeviceLocked)]) {
             guard auth.isAuthenticated, !auth.isDeviceLocked, let token = await auth.validAccessToken() else { return }
@@ -135,8 +150,25 @@ struct InvestorRootView: View {
         }
     }
 
-    private func stack<Root: View>(@ViewBuilder _ root: @escaping () -> Root) -> some View {
-        SFMTabStack(root: root) { InvestorDestinationView(destination: $0) }
+    /// A visitor sees the markets. The day's page needs an account.
+    @ViewBuilder private var today: some View {
+        if auth.isAuthenticated {
+            SFMPageView(page: "investor-today")
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        NavigationLink(value: SFMDestination.sections) { Label(sfmText("كل الأقسام", "All sections", "Toutes les rubriques"), systemImage: "square.grid.2x2") }
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        NavigationLink(value: SFMDestination.page("markets", [:])) { Label(sfmText("ابحث عن سهم", "Find a stock", "Trouver une action"), systemImage: "magnifyingglass") }
+                    }
+                }
+        } else {
+            InvestorHomeScreen()
+        }
+    }
+
+    private func stack<Root: View>(_ path: Binding<[SFMDestination]>? = nil, @ViewBuilder _ root: @escaping () -> Root) -> some View {
+        SFMTabStack(path: path, root: root) { InvestorDestinationView(destination: $0) }
     }
 }
 
@@ -151,7 +183,7 @@ private struct InvestorDestinationView: View {
         case .addResource(let id): privateArea { MobileResourceView(product: "investor", resourceID: id, startsAdding: true) }
         case .analystOverview: InvestorOverviewView()
         case .news(let section): InvestorNewsView(section: section)
-        case .page("resource", let params): privateArea { MobileResourceView(product: "investor", resourceID: params["id"] ?? "watchlist") }
+        case .prices: InvestorHomeScreen()
         case .page(let page, let params): SFMPageView(page: page, params: params)
         case .companies(let category): CompanyDirectoryView(category: category)
         case .account: SFMAccountView(product: .investor)

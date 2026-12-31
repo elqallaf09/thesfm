@@ -8,6 +8,8 @@ struct SFMPageBlockView: View {
     let perform: (SFMPageAction) -> Void
     let filter: ([String: String]) -> Void
     let send: (SFMPageForm, [String: String]) -> Void
+    var page = ""
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         switch block {
@@ -28,6 +30,12 @@ struct SFMPageBlockView: View {
         case .bars(let item): bars(item)
         case .signals(let item): signals(item)
         case .form(let item): SFMPageFormView(form: item, isBusy: isBusy, filter: filter, send: send)
+        case .columns(let item): SFMPageColumnsView(columns: item)
+        case .quick(let item): SFMPageQuickView(quick: item, isHere: item.page == page, isBusy: isBusy, filter: filter)
+        case .stepper(let item): SFMPageStepperView(stepper: item, filter: filter)
+        case .table(let item): SFMPageTableView(table: item)
+        case .reminders(let item): SFMPageRemindersView(reminders: item)
+        case .document(let item): SFMPageDocumentButton(document: item)
         case .unknown: EmptyView()
         }
     }
@@ -157,7 +165,7 @@ struct SFMPageBlockView: View {
             if let title = item.title { SFMHeading(text: title) }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                 ForEach(Array(item.items.enumerated()), id: \.offset) { _, tile in
-                    NavigationLink(value: SFMDestination.page(tile.link.page, tile.link.params ?? [:])) { SFMTile(title: tile.label, icon: SFMPageRow.symbolName(tile.icon)) }.buttonStyle(.plain)
+                    NavigationLink(value: tile.link.destination) { SFMTile(title: tile.label, icon: SFMPageRow.symbolName(tile.icon)) }.buttonStyle(.plain)
                 }
             }
         }
@@ -168,9 +176,11 @@ struct SFMPageBlockView: View {
         return row {
             ForEach(Array(item.items.enumerated()), id: \.offset) { _, button in
                 if let link = button.link {
-                    NavigationLink(value: SFMDestination.page(link.page, link.params ?? [:])) { face(button) }.buttonStyle(.plain)
+                    NavigationLink(value: link.destination) { face(button) }.buttonStyle(.plain)
                 } else if let action = button.action {
                     Button { perform(action) } label: { face(button) }.buttonStyle(.plain).disabled(isBusy)
+                } else if let address = SFMPage.outside(button.url) {
+                    Button { openURL(address) } label: { face(button) }.buttonStyle(.plain)
                 }
             }
         }
@@ -369,19 +379,25 @@ private struct SFMPageRowView: View {
     let row: SFMPageRow
     let isBusy: Bool
     let perform: (SFMPageAction) -> Void
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if let link = row.link {
-                NavigationLink(value: SFMDestination.page(link.page, link.params ?? [:])) { label(icon: "chevron.forward") }.buttonStyle(.plain)
-            } else if let website = row.website {
-                SFMWebLink(website) { label(icon: "arrow.up.forward") }
-            } else {
-                label(icon: nil)
+            HStack(spacing: 10) {
+                main
+                if let button = row.button, let address = button.address {
+                    Button { openURL(address) } label: {
+                        Text(button.label).font(.subheadline.weight(.bold)).foregroundStyle(SFMPalette.onAccent)
+                            .padding(.horizontal, 14).frame(minHeight: 44)
+                            .background(SFMPalette.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(button.label + " " + row.title)
+                }
             }
             if let progress = row.progress {
                 VStack(spacing: 6) {
-                    ProgressView(value: min(1, max(0, progress.share))).accessibilityHidden(true)
+                    ProgressView(value: min(1, max(0, progress.share))).tint(row.tone == .fall ? SFMPalette.fall : SFMPalette.accent).accessibilityHidden(true)
                     HStack {
                         Text(progress.start)
                         Spacer(minLength: 8)
@@ -401,6 +417,16 @@ private struct SFMPageRowView: View {
                     }
                 }
             }
+        }
+    }
+
+    @ViewBuilder private var main: some View {
+        if let link = row.link {
+            NavigationLink(value: link.destination) { label(icon: row.button == nil ? "chevron.forward" : nil) }.buttonStyle(.plain)
+        } else if let website = row.website {
+            SFMWebLink(website) { label(icon: "arrow.up.forward") }
+        } else {
+            label(icon: nil)
         }
     }
 
@@ -700,7 +726,7 @@ private struct SFMPageSignalView: View {
                             Button { perform(action) } label: { face(action.label, SFMPalette.onAccent, SFMPalette.accent) }.buttonStyle(.plain).disabled(isBusy)
                         }
                         if let more = signal.more {
-                            NavigationLink(value: SFMDestination.page(more.link.page, more.link.params ?? [:])) { face(more.label, SFMPalette.accent, SFMPalette.soft) }.buttonStyle(.plain)
+                            NavigationLink(value: more.link.destination) { face(more.label, SFMPalette.accent, SFMPalette.soft) }.buttonStyle(.plain)
                         }
                     }
                 }
@@ -742,6 +768,25 @@ extension SFMPageRow {
         case "calendar": return "calendar"
         case "scale": return "scalemass"
         case "eye": return "eye"
+        case "food": return "cup.and.saucer"
+        case "groceries": return "cart"
+        case "transport": return "car"
+        case "shopping", "sale": return "bag"
+        case "utilities": return "bolt"
+        case "housing": return "house"
+        case "health": return "heart"
+        case "education": return "graduationcap"
+        case "entertainment": return "gamecontroller"
+        case "subscriptions": return "repeat"
+        case "debt": return "creditcard"
+        case "income": return "arrow.down.circle"
+        case "invoice": return "doc.text"
+        case "people": return "person.2"
+        case "task": return "checklist"
+        case "check": return "checkmark.circle"
+        case "caution": return "exclamationmark.triangle"
+        case "spark": return "sparkles"
+        case "news": return "newspaper"
         default: return "square.stack"
         }
     }
@@ -815,6 +860,11 @@ private struct SFMPageChartView: View {
         return points.filter { $0.date >= last.addingTimeInterval(-window * 86_400) }
     }
 
+    /// A level far from every price would flatten the line, so only its words show.
+    private func mark(_ low: Double, _ high: Double) -> SFMPageMark? {
+        chart.mark.flatMap { $0.value >= low * 0.6 && $0.value <= high * 1.6 ? $0 : nil }
+    }
+
     private var selected: Point? {
         guard let picked else { return nil }
         return visible.min { abs($0.date.timeIntervalSince(picked)) < abs($1.date.timeIntervalSince(picked)) }
@@ -824,7 +874,10 @@ private struct SFMPageChartView: View {
         let shown = visible
         let low = shown.map(\.source.value).min() ?? 0
         let high = shown.map(\.source.value).max() ?? 1
-        let margin = max((high - low) * 0.08, abs(high) * 0.001)
+        let level = mark(low, high)
+        let floor = min(low, level?.value ?? low), top = max(high, level?.value ?? high)
+        let margin = max((top - floor) * 0.08, abs(top) * 0.001, 0.0001)
+        let isSteps = chart.ranges.isEmpty
         SFMPanel {
             VStack(alignment: .leading, spacing: 12) {
                 if let title = chart.title { SFMHeading(text: title) }
@@ -836,23 +889,43 @@ private struct SFMPageChartView: View {
                     }
                 }
                 Chart {
+                    if isSteps {
+                        ForEach(shown) { point in
+                            AreaMark(x: .value("date", point.date), yStart: .value("floor", floor - margin), yEnd: .value("price", point.source.value))
+                                .foregroundStyle(SFMPalette.soft)
+                                .interpolationMethod(.stepEnd)
+                        }
+                    }
                     ForEach(shown) { point in
                         LineMark(x: .value("date", point.date), y: .value("price", point.source.value))
                             .foregroundStyle(SFMPalette.accent)
                             .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                            .interpolationMethod(isSteps ? .stepEnd : .linear)
+                    }
+                    if let level {
+                        RuleMark(y: .value("level", level.value)).foregroundStyle(SFMPalette.fall).lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
                     }
                     if let selected {
                         RuleMark(x: .value("date", selected.date)).foregroundStyle(SFMPalette.line)
                         PointMark(x: .value("date", selected.date), y: .value("price", selected.source.value)).foregroundStyle(SFMPalette.accent)
                     }
                 }
-                .chartYScale(domain: (low - margin)...(high + margin))
+                .chartYScale(domain: (floor - margin)...(top + margin))
                 .chartXAxis(.hidden)
                 .chartYAxis { AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { _ in AxisGridLine().foregroundStyle(SFMPalette.divider); AxisValueLabel().foregroundStyle(SFMPalette.muted) } }
                 .chartXSelection(value: $picked)
                 .frame(height: 200)
                 .environment(\.layoutDirection, .leftToRight)
                 .accessibilityLabel(chart.title ?? sfmText("حركة السعر", "Price history", "Historique du cours"))
+                if let mark = chart.mark {
+                    Label { Text(mark.text) } icon: { Image(systemName: "line.horizontal.3").foregroundStyle(SFMPalette.fall).accessibilityHidden(true) }
+                        .font(.footnote.weight(.semibold)).foregroundStyle(SFMPalette.muted)
+                }
+                if isSteps, let first = shown.first, let last = shown.last {
+                    // The plot runs left to right in every language, so its ends do too.
+                    HStack { Text(first.source.label); Spacer(minLength: 8); Text(last.source.label) }
+                        .font(.footnote).foregroundStyle(SFMPalette.muted).environment(\.layoutDirection, .leftToRight)
+                }
                 if chart.ranges.count > 1 { SFMChips(options: chart.ranges.map { (String($0.days), $0.label) }, selection: $days) }
             }
         }

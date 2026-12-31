@@ -8,6 +8,9 @@ inspect() {
   local app="$1" plist="$1/Info.plist" url key
   [[ -f "$plist" ]] || { echo "Missing app Info.plist" >&2; return 1; }
   [[ -n "$(plutil -extract NSFaceIDUsageDescription raw "$plist")" ]] || return 1
+  # iOS closes an app that listens without these two sentences.
+  [[ -n "$(plutil -extract NSMicrophoneUsageDescription raw "$plist")" && -n "$(plutil -extract NSSpeechRecognitionUsageDescription raw "$plist")" ]] || return 1
+  compgen -G "$app/PlugIns/*.appex" >/dev/null || { echo "Missing widget" >&2; return 1; }
   [[ "$(plutil -extract SFM_API_BASE_URL raw "$plist")" == "https://www.the-sfm.com" ]] || return 1
   # App Store Connect rejects or holds an upload that lacks any of these.
   [[ -f "$app/PrivacyInfo.xcprivacy" ]] || { echo "Missing privacy manifest" >&2; return 1; }

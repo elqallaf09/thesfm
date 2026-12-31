@@ -26,7 +26,9 @@ describe('native iOS session boundary', () => {
     expect(app).toContain('SessionGate(keepDrafts: true)');
     expect(gate).toContain('.id(auth.isAuthenticated ? auth.identityRevision : nil)');
     expect(gate).toContain('if auth.pendingMfaMethod != nil');
-    expect(read('Features/Business/BusinessHomeView.swift')).toContain('summaryStore.reset()');
+    // Figures leave the screen on a lock and belong to one identity. Paths start again for the next one.
+    expect(read('Core/Pages/SFMPageView.swift')).toContain('guard !auth.isDeviceLocked else { screen = nil');
+    expect(read('Features/Business/BusinessHomeView.swift')).toMatch(/onChange\(of: authSession\.identityRevision\)[^}]*homePath = \[\]\s+sectionsPath = \[\]/);
     for (const tab of ['Teams', 'Decisions']) {
       const source = read('Core/Networking/Mobile' + tab + 'View.swift');
       expect(source).toContain('.task(id: auth.isDeviceLocked)');

@@ -18,6 +18,8 @@ enum SFMPalette {
     /// The one panel a screen is about, and quiet accent-tinted icon tiles.
     static let hero = adaptive(light: 0x312E81, dark: 0x2B2A6B)
     static let heroText = adaptive(light: 0xC7D2FE, dark: 0xC7D2FE)
+    /// Quiet bars beside the one that matters.
+    static let bar = adaptive(light: 0xC7D2FE, dark: 0x414C8F)
     static let soft = adaptive(light: 0xEEF0FF, dark: 0x2A2F55)
     static let onAccent = adaptive(light: 0xFFFFFF, dark: 0x0B1130)
     static let rise = adaptive(light: 0x0369A1, dark: 0x7DD3FC)
@@ -281,16 +283,39 @@ extension View {
     }
 }
 
+private struct SFMOpenKey: EnvironmentKey {
+    static let defaultValue: (SFMDestination) -> Void = { _ in }
+}
+
+extension EnvironmentValues {
+    /// Opens a screen in the current tab without a tap on a link.
+    var sfmOpen: (SFMDestination) -> Void {
+        get { self[SFMOpenKey.self] }
+        set { self[SFMOpenKey.self] = newValue }
+    }
+}
+
 /// One navigation stack per tab. Pushed values resolve through the app's own map.
+/// A tab that is opened from elsewhere, such as a widget, passes its own path.
 struct SFMTabStack<Root: View, Destination: View>: View {
-    @ViewBuilder let root: () -> Root
-    @ViewBuilder let destination: (SFMDestination) -> Destination
+    private let given: Binding<[SFMDestination]>?
+    private let root: () -> Root
+    private let destination: (SFMDestination) -> Destination
+    @State private var own: [SFMDestination] = []
+
+    init(path: Binding<[SFMDestination]>? = nil, @ViewBuilder root: @escaping () -> Root, @ViewBuilder destination: @escaping (SFMDestination) -> Destination) {
+        given = path
+        self.root = root
+        self.destination = destination
+    }
 
     var body: some View {
-        NavigationStack {
+        let path = given ?? $own
+        NavigationStack(path: path) {
             root()
                 .toolbarBackground(SFMPalette.surface, for: .tabBar)
                 .navigationDestination(for: SFMDestination.self) { destination($0) }
         }
+        .environment(\.sfmOpen) { path.wrappedValue.append($0) }
     }
 }

@@ -1,37 +1,28 @@
 import SwiftUI
 
-private struct BusinessRefreshKey: Hashable {
-    let accessToken: String?
-    let isDeviceLocked: Bool
-}
-
 struct BusinessRootView: View {
     @EnvironmentObject private var authSession: AuthSessionStore
     @AppStorage("sfm-language") private var language = "ar"
     @State private var selectedTab: BusinessTab = .home
+    @State private var homePath: [SFMDestination] = []
     @State private var sectionsPath: [SFMDestination] = []
 
     var body: some View {
         Group {
             if authSession.isAuthenticated {
                 TabView(selection: $selectedTab) {
-                    BusinessHomeView(open: open)
-                        .id(authSession.protection.revision)
+                    stack($homePath) { SFMPageView(page: "business-today") }
                         .tabItem { Label(sfmText("الرئيسية", "Home", "Accueil"), systemImage: "house") }
                         .tag(BusinessTab.home)
 
                     // One path, kept across a lock, so Teams and Decisions drafts survive.
-                    NavigationStack(path: $sectionsPath) {
-                        SFMSectionsView(product: .business, title: sfmText("الأعمال", "Business", "Activité"))
-                            .toolbarBackground(SFMPalette.surface, for: .tabBar)
-                            .navigationDestination(for: SFMDestination.self) { BusinessDestinationView(destination: $0) }
-                    }
-                    .tabItem { Label(sfmText("الأعمال", "Business", "Activité"), systemImage: "briefcase") }
-                    .tag(BusinessTab.sections)
+                    stack($sectionsPath) { SFMSectionsView(product: .business, title: sfmText("الأعمال", "Business", "Activité")) }
+                        .tabItem { Label(sfmText("الأعمال", "Business", "Activité"), systemImage: "briefcase") }
+                        .tag(BusinessTab.sections)
 
-                    stack { BusinessDestinationView(destination: .resource("customers")) }
-                        .tabItem { Label(sfmText("العملاء", "Customers", "Clients"), systemImage: "person.2") }
-                        .tag(BusinessTab.customers)
+                    stack { SFMPageView(page: "collect") }
+                        .tabItem { Label(sfmText("الفواتير", "Invoices", "Factures"), systemImage: "doc.text") }
+                        .tag(BusinessTab.invoices)
 
                     stack { BusinessDestinationView(destination: .assistant) }
                         .tabItem { Label(sfmText("المساعد", "Assistant", "Assistant"), systemImage: "sparkles") }
@@ -41,28 +32,28 @@ struct BusinessRootView: View {
                         .tabItem { Label(sfmText("حسابي", "Account", "Compte"), systemImage: "person") }
                         .tag(BusinessTab.account)
                 }
+                .sfmEntry(home: "business-today") { path in
+                    homePath = path
+                    selectedTab = .home
+                }
             } else {
                 SFMLoginView()
             }
         }
         .onChange(of: authSession.identityRevision) { _, _ in
+            homePath = []
             sectionsPath = []
             selectedTab = .home
         }
     }
 
-    private func open(_ destination: SFMDestination) {
-        sectionsPath = destination == .sections ? [] : [destination]
-        selectedTab = .sections
-    }
-
-    private func stack<Root: View>(@ViewBuilder _ root: @escaping () -> Root) -> some View {
-        SFMTabStack(root: root) { BusinessDestinationView(destination: $0) }
+    private func stack<Root: View>(_ path: Binding<[SFMDestination]>? = nil, @ViewBuilder _ root: @escaping () -> Root) -> some View {
+        SFMTabStack(path: path, root: root) { BusinessDestinationView(destination: $0) }
     }
 }
 
 private enum BusinessTab: Hashable {
-    case home, sections, customers, assistant, account
+    case home, sections, invoices, assistant, account
 }
 
 private struct BusinessDestinationView: View {
@@ -90,190 +81,4 @@ private struct BusinessDestinationView: View {
         default: SFMSectionsView(product: .business, title: sfmText("الأعمال", "Business", "Activité"))
         }
     }
-}
-
-private struct BusinessHomeView: View {
-    let open: (SFMDestination) -> Void
-    @EnvironmentObject private var authSession: AuthSessionStore
-    @StateObject private var summaryStore = BusinessSummaryStore()
-
-    var body: some View {
-        NavigationStack {
-            BusinessDashboardView(summaryStore: summaryStore, open: open, refresh: load)
-                .toolbarBackground(SFMPalette.surface, for: .tabBar)
-        }
-        // Sign-out can happen on any tab, so clear the summary here.
-        .onChange(of: authSession.identityRevision) { _, _ in summaryStore.reset() }
-        .task(id: BusinessRefreshKey(accessToken: authSession.accessToken, isDeviceLocked: authSession.isDeviceLocked)) { await load() }
-    }
-
-    @MainActor private func load() async {
-        guard authSession.isAuthenticated, !authSession.isDeviceLocked else { return }
-        guard let token = await authSession.validAccessToken() else {
-            if !Task.isCancelled { summaryStore.markUnavailable() }
-            return
-        }
-        await summaryStore.load(accessToken: token)
-    }
-}
-
-private struct BusinessDashboardView: View {
-    @AppStorage("sfm-language") private var language = "ar"
-    @ObservedObject var summaryStore: BusinessSummaryStore
-    let open: (SFMDestination) -> Void
-    let refresh: () async -> Void
-
-    private var summary: MobileBusinessSummary? { summaryStore.summary }
-
-    var body: some View {
-        SFMScreen(title: sfmText("أعمالي", "My business", "Mon activité")) {
-            if let message = summaryStore.errorMessage {
-                SFMNotice(title: sfmText("تعذر تحميل ملخص الأعمال", "Could not load the business overview", "Impossible de charger l’aperçu"), message: message, retry: { Task { await refresh() } })
-            }
-            SFMHero {
-                VStack(alignment: .leading, spacing: 16) {
-                    SFMFigure(title: sfmText("صافي التشغيل هذا الشهر", "Operating net this month", "Résultat d’exploitation du mois"), value: amount(summary?.monthlyOperatingNet), large: true, onHero: true)
-                    HStack(alignment: .top, spacing: 12) {
-                        SFMFigure(title: sfmText("المبيعات", "Sales", "Ventes"), value: amount(summary?.monthlySales), onHero: true)
-                        SFMFigure(title: sfmText("المصروفات", "Expenses", "Charges"), value: amount(summary?.monthlyOperatingExpenses), onHero: true)
-                    }
-                }
-            }
-            .overlay(alignment: .topTrailing) { if summaryStore.isLoading { ProgressView().tint(.white).padding(16) } }
-
-            SFMHeading(text: sfmText("يحتاج متابعة", "Needs follow-up", "À suivre"))
-            card([
-                BusinessLink("clock.badge.exclamationmark", .resource("invoices"), sfmText("الفواتير المتأخرة", "Overdue invoices", "Factures en retard"), count(summary?.overdueInvoiceCount), alert: (summary?.overdueInvoiceCount ?? 0) > 0),
-                BusinessLink("doc.text", .resource("invoices"), sfmText("المبالغ المستحقة", "Outstanding amount", "Montant dû"), amount(summary?.outstandingInvoiceAmount)),
-                BusinessLink("checklist", .resource("tasks"), sfmText("مركز المهام", "Tasks center", "Centre des tâches"), nil),
-            ])
-
-            SFMHeading(text: sfmText("أدوات العمل", "Work tools", "Outils de travail"))
-            card([
-                BusinessLink("folder", .resource("projects"), sfmText("مشاريعي", "My projects", "Mes projets"), count(summary?.projectCount)),
-                BusinessLink("person.2", .resource("customers"), sfmText("العملاء", "Customers", "Clients"), count(summary?.customerCount)),
-                BusinessLink("shippingbox", .resource("suppliers"), sfmText("الموردون", "Suppliers", "Fournisseurs"), count(summary?.supplierCount)),
-                BusinessLink("person.badge.key", .resource("employees"), sfmText("الموظفون النشطون", "Active employees", "Employés actifs"), count(summary?.activeEmployeeCount)),
-                BusinessLink("person.3", .teams, sfmText("فرق العمل", "Teams", "Équipes"), nil),
-                BusinessLink("arrow.triangle.branch", .decisions, sfmText("محلل القرارات", "Decision analyzer", "Analyseur de décisions"), nil),
-                BusinessLink("chart.bar.doc.horizontal", .reports, sfmText("مركز التقارير", "Reports center", "Centre des rapports"), nil),
-                BusinessLink("square.grid.2x2", .sections, sfmText("كل الأقسام", "All sections", "Toutes les rubriques"), nil),
-            ])
-
-            VStack(alignment: .leading, spacing: 4) {
-                if let updatedAt = summaryStore.updatedAt {
-                    Text(sfmText("آخر تحديث", "Last updated", "Dernière mise à jour") + " · \(updatedAt.formatted(.dateTime.hour().minute().locale(MoneyFormatter.locale(language))))")
-                }
-                Text(sfmText("يُعرض فقط ما يملكه حسابك، دون حفظ الأرقام على الجهاز.", "Only your account data appears here. Figures are not stored on the device.", "Seules les données de votre compte sont affichées. Elles ne sont pas conservées sur l’appareil."))
-            }
-            .font(.footnote)
-            .foregroundStyle(SFMPalette.muted)
-        }
-        .refreshable { await refresh() }
-    }
-
-    private func card(_ links: [BusinessLink]) -> some View {
-        SFMRowGroup(items: links) { item in
-            Button { open(item.destination) } label: {
-                SFMRow(title: item.title, value: item.value, valueColor: item.alert ? SFMPalette.fall : SFMPalette.text, icon: item.icon, showsChevron: true)
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    private func amount(_ value: Double?) -> String {
-        money(value, currency: summary?.currency, language: language)
-    }
-
-    private func count(_ value: Int?) -> String {
-        guard let value else { return "—" }
-        return value.formatted(.number.locale(MoneyFormatter.locale(language)))
-    }
-}
-
-private struct BusinessLink: Identifiable {
-    let icon: String
-    let destination: SFMDestination
-    let title: String
-    let value: String?
-    let alert: Bool
-
-    var id: String { title }
-
-    init(_ icon: String, _ destination: SFMDestination, _ title: String, _ value: String?, alert: Bool = false) {
-        self.icon = icon
-        self.destination = destination
-        self.title = title
-        self.value = value
-        self.alert = alert
-    }
-}
-
-@MainActor
-private final class BusinessSummaryStore: ObservableObject {
-    @Published private(set) var summary: MobileBusinessSummary?
-    @Published private(set) var updatedAt: Date?
-    @Published private(set) var isLoading = false
-    @Published private(set) var errorMessage: String?
-
-    func load(accessToken: SessionCredential) async {
-        isLoading = true
-        errorMessage = nil
-        defer { isLoading = false }
-
-        do {
-            let response: BusinessSummaryResponse = try await APIClient.authorized(accessToken: accessToken)
-                .get("/api/mobile/business/summary")
-            guard accessToken.isCurrent else { return }
-            guard response.ok, let summary = response.summary else {
-                throw BusinessSummaryError.unavailable
-            }
-            self.summary = summary
-            updatedAt = .now
-        } catch {
-            guard accessToken.isCurrent else { return }
-            errorMessage = sfmText("تعذر الاتصال ببيانات أعمالك. تحقق من الشبكة ثم أعد المحاولة.", "Could not load your business data. Check your connection and retry.", "Vérifiez votre connexion et réessayez de charger les données.")
-        }
-    }
-
-    func markUnavailable() {
-        summary = nil
-        isLoading = false
-        errorMessage = sfmText("تعذر التحقق من الجلسة. أعد المحاولة.", "Session check failed. Try again.", "Échec de la vérification de session. Réessayez.")
-    }
-
-    func reset() {
-        summary = nil
-        errorMessage = nil
-        isLoading = false
-    }
-}
-
-private struct BusinessSummaryResponse: Decodable {
-    let ok: Bool
-    let summary: MobileBusinessSummary?
-}
-
-private struct MobileBusinessSummary: Decodable {
-    let currency: String?
-    let projectCount: Int
-    let customerCount: Int
-    let supplierCount: Int
-    let activeEmployeeCount: Int
-    let invoiceCount: Int
-    let openInvoiceCount: Int
-    let overdueInvoiceCount: Int
-    let outstandingInvoiceAmount: Double?
-    let monthlySales: Double?
-    let monthlyOperatingExpenses: Double?
-    let monthlyOperatingNet: Double?
-}
-
-private enum BusinessSummaryError: Error {
-    case unavailable
-}
-
-private func money(_ amount: Double?, currency: String?, language: String) -> String {
-    guard let amount, amount.isFinite, let currency else { return "—" }
-    return MoneyFormatter.format(Decimal(amount), currencyCode: currency, language: language)
 }

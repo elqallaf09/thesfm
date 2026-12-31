@@ -77,14 +77,14 @@ describe('native iOS section directory', () => {
 
   it('compiles the shared design into every phone app', () => {
     const project = read('../TheSFM.xcodeproj/project.pbxproj');
-    for (const file of ['SFMDesign', 'SectionDirectory', 'AccountView', 'AdvisorChatView', 'CompanyDirectoryView', 'SFMPage', 'SFMPageView', 'SFMPageBlocks', 'SFMPageFormView', 'ProviderSignIn', 'SFMLoginView']) {
+    for (const file of ['SFMDesign', 'SectionDirectory', 'AccountView', 'AdvisorChatView', 'CompanyDirectoryView', 'SFMPage', 'SFMPageView', 'SFMPageBlocks', 'SFMPageFormView', 'SFMPageTools', 'SFMPageDocument', 'SFMListener', 'SFMEntry', 'SFMWidgetFigure', 'ProviderSignIn', 'SFMLoginView']) {
       expect(project.match(new RegExp(`${file}\\.swift in Sources \\*/,`, 'g')), file).toHaveLength(3);
     }
   });
 
   it('keeps Teams and Decisions on the Business path that survives a lock', () => {
     const business = read('Features/Business/BusinessHomeView.swift');
-    expect(business).toContain('NavigationStack(path: $sectionsPath)');
+    expect(business).toContain('stack($sectionsPath) { SFMSectionsView(product: .business');
     expect(business).toContain('case .teams: MobileTeamsView()');
     expect(business).toContain('case .decisions: MobileDecisionsView()');
     expect(business).not.toMatch(/NavigationLink\(value: SFMDestination\.(teams|decisions)/);

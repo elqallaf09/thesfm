@@ -84,6 +84,28 @@ struct SFMPageFormView: View {
         switch field.type {
         case "toggle":
             Toggle(field.label, isOn: Binding(get: { values[field.key] == "true" }, set: { values[field.key] = $0 ? "true" : "false" })).frame(minHeight: 44)
+        case "choice" where (field.options ?? []).contains { $0.icon != nil }:
+            VStack(alignment: .leading, spacing: 8) {
+                Text(field.label).font(.subheadline.weight(.semibold))
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+                    ForEach(field.options ?? [], id: \.value) { option in
+                        let isOn = values[field.key] == option.value
+                        Button { values[field.key] = option.value } label: {
+                            VStack(spacing: 6) {
+                                Image(systemName: SFMPageRow.symbolName(option.icon ?? "")).font(.body.weight(.semibold)).accessibilityHidden(true)
+                                Text(option.label).font(.caption.weight(.bold)).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.75)
+                            }
+                            .foregroundStyle(isOn ? SFMPalette.onAccent : SFMPalette.text)
+                            .padding(4)
+                            .frame(maxWidth: .infinity, minHeight: 72)
+                            .background(isOn ? SFMPalette.accent : SFMPalette.ground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(isOn ? .isSelected : [])
+                    }
+                }
+            }
         case "choice":
             HStack {
                 Text(field.label).font(.subheadline.weight(.semibold))

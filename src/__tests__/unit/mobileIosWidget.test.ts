@@ -7,11 +7,33 @@ const read = (file: string) => readFileSync(resolve(process.cwd(), 'ios-native',
 describe('iOS portfolio widget', () => {
   const project = read('TheSFM.xcodeproj/project.pbxproj');
 
-  it('ships inside the Investor app only, with its own bundle identifier', () => {
-    const investor = project.slice(project.indexOf('/* TheSFMInvestor */ = {'), project.indexOf('productName = TheSFMInvestor;'));
-    expect(investor).toContain('Embed Foundation Extensions');
-    expect(project.match(/PRODUCT_BUNDLE_IDENTIFIER = com\.thesfm\.investor\.widget;/g)).toHaveLength(2);
-    expect(project.match(/dependencies = \(\s*\w+ \/\* PBXTargetDependency/g)).toHaveLength(1);
+  it('ships one widget inside each phone app, with its own bundle identifier and keychain group', () => {
+    for (const [target, app] of [['TheSFM', 'finance'], ['TheSFMInvestor', 'investor'], ['TheSFMBusiness', 'business']]) {
+      const host = project.slice(project.indexOf(`/* ${target} */ = {\n\t\t\tisa = PBXNativeTarget`), project.indexOf(`productName = ${target};`));
+      expect(host, target).toContain('Embed Foundation Extensions');
+      expect(project.split(`PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.${app}.widget;`), app).toHaveLength(3);
+      expect(project.split(`SFM_WIDGET_OWNER = com.thesfm.${app};`), app).toHaveLength(3);
+    }
+    expect(project.match(/dependencies = \(\s*\w+ \/\* PBXTargetDependency/g)).toHaveLength(3);
+  });
+
+  it('gives the Finance and Business widgets one worded figure and nothing to sign in with', () => {
+    const widget = read('Widget/FigureWidget.swift');
+    expect(widget).not.toMatch(/URLSession|SFMWidgetKey|accessToken|AuthSessionStore/);
+    // A figure for one day is not shown on the next.
+    expect(widget).toContain('entry.isCurrent || !isFinance');
+    const link = read('TheSFM/Core/Widget/SFMWidgetLink.swift');
+    const signOut = link.slice(link.indexOf('static func disconnect()'));
+    expect(signOut).toContain('SFMReminders.clear()');
+    expect(signOut).toContain('SFMWidgetFigure.remove()');
+    const groups = [...read('TheSFM/App/SignInWithApple.entitlements').matchAll(/AppIdentifierPrefix\)([^<]+)/g)].map(match => match[1]);
+    expect(groups).toEqual(['$(PRODUCT_BUNDLE_IDENTIFIER)', '$(PRODUCT_BUNDLE_IDENTIFIER).shared']);
+  });
+
+  it('opens only screens to look at or fill in from a widget or Siri', () => {
+    const entry = read('TheSFM/Core/Widget/SFMEntry.swift');
+    expect(entry).toContain('Self.pages.contains(page)');
+    expect(entry).not.toMatch(/APIClient|perform/);
   });
 
   it('gives the widget a read-only key and never the account session', () => {

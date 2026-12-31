@@ -13,6 +13,7 @@ struct TheSFMBusinessApp: App {
                 BusinessRootView()
             }
             .environmentObject(authSession)
+            .onOpenURL { SFMEntry.shared.open($0) }
         }
     }
 }

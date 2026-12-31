@@ -2,7 +2,7 @@ import Foundation
 import WidgetKit
 
 /// Connects the Home Screen widget to the open account and disconnects it on sign-out.
-/// Finance and Business have no widget, so every call there does nothing.
+/// Finance and Business widgets show one figure the app saved, so they need no key.
 @MainActor enum SFMWidgetLink {
     private static let isInvestor = Bundle.main.bundleIdentifier == "com.thesfm.investor"
     private struct Issued: Decodable { let ok: Bool; let key: String? }
@@ -34,7 +34,18 @@ import WidgetKit
         refresh()
     }
 
+    static func keep(_ figure: SFMPageWidget, language: String) {
+        SFMWidgetFigure(title: figure.title, value: figure.value, detail: figure.detail, language: language, saved: .now).save()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
     static func disconnect() {
+        SFMReminders.clear()
+        SFMEntry.shared.pending = nil
+        if SFMWidgetFigure.load() != nil {
+            SFMWidgetFigure.remove()
+            WidgetCenter.shared.reloadAllTimelines()
+        }
         guard isInvestor, let saved = SFMWidgetKey.load() else { return }
         SFMWidgetKey.remove()
         revoke(saved.key)

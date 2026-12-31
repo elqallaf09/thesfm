@@ -10,6 +10,7 @@ struct TheSFMInvestorApp: App {
                 InvestorRootView()
             }
             .environmentObject(authSession)
+            .onOpenURL { SFMEntry.shared.open($0) }
         }
     }
 }

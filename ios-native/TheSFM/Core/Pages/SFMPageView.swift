@@ -83,7 +83,7 @@ struct SFMPageView: View {
             }
             if let screen {
                 ForEach(Array(screen.blocks.enumerated()), id: \.offset) { index, block in
-                    SFMPageBlockView(block: block, isBusy: isSending || isLoading, perform: perform, filter: filter, send: send)
+                    SFMPageBlockView(block: block, isBusy: isSending || isLoading, perform: perform, filter: filter, send: send, page: page)
                         .id("\(revision)-\(index)")
                 }
             } else if problem == nil {
@@ -96,7 +96,7 @@ struct SFMPageView: View {
         .toolbar {
             if let add = screen?.add {
                 ToolbarItem(placement: .primaryAction) {
-                    NavigationLink(value: SFMDestination.page(add.link.page, add.link.params ?? [:])) { Label(add.label, systemImage: "plus") }
+                    NavigationLink(value: add.link.destination) { Label(add.label, systemImage: "plus") }
                 }
             }
         }
@@ -186,6 +186,7 @@ struct SFMPageView: View {
             }
             screen = answer
             message = answer.message
+            if let figure = answer.widget, auth.isAuthenticated { SFMWidgetLink.keep(figure, language: language) }
             if body == nil { memory.keep(answer, SFMPage.path(page, params: params, language: language), owner: identity) }
             revision += 1
             if let text = answer.message { UIAccessibility.post(notification: .announcement, argument: text) }

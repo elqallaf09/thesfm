@@ -32,9 +32,11 @@ describe('THE SFM Finance iOS foundation', () => {
   it('loads its dashboard summary from the protected mobile endpoint', () => {
     const dashboard = read('ios-native/TheSFM/Features/Dashboard/DashboardView.swift');
 
-    expect(dashboard).toContain('/api/mobile/finance/summary');
-    expect(dashboard).toContain('APIClient.authorized(accessToken: token)');
-    expect(dashboard).toContain('يعرض التطبيق ملخصًا من نفس القواعد المستخدمة في لوحة الموقع');
+    const page = read('ios-native/TheSFM/Core/Pages/SFMPageView.swift');
+
+    expect(dashboard).toContain('SFMPageView(page: "finance-today")');
+    expect(page).toContain('client = APIClient.authorized(accessToken: token)');
+    expect(page).toContain('identity == auth.identityRevision');
   });
 
   it('requires device authentication before showing finance data when the lock is on', () => {

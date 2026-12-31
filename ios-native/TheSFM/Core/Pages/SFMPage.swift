@@ -7,7 +7,15 @@ struct SFMPage: Decodable {
     let message: String?
     var add: SFMPageAdd?
     var done: Bool?
+    /// The one figure this app keeps for its Home Screen widget.
+    var widget: SFMPageWidget?
     let blocks: [SFMPageBlock]
+}
+
+struct SFMPageWidget: Decodable {
+    let title: String
+    let value: String
+    let detail: String?
 }
 
 enum SFMPageTone: String, Decodable {
@@ -44,6 +52,14 @@ struct SFMPageBadge: Decodable { let label: String; let tone: SFMPageTone? }
 
 struct SFMPageProgress: Decodable { let share: Double; let start: String; let end: String }
 
+/// Opens an outside address, such as a WhatsApp message, in its own app.
+struct SFMPageOutside: Decodable {
+    let label: String
+    let url: String
+
+    var address: URL? { SFMPage.outside(url) }
+}
+
 struct SFMPageRow: Decodable {
     let id: String
     let title: String
@@ -61,12 +77,10 @@ struct SFMPageRow: Decodable {
     let mark: Double?
     let progress: SFMPageProgress?
     let spark: [Double]?
+    let button: SFMPageOutside?
     let actions: [SFMPageAction]?
 
-    var website: URL? {
-        guard let url, let address = URL(string: url), address.scheme == "https", address.host != nil else { return nil }
-        return address
-    }
+    var website: URL? { SFMPage.outside(url) }
 }
 
 struct SFMPageBar: Decodable {
@@ -144,7 +158,8 @@ struct SFMPageCompareLine: Decodable { let label: String; let value: String; let
 struct SFMPageCompare: Decodable { let title: String?; let note: String?; let start: String; let end: String; let lines: [SFMPageCompareLine] }
 struct SFMPageHeadline: Decodable { let label: String; let value: String; let detail: String?; let tone: SFMPageTone?; let share: Double? }
 struct SFMPageAsset: Decodable { let symbol: String; let name: String; let logo: String; let price: String; let change: String?; let detail: String?; let tone: SFMPageTone? }
-struct SFMPageChart: Decodable { let title: String?; let points: [SFMPagePoint]; let ranges: [SFMPageRange] }
+struct SFMPageMark: Decodable { let value: Double; let text: String }
+struct SFMPageChart: Decodable { let title: String?; let points: [SFMPagePoint]; let ranges: [SFMPageRange]; let mark: SFMPageMark? }
 struct SFMPageFigures: Decodable { let title: String?; let note: String?; let items: [SFMPageFigure] }
 struct SFMPageRows: Decodable { let title: String?; let note: String?; let empty: String?; let total: String?; let items: [SFMPageRow] }
 struct SFMPageSegment: Decodable { let label: String; let value: String; let share: Double }
@@ -156,10 +171,21 @@ struct SFMPageBalancePart: Decodable { let label: String; let value: String; let
 struct SFMPageBalance: Decodable { let title: String?; let items: [SFMPageBalancePart] }
 struct SFMPageSwitch: Decodable { let label: String; let detail: String?; let on: Bool; let action: SFMPageAction }
 struct SFMPageChips: Decodable { let menu: String?; let grid: Bool?; let param: String; let value: String; let options: [SFMPageOption] }
-struct SFMPageButton: Decodable { let label: String; let primary: Bool?; let link: SFMPageLink?; let action: SFMPageAction? }
+struct SFMPageButton: Decodable { let label: String; let primary: Bool?; let link: SFMPageLink?; let action: SFMPageAction?; let url: String? }
 struct SFMPageButtons: Decodable { let items: [SFMPageButton] }
 struct SFMPageBars: Decodable { let title: String?; let items: [SFMPageBar] }
 struct SFMPageSignals: Decodable { let title: String?; let empty: String?; let items: [SFMPageSignal] }
+
+struct SFMPageColumn: Decodable { let label: String; let value: String?; let shares: [Double] }
+struct SFMPageColumns: Decodable { let title: String?; let series: [String]?; let items: [SFMPageColumn] }
+struct SFMPageQuick: Decodable { let placeholder: String; let value: String?; let submit: String; let page: String; let param: String; let clear: [String]? }
+struct SFMPageStepper: Decodable { let label: String; let text: String; let detail: String?; let value: Double; let step: Double; let param: String }
+struct SFMPageTableRow: Decodable { let label: String; let cells: [String]; let best: Int? }
+struct SFMPageTable: Decodable { let title: String?; let note: String?; let columns: [String]; let rows: [SFMPageTableRow] }
+struct SFMPageReminder: Decodable { let id: String; let title: String; let body: String; let at: String }
+struct SFMPageReminders: Decodable { let id: String; let label: String; let detail: String?; let items: [SFMPageReminder] }
+struct SFMPageDocumentLine: Decodable { let label: String; let value: String; let strong: Bool? }
+struct SFMPageDocument: Decodable { let label: String; let file: String; let title: String; let subtitle: String?; let lines: [SFMPageDocumentLine]; let note: String? }
 
 enum SFMPageBlock: Decodable {
     case hero(SFMPageHero)
@@ -179,6 +205,12 @@ enum SFMPageBlock: Decodable {
     case bars(SFMPageBars)
     case signals(SFMPageSignals)
     case form(SFMPageForm)
+    case columns(SFMPageColumns)
+    case quick(SFMPageQuick)
+    case stepper(SFMPageStepper)
+    case table(SFMPageTable)
+    case reminders(SFMPageReminders)
+    case document(SFMPageDocument)
     /// A kind added to the website after this app was released. It is skipped.
     case unknown
 
@@ -203,6 +235,12 @@ enum SFMPageBlock: Decodable {
         case "bars": self = .bars(try SFMPageBars(from: decoder))
         case "signals": self = .signals(try SFMPageSignals(from: decoder))
         case "form": self = .form(try SFMPageForm(from: decoder))
+        case "columns": self = .columns(try SFMPageColumns(from: decoder))
+        case "quick": self = .quick(try SFMPageQuick(from: decoder))
+        case "stepper": self = .stepper(try SFMPageStepper(from: decoder))
+        case "table": self = .table(try SFMPageTable(from: decoder))
+        case "reminders": self = .reminders(try SFMPageReminders(from: decoder))
+        case "document": self = .document(try SFMPageDocument(from: decoder))
         default: self = .unknown
         }
     }
@@ -229,6 +267,12 @@ struct SFMPageRequest: Encodable {
 }
 
 extension SFMPage {
+    /// Only secure addresses ever leave the app.
+    static func outside(_ text: String?) -> URL? {
+        guard let text, let address = URL(string: text), address.scheme == "https", address.host != nil else { return nil }
+        return address
+    }
+
     /// `/api/mobile/pages/{page}` with the page's own parameters.
     static func path(_ page: String, params: [String: String], language: String) -> String {
         var components = URLComponents()
