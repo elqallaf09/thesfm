@@ -22,7 +22,7 @@ const createClient = vi.hoisted(() => () => ({
     const answer = () => call.op === 'select' ? { data: match(), count: match().length, error: null } : { data: call.op === 'update' && !state.updated ? [] : [written()], error: null };
     const one = async () => call.op === 'select' ? { data: match()[0] ?? null, error: null } : { data: written(), error: null };
     const query: Record<string, unknown> = {};
-    for (const name of ['select', 'order', 'limit', 'or', 'like', 'in', 'is', 'gt', 'gte', 'lt', 'range', 'returns']) query[name] = () => query;
+    for (const name of ['select', 'order', 'limit', 'or', 'like', 'in', 'is', 'gt', 'gte', 'lt', 'lte', 'range', 'returns']) query[name] = () => query;
     query.in = (key: string, values: unknown[]) => { call.filters.push([`in:${key}`, values]); return query; };
     query.eq = (key: string, value: unknown) => { call.filters.push([key, value]); return query; };
     for (const op of ['insert', 'update', 'delete']) query[op] = (values?: unknown) => { call.op = op; call.values = values; return query; };
@@ -207,6 +207,16 @@ describe('trading pages', () => {
     }
     expect((await call('trade', { query: '?id=11111111-2222-4333-8444-555555555555' })).status).toBe(400);
   });
+  it('shows the record of the current rules beside the recommendations', async () => {
+    const at = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    state.rows.trader_scan_results = [{ ...scan, created_at: at(10) }, { ...scan, signal: 'hold', current_price: '105', created_at: at(8) }];
+    const { status, json } = await call('recommendations');
+    expect(status).toBe(200);
+    const [current, old] = block(json.screen, 'figures');
+    expect(current.items.map(item => item.value)).toEqual(['1 من 1', '100%', '+4.0%']);
+    expect(current.note).toContain('قليل');
+    expect(old.items[2]).toMatchObject({ value: '−1.7%', tone: 'fall' });
+  });
   it('sizes a position by the loss at its stop and never above the money available', () => {
     expect(positionSize({ capital: 10_000, risk: 1, entry: 100, stop: 95 })).toEqual({ shares: 20, cost: 2000, loss: 100, limitedByMoney: false });
     expect(positionSize({ capital: 1000, risk: 2, entry: 100, stop: 99 })).toMatchObject({ shares: 10, limitedByMoney: true });
@@ -339,13 +349,15 @@ describe('stock page', () => {
 });
 
 describe('analysis and Shariah pages', () => {
-  const reading = { recommendation: 'WAIT', confidence: 64, risk: 'LOW', factors: [{ factor: 'TECHNICAL', availability: 'AVAILABLE', directionalBias: 'BEARISH' }], marketPrice: { available: true, value: 3532.4, currency: 'USD', observedAt: '2026-12-30T20:04:00Z' }, dataCompleteness: { percentage: 87 }, asset: { name: 'Gold / US Dollar' } };
+  const reading = { recommendation: 'WAIT', confidence: 64, risk: 'LOW', factors: [{ factor: 'TECHNICAL', availability: 'AVAILABLE', directionalBias: 'BEARISH', normalizedScore: -11, evidence: [{ labelKey: 'intelligence_evidence_price_vs_sma20', value: -1.4 }, { labelKey: 'intelligence_evidence_rsi14', value: 46.8 }] }], recommendationDecision: { reasonCode: 'SCORE_WITHIN_WAIT_BAND' }, marketPrice: { available: true, value: 3532.4, currency: 'USD', observedAt: '2026-12-30T20:04:00Z' }, dataCompleteness: { percentage: 87 }, asset: { name: 'Gold / US Dollar' } };
   it('asks again once when the price source is slow, and sends only what the site sends', async () => {
     history.asked = []; history.analyses = [{ status: 504, body: { ok: false, error: { code: 'PROVIDER_TIMEOUT' } } }, { status: 200, body: { ok: true, result: reading } }];
     const { status, json } = await call('analysis', { query: '?symbol=XAUUSD&type=COMMODITY&lang=en' });
     expect(status).toBe(200);
     expect(block(json.screen, 'headline')[0]).toMatchObject({ value: 'Wait', share: 0.64 });
-    expect(block(json.screen, 'rows')[0].items[0]).toMatchObject({ title: 'Technical trend', value: 'Down', tone: 'fall' });
+    expect(block(json.screen, 'balance')[0].items[0]).toEqual({ label: 'Technical trend', value: 'Down', share: -0.5 });
+    expect(block(json.screen, 'figures')[1].items).toMatchObject([{ value: '−1.4%', tone: 'fall' }, { value: '47' }]);
+    expect(block(json.screen, 'text')[0].body).toContain('neither');
     expect(history.asked).toHaveLength(2);
     expect(history.asked[0]).toMatchObject({ asset: { symbol: 'XAUUSD', assetType: 'COMMODITY' } });
   });

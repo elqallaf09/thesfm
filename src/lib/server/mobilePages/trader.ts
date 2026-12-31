@@ -137,7 +137,7 @@ async function follow(context: PageContext, db: SupabaseClient) {
 const OLD_RULES = { published: 1447, hits: 70, average: -1.7 };
 
 async function recordBlocks(db: SupabaseClient, lang: PageLang): Promise<PageBlock[]> {
-  const record = await signalRecord(db), figures: PageBlock[] = [];
+  const record = await signalRecord(db).catch(() => null), figures: PageBlock[] = [];
   if (record && record.closed > 0) {
     figures.push({ kind: 'figures', title: say(lang, 'سجل القواعد الحالية', 'Record of the current rules', 'Bilan des règles actuelles'), items: [
       { label: say(lang, 'انتهت', 'Finished', 'Terminés'), value: say(lang, `${plain(record.closed, lang, 0)} من ${plain(record.published, lang, 0)}`, `${plain(record.closed, lang, 0)} of ${plain(record.published, lang, 0)}`, `${plain(record.closed, lang, 0)} sur ${plain(record.published, lang, 0)}`) },
