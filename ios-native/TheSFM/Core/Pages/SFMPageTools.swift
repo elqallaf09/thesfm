@@ -75,6 +75,8 @@ struct SFMPageQuickView: View {
     @Environment(\.sfmOpen) private var open
     @StateObject private var listener = SFMListener()
     @State private var text: String
+    @State private var isScanning = false
+    @State private var scanProblem: String?
     @FocusState private var isTyping: Bool
 
     init(quick: SFMPageQuick, isHere: Bool, isBusy: Bool, filter: @escaping ([String: String]) -> Void) {
@@ -99,6 +101,16 @@ struct SFMPageQuickView: View {
                 if !words.isEmpty, words != quick.value, !listener.isListening {
                     Button(quick.submit, action: submit).font(.subheadline.weight(.bold)).frame(minHeight: 44).disabled(isBusy)
                 }
+                if quick.scan != nil, SFMReceiptCamera.isAvailable, !listener.isListening {
+                    Button { isTyping = false; scanProblem = nil; isScanning = true } label: {
+                        Image(systemName: "camera").font(.body.weight(.semibold)).foregroundStyle(SFMPalette.accent)
+                            .frame(width: 44, height: 44)
+                            .background(SFMPalette.soft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isBusy)
+                    .accessibilityLabel(sfmText("صوّر الفاتورة", "Photograph a receipt", "Photographier un reçu"))
+                }
                 Button { isTyping = false; listener.toggle(language) } label: {
                     Image(systemName: listener.isListening ? "stop.fill" : "mic")
                         .font(.body.weight(.semibold))
@@ -114,8 +126,9 @@ struct SFMPageQuickView: View {
             .frame(minHeight: 58)
             .background(SFMPalette.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(listener.isListening ? SFMPalette.accent : SFMPalette.divider, lineWidth: 1))
-            if let problem = listener.problem { Text(problem).font(.footnote).foregroundStyle(SFMPalette.fall) }
+            if let problem = listener.problem ?? scanProblem { Text(problem).font(.footnote).foregroundStyle(SFMPalette.fall) }
         }
+        .fullScreenCover(isPresented: $isScanning) { SFMReceiptCamera(done: scanned).ignoresSafeArea() }
         .onChange(of: listener.words) { _, heard in if !heard.isEmpty { text = heard } }
         .onChange(of: listener.isListening) { _, on in if !on, !listener.words.isEmpty { submit() } }
         .onDisappear { listener.stop() }
@@ -124,12 +137,27 @@ struct SFMPageQuickView: View {
     private func submit() {
         isTyping = false
         guard !words.isEmpty, !isBusy else { return }
+        send([quick.param: words])
+    }
+
+    private func send(_ values: [String: String]) {
         if isHere {
-            filter(Dictionary((quick.clear ?? []).map { ($0, "") }, uniquingKeysWith: { first, _ in first }).merging([quick.param: words]) { _, new in new })
+            filter(Dictionary((quick.clear ?? []).map { ($0, "") }, uniquingKeysWith: { first, _ in first }).merging(values) { _, new in new })
         } else {
-            open(.page(quick.page, [quick.param: words]))
+            open(.page(quick.page, values))
             text = ""
         }
+    }
+
+    private func scanned(_ receipt: SFMReceipt?) {
+        isScanning = false
+        guard let receipt, let key = quick.scan else { return }
+        guard !receipt.amounts.isEmpty else {
+            scanProblem = sfmText("ما قرينا مبلغ في الصورة. قرّب الكاميرا وأعدها، أو اكتبه.", "No amount was read. Move closer and try again, or type it.", "Aucun montant lu. Rapprochez-vous ou saisissez-le.")
+            return
+        }
+        if isHere { text = receipt.words }
+        send([quick.param: receipt.words, key: receipt.amounts.joined(separator: ",")])
     }
 }
 

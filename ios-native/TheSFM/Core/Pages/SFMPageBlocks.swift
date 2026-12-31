@@ -36,6 +36,16 @@ struct SFMPageBlockView: View {
         case .table(let item): SFMPageTableView(table: item)
         case .reminders(let item): SFMPageRemindersView(reminders: item)
         case .document(let item): SFMPageDocumentButton(document: item)
+        case .listen(let item): SFMPageListenView(listen: item)
+        case .call(let item):
+            if let address = SFMPage.dial(item.phone) {
+                Button { openURL(address) } label: {
+                    Label(item.label, systemImage: "phone.fill").font(.body.weight(.bold)).frame(maxWidth: .infinity, minHeight: 54)
+                        .background(SFMPalette.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
         case .unknown: EmptyView()
         }
     }

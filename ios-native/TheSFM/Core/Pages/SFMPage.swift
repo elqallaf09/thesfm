@@ -178,10 +178,13 @@ struct SFMPageSignals: Decodable { let title: String?; let empty: String?; let i
 
 struct SFMPageColumn: Decodable { let label: String; let value: String?; let shares: [Double] }
 struct SFMPageColumns: Decodable { let title: String?; let series: [String]?; let items: [SFMPageColumn] }
-struct SFMPageQuick: Decodable { let placeholder: String; let value: String?; let submit: String; let page: String; let param: String; let clear: [String]? }
+struct SFMPageQuick: Decodable { let placeholder: String; let value: String?; let submit: String; let page: String; let param: String; let clear: [String]?; var scan: String? }
 struct SFMPageStepper: Decodable { let label: String; let text: String; let detail: String?; let value: Double; let step: Double; let param: String }
 struct SFMPageTableRow: Decodable { let label: String; let cells: [String]; let best: Int? }
 struct SFMPageTable: Decodable { let title: String?; let note: String?; let columns: [String]; let rows: [SFMPageTableRow] }
+struct SFMPageSpoken: Decodable { let label: String; let text: String }
+struct SFMPageListen: Decodable { let title: String; let parts: [SFMPageSpoken] }
+struct SFMPageCall: Decodable { let label: String; let phone: String }
 struct SFMPageReminder: Decodable { let id: String; let title: String; let body: String; let at: String }
 struct SFMPageReminders: Decodable { let id: String; let label: String; let detail: String?; let items: [SFMPageReminder] }
 struct SFMPageDocumentLine: Decodable { let label: String; let value: String; let strong: Bool? }
@@ -211,6 +214,8 @@ enum SFMPageBlock: Decodable {
     case table(SFMPageTable)
     case reminders(SFMPageReminders)
     case document(SFMPageDocument)
+    case listen(SFMPageListen)
+    case call(SFMPageCall)
     /// A kind added to the website after this app was released. It is skipped.
     case unknown
 
@@ -241,6 +246,8 @@ enum SFMPageBlock: Decodable {
         case "table": self = .table(try SFMPageTable(from: decoder))
         case "reminders": self = .reminders(try SFMPageReminders(from: decoder))
         case "document": self = .document(try SFMPageDocument(from: decoder))
+        case "listen": self = .listen(try SFMPageListen(from: decoder))
+        case "call": self = .call(try SFMPageCall(from: decoder))
         default: self = .unknown
         }
     }
@@ -267,6 +274,12 @@ struct SFMPageRequest: Encodable {
 }
 
 extension SFMPage {
+    /// A number to dial. Anything but 8 to 15 digits is refused, so a page can never dial a service code.
+    static func dial(_ phone: String) -> URL? {
+        guard (8...15).contains(phone.count), phone.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
+        return URL(string: "tel:+" + phone)
+    }
+
     /// Only secure addresses ever leave the app.
     static func outside(_ text: String?) -> URL? {
         guard let text, let address = URL(string: text), address.scheme == "https", address.host != nil else { return nil }

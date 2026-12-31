@@ -10,6 +10,11 @@ inspect() {
   [[ -n "$(plutil -extract NSFaceIDUsageDescription raw "$plist")" ]] || return 1
   # iOS closes an app that listens without these two sentences.
   [[ -n "$(plutil -extract NSMicrophoneUsageDescription raw "$plist")" && -n "$(plutil -extract NSSpeechRecognitionUsageDescription raw "$plist")" ]] || return 1
+  [[ -n "$(plutil -extract NSCameraUsageDescription raw "$plist")" ]] || return 1
+  # Only the investor app reads aloud with the screen locked.
+  if [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == *.investor ]]; then
+    [[ "$(plutil -extract UIBackgroundModes.0 raw "$plist")" == audio ]] || { echo "Missing background audio" >&2; return 1; }
+  fi
   compgen -G "$app/PlugIns/*.appex" >/dev/null || { echo "Missing widget" >&2; return 1; }
   [[ "$(plutil -extract SFM_API_BASE_URL raw "$plist")" == "https://www.the-sfm.com" ]] || return 1
   # App Store Connect rejects or holds an upload that lacks any of these.
@@ -44,7 +49,7 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 swiftc TheSFM/Core/Auth/ProtectionState.swift TheSFM/Core/Formatting/MoneyFormatter.swift \
-  TheSFM/Core/Pages/SFMPage.swift Tests/NativePolicyTests.swift -o "$work/native-policy-tests"
+  TheSFM/Core/Pages/SFMPage.swift TheSFM/Core/Pages/SFMReceipt.swift Tests/NativePolicyTests.swift -o "$work/native-policy-tests"
 "$work/native-policy-tests" Tests/page-sample.json
 schemes=(TheSFM TheSFMInvestor TheSFMBusiness)
 if [[ $# -gt 0 ]]; then schemes=("$@"); fi

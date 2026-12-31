@@ -106,8 +106,17 @@
 		9BB282000000000000000000 /* SFMPageDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009820000000000082 /* SFMPageDocument.swift */; };
 		9BC282000000000000000000 /* SFMPageDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009820000000000082 /* SFMPageDocument.swift */; };
 		9BA283000000000000000000 /* SFMListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009830000000000083 /* SFMListener.swift */; };
+		9BA291000000000000000000 /* SFMReceiptCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009910000000000091 /* SFMReceiptCamera.swift */; };
+		9BA290000000000000000000 /* SFMReceipt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009900000000000090 /* SFMReceipt.swift */; };
+		9BA289000000000000000000 /* SFMSpeaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009890000000000089 /* SFMSpeaker.swift */; };
 		9BB283000000000000000000 /* SFMListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009830000000000083 /* SFMListener.swift */; };
+		9BB291000000000000000000 /* SFMReceiptCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009910000000000091 /* SFMReceiptCamera.swift */; };
+		9BB290000000000000000000 /* SFMReceipt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009900000000000090 /* SFMReceipt.swift */; };
+		9BB289000000000000000000 /* SFMSpeaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009890000000000089 /* SFMSpeaker.swift */; };
 		9BC283000000000000000000 /* SFMListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009830000000000083 /* SFMListener.swift */; };
+		9BC291000000000000000000 /* SFMReceiptCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009910000000000091 /* SFMReceiptCamera.swift */; };
+		9BC290000000000000000000 /* SFMReceipt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009900000000000090 /* SFMReceipt.swift */; };
+		9BC289000000000000000000 /* SFMSpeaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009890000000000089 /* SFMSpeaker.swift */; };
 		9BA284000000000000000000 /* SFMWidgetFigure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009840000000000084 /* SFMWidgetFigure.swift */; };
 		9BB284000000000000000000 /* SFMWidgetFigure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009840000000000084 /* SFMWidgetFigure.swift */; };
 		9BC284000000000000000000 /* SFMWidgetFigure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0000009840000000000084 /* SFMWidgetFigure.swift */; };
@@ -257,6 +266,9 @@
 		9B0000009810000000000081 /* SFMPageTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SFMPageTools.swift; path = ../Pages/SFMPageTools.swift; sourceTree = "<group>"; };
 		9B0000009820000000000082 /* SFMPageDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SFMPageDocument.swift; path = ../Pages/SFMPageDocument.swift; sourceTree = "<group>"; };
 		9B0000009830000000000083 /* SFMListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SFMListener.swift; path = ../Pages/SFMListener.swift; sourceTree = "<group>"; };
+		9B0000009910000000000091 /* SFMReceiptCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SFMReceiptCamera.swift; path = ../Pages/SFMReceiptCamera.swift; sourceTree = "<group>"; };
+		9B0000009900000000000090 /* SFMReceipt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SFMReceipt.swift; path = ../Pages/SFMReceipt.swift; sourceTree = "<group>"; };
+		9B0000009890000000000089 /* SFMSpeaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SFMSpeaker.swift; path = ../Pages/SFMSpeaker.swift; sourceTree = "<group>"; };
 		9B0000009840000000000084 /* SFMWidgetFigure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SFMWidgetFigure.swift; path = ../Widget/SFMWidgetFigure.swift; sourceTree = "<group>"; };
 		9B0000009850000000000085 /* SFMEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SFMEntry.swift; path = ../Widget/SFMEntry.swift; sourceTree = "<group>"; };
 		9B0000009860000000000086 /* FinanceShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinanceShortcuts.swift; sourceTree = "<group>"; };
@@ -493,6 +505,9 @@
 				9B0000009810000000000081 /* SFMPageTools.swift */,
 				9B0000009820000000000082 /* SFMPageDocument.swift */,
 				9B0000009830000000000083 /* SFMListener.swift */,
+				9B0000009910000000000091 /* SFMReceiptCamera.swift */,
+				9B0000009900000000000090 /* SFMReceipt.swift */,
+				9B0000009890000000000089 /* SFMSpeaker.swift */,
 				9B0000009840000000000084 /* SFMWidgetFigure.swift */,
 				9B0000009850000000000085 /* SFMEntry.swift */,
 				9B0000009100000000000091 /* SFMPage.swift */,
@@ -777,6 +792,9 @@
 				9BA281000000000000000000 /* SFMPageTools.swift in Sources */,
 				9BA282000000000000000000 /* SFMPageDocument.swift in Sources */,
 				9BA283000000000000000000 /* SFMListener.swift in Sources */,
+				9BA291000000000000000000 /* SFMReceiptCamera.swift in Sources */,
+				9BA290000000000000000000 /* SFMReceipt.swift in Sources */,
+				9BA289000000000000000000 /* SFMSpeaker.swift in Sources */,
 				9BA284000000000000000000 /* SFMWidgetFigure.swift in Sources */,
 				9BA285000000000000000000 /* SFMEntry.swift in Sources */,
 				9BA286000000000000000000 /* FinanceShortcuts.swift in Sources */,
@@ -817,6 +835,9 @@
 				9BB281000000000000000000 /* SFMPageTools.swift in Sources */,
 				9BB282000000000000000000 /* SFMPageDocument.swift in Sources */,
 				9BB283000000000000000000 /* SFMListener.swift in Sources */,
+				9BB291000000000000000000 /* SFMReceiptCamera.swift in Sources */,
+				9BB290000000000000000000 /* SFMReceipt.swift in Sources */,
+				9BB289000000000000000000 /* SFMSpeaker.swift in Sources */,
 				9BB284000000000000000000 /* SFMWidgetFigure.swift in Sources */,
 				9BB285000000000000000000 /* SFMEntry.swift in Sources */,
 				9BB288000000000000000000 /* InvestorShortcuts.swift in Sources */,
@@ -852,6 +873,9 @@
 				9BC281000000000000000000 /* SFMPageTools.swift in Sources */,
 				9BC282000000000000000000 /* SFMPageDocument.swift in Sources */,
 				9BC283000000000000000000 /* SFMListener.swift in Sources */,
+				9BC291000000000000000000 /* SFMReceiptCamera.swift in Sources */,
+				9BC290000000000000000000 /* SFMReceipt.swift in Sources */,
+				9BC289000000000000000000 /* SFMSpeaker.swift in Sources */,
 				9BC284000000000000000000 /* SFMWidgetFigure.swift in Sources */,
 				9BC285000000000000000000 /* SFMEntry.swift in Sources */,
 				9BC287000000000000000000 /* BusinessShortcuts.swift in Sources */,
@@ -1045,6 +1069,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Finance";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Finance Face ID لحماية ملخصك المالي.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "يصور الفاتورة ويقرأ مبلغها داخل جهازك. الصورة ما تنحفظ ولا تنرفع.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "يحوّل كلامك إلى نص لما تضغط زر المايك، مثل: قهوة 2.750.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "يتعرف على كلامك عشان يعبّي المصروف بدالك. ما نحفظ التسجيل.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
@@ -1089,6 +1114,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Finance";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Finance Face ID لحماية ملخصك المالي.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "يصور الفاتورة ويقرأ مبلغها داخل جهازك. الصورة ما تنحفظ ولا تنرفع.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "يحوّل كلامك إلى نص لما تضغط زر المايك، مثل: قهوة 2.750.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "يتعرف على كلامك عشان يعبّي المصروف بدالك. ما نحفظ التسجيل.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
@@ -1131,10 +1157,12 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Investor";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Investor بصمة الوجه لحماية بيانات حسابك.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "يصور الفاتورة ويقرأ مبلغها داخل جهازك. الصورة ما تنحفظ ولا تنرفع.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "يحوّل كلامك إلى نص لما تضغط زر المايك، مثل: قهوة 2.750.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "يتعرف على كلامك عشان يعبّي المصروف بدالك. ما نحفظ التسجيل.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+				INFOPLIST_KEY_UIBackgroundModes = audio;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -1173,10 +1201,12 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Investor";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Investor بصمة الوجه لحماية بيانات حسابك.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "يصور الفاتورة ويقرأ مبلغها داخل جهازك. الصورة ما تنحفظ ولا تنرفع.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "يحوّل كلامك إلى نص لما تضغط زر المايك، مثل: قهوة 2.750.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "يتعرف على كلامك عشان يعبّي المصروف بدالك. ما نحفظ التسجيل.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+				INFOPLIST_KEY_UIBackgroundModes = audio;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -1215,6 +1245,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Business";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Business بصمة الوجه لحماية بيانات حسابك.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "يصور الفاتورة ويقرأ مبلغها داخل جهازك. الصورة ما تنحفظ ولا تنرفع.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "يحوّل كلامك إلى نص لما تضغط زر المايك، مثل: قهوة 2.750.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "يتعرف على كلامك عشان يعبّي المصروف بدالك. ما نحفظ التسجيل.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
@@ -1254,6 +1285,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "THE SFM Business";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "يستخدم THE SFM Business بصمة الوجه لحماية بيانات حسابك.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "يصور الفاتورة ويقرأ مبلغها داخل جهازك. الصورة ما تنحفظ ولا تنرفع.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "يحوّل كلامك إلى نص لما تضغط زر المايك، مثل: قهوة 2.750.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "يتعرف على كلامك عشان يعبّي المصروف بدالك. ما نحفظ التسجيل.";
 				SFM_API_BASE_URL = "https://www.the-sfm.com";
