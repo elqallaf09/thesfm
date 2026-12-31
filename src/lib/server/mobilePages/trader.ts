@@ -9,14 +9,14 @@ import { getUsStockUniverse } from '@/lib/trader/usStockUniverse';
 import { change, CURRENCY, invalid, moment, notSaved, numberFrom, PageProblem, plain, say, toneOf, unavailable, UUID, type PageContext, type PageLang } from './context';
 
 const SYMBOL = /^[A-Za-z0-9.^=:_/-]{1,40}$/;
-const COLUMNS = 'id,symbol,signal,confidence,current_price,target_price,stop_loss,risk_level,total_score,reasons,data_timestamp,delayed';
+const COLUMNS = 'id,symbol,signal,confidence,current_price,target_price,stop_loss,risk_level,total_score,reasons,data_timestamp,delayed,created_at';
 
 type ScanRow = {
   id: string; symbol: string; signal: 'buy' | 'sell' | 'hold'; confidence: number | string | null;
   current_price: number | string | null; target_price: number | string | null; stop_loss: number | string | null;
-  risk_level: string | null; total_score: number | string | null; reasons: string[] | null; data_timestamp: string | null; delayed: boolean | null;
+  risk_level: string | null; total_score: number | string | null; reasons: string[] | null; data_timestamp: string | null; delayed: boolean | null; created_at?: string | null;
 };
-type ScanRun = { id: string; completed_at: string | null; successful_assets: number | null; failed_assets: number | null };
+type ScanRun = { ids: string[]; completed_at: string | null; successful_assets: number | null; failed_assets: number | null };
 
 const sideLabel = (side: string, lang: PageLang) => side === 'buy' ? say(lang, 'شراء', 'Buy', 'Achat') : side === 'sell' ? say(lang, 'بيع', 'Sell', 'Vente') : say(lang, 'انتظار', 'Hold', 'Attente');
 const riskLabel = (risk: string | null, lang: PageLang) => risk === 'low' ? say(lang, 'مخاطرة منخفضة', 'Low risk', 'Risque faible')
@@ -38,11 +38,28 @@ async function traderAccess(context: PageContext): Promise<SupabaseClient> {
   return db as unknown as SupabaseClient;
 }
 
-async function latestRun(db: SupabaseClient, lang: PageLang): Promise<ScanRun | null> {
+/** One run covers about a third of the market, in symbol order, so the last three runs together are one full pass. */
+const RUNS_PER_PASS = 3;
+/** Runs start two hours apart. Anything older than this belongs to an earlier pass. */
+const PASS_MS = 12 * 3_600_000;
+type StoredRun = { id: string; completed_at: string | null; successful_assets: number | null; failed_assets: number | null };
+
+async function latestPass(db: SupabaseClient, lang: PageLang): Promise<ScanRun | null> {
   const { data, error } = await db.from('trader_scan_runs').select('id,completed_at,successful_assets,failed_assets')
-    .in('status', ['completed', 'partial']).order('completed_at', { ascending: false }).limit(1).maybeSingle();
+    .in('status', ['completed', 'partial']).gt('successful_assets', 0).order('completed_at', { ascending: false }).limit(RUNS_PER_PASS);
   if (error) throw unavailable(lang);
-  return data as ScanRun | null;
+  const stored = (data ?? []) as StoredRun[], newest = stored[0];
+  if (!newest) return null;
+  const runs = stored.filter(run => Date.parse(newest.completed_at ?? '') - Date.parse(run.completed_at ?? '') <= PASS_MS || run === newest);
+  const total = (key: 'successful_assets' | 'failed_assets') => runs.reduce((sum, run) => sum + (run[key] ?? 0), 0);
+  return { ids: runs.map(run => run.id), completed_at: newest.completed_at, successful_assets: total('successful_assets'), failed_assets: total('failed_assets') };
+}
+
+/** Where two runs meet, a few symbols are read twice. The newer reading stays, in the order given. */
+export function newestPerSymbol<Row extends { symbol: string; created_at?: string | null }>(rows: Row[]): Row[] {
+  const newest = new Map<string, Row>();
+  for (const row of rows) { const kept = newest.get(row.symbol); if (!kept || (row.created_at ?? '') > (kept.created_at ?? '')) newest.set(row.symbol, row); }
+  return rows.filter(row => newest.get(row.symbol) === row);
 }
 
 function runNote(run: ScanRun | null, lang: PageLang) {
@@ -148,15 +165,15 @@ export async function recommendationsPage(context: PageContext): Promise<MobileS
     await follow(context, db);
     message = say(lang, 'انضافت الصفقة. تتابعها من أداء الصفقات.', 'Trade added. Follow it in trade performance.', 'Transaction ajoutée au suivi des performances.');
   }
-  const run = await latestRun(db, lang);
+  const run = await latestPass(db, lang);
   const side = params.get('side') === 'buy' || params.get('side') === 'sell' ? params.get('side')! : 'all';
   let rows: ScanRow[] = [];
   if (run) {
-    const query = db.from('trader_scan_results').select(COLUMNS).eq('scan_run_id', run.id).in('signal', side === 'all' ? ['buy', 'sell'] : [side])
+    const query = db.from('trader_scan_results').select(COLUMNS).in('scan_run_id', run.ids).in('signal', side === 'all' ? ['buy', 'sell'] : [side])
       .order('confidence', { ascending: false, nullsFirst: false }).order('symbol').limit(60);
     const { data, error } = await query;
     if (error) throw unavailable(lang);
-    rows = data as unknown as ScanRow[];
+    rows = newestPerSymbol(data as unknown as ScanRow[]);
   }
   const names = await companyNames(rows.map(row => row.symbol));
   return {
@@ -170,8 +187,8 @@ export async function recommendationsPage(context: PageContext): Promise<MobileS
   };
 }
 
-async function countRows(db: SupabaseClient, runId: string, column: 'signal' | 'risk_level', value: string, lang: PageLang) {
-  const { count, error } = await db.from('trader_scan_results').select('id', { count: 'exact', head: true }).eq('scan_run_id', runId).eq(column, value);
+async function countRows(db: SupabaseClient, runIds: string[], column: 'signal' | 'risk_level', value: string, lang: PageLang) {
+  const { count, error } = await db.from('trader_scan_results').select('id', { count: 'exact', head: true }).in('scan_run_id', runIds).eq(column, value);
   if (error) throw unavailable(lang);
   return count ?? 0;
 }
@@ -179,12 +196,12 @@ async function countRows(db: SupabaseClient, runId: string, column: 'signal' | '
 export async function commandPage(context: PageContext): Promise<MobileScreen> {
   const { lang } = context;
   const db = await traderAccess(context);
-  const run = await latestRun(db, lang);
+  const run = await latestPass(db, lang);
   const blocks: PageBlock[] = [];
   if (run) {
     const [buy, sell, hold, low, medium, high] = await Promise.all([
-      countRows(db, run.id, 'signal', 'buy', lang), countRows(db, run.id, 'signal', 'sell', lang), countRows(db, run.id, 'signal', 'hold', lang),
-      countRows(db, run.id, 'risk_level', 'low', lang), countRows(db, run.id, 'risk_level', 'medium', lang), countRows(db, run.id, 'risk_level', 'high', lang),
+      countRows(db, run.ids, 'signal', 'buy', lang), countRows(db, run.ids, 'signal', 'sell', lang), countRows(db, run.ids, 'signal', 'hold', lang),
+      countRows(db, run.ids, 'risk_level', 'low', lang), countRows(db, run.ids, 'risk_level', 'medium', lang), countRows(db, run.ids, 'risk_level', 'high', lang),
     ]);
     const total = Math.max(1, buy + sell + hold);
     blocks.push(
@@ -208,8 +225,8 @@ export async function commandPage(context: PageContext): Promise<MobileScreen> {
 
 /** How many signals are open now, for the card at the top of the follow tab. */
 export async function signalsBriefPage(context: PageContext): Promise<MobileScreen> {
-  const { lang } = context, db = await traderAccess(context), run = await latestRun(db, lang);
-  const count = run ? (await Promise.all([countRows(db, run.id, 'signal', 'buy', lang), countRows(db, run.id, 'signal', 'sell', lang)])).reduce((sum, value) => sum + value, 0) : 0;
+  const { lang } = context, db = await traderAccess(context), run = await latestPass(db, lang);
+  const count = run ? (await Promise.all([countRows(db, run.ids, 'signal', 'buy', lang), countRows(db, run.ids, 'signal', 'sell', lang)])).reduce((sum, value) => sum + value, 0) : 0;
   const shown = plain(count, lang, 0);
   const value = count === 0 ? say(lang, 'ما فيه توصيات الآن', 'No signals now', 'Aucun signal actuellement')
     : count === 1 ? say(lang, 'توصية وحدة الآن', '1 signal now', '1 signal actuellement')
@@ -225,10 +242,10 @@ export async function scannerPage(context: PageContext): Promise<MobileScreen> {
   const risk = ['low', 'medium', 'high'].includes(params.get('risk') ?? '') ? params.get('risk')! : 'all';
   const page = Math.min(200, Math.max(0, Math.trunc(Number(params.get('page')) || 0)));
   const matches = search ? await findSymbols(search) : null;
-  const run = await latestRun(db, lang);
+  const run = await latestPass(db, lang);
   let rows: ScanRow[] = [];
   if (run && matches?.length !== 0) {
-    let query = db.from('trader_scan_results').select(COLUMNS).eq('scan_run_id', run.id);
+    let query = db.from('trader_scan_results').select(COLUMNS).in('scan_run_id', run.ids);
     if (matches) query = query.in('symbol', matches);
     if (signal !== 'all') query = query.eq('signal', signal);
     if (risk !== 'all') query = query.eq('risk_level', risk);
@@ -238,7 +255,7 @@ export async function scannerPage(context: PageContext): Promise<MobileScreen> {
     if (error) throw unavailable(lang);
     rows = data as unknown as ScanRow[];
   }
-  const shown = rows.slice(0, 40), names = await companyNames(shown.map(row => row.symbol));
+  const shown = newestPerSymbol(rows.slice(0, 40)), names = await companyNames(shown.map(row => row.symbol));
   const all = say(lang, 'الكل', 'All', 'Tous');
   const strength = (row: ScanRow) => { const score = number(row.total_score); return score === null ? undefined : say(lang, `قوة ${plain(score, lang, 1)}`, `Strength ${plain(score, lang, 1)}`, `Force ${plain(score, lang, 1)}`); };
   const paging = (target: number, id: string, title: string) => ({ id, title, link: { page: 'scanner', params: { ...(search ? { symbol: search } : {}), signal, risk, page: String(target) } } });

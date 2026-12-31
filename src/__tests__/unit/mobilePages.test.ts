@@ -23,6 +23,7 @@ const createClient = vi.hoisted(() => () => ({
     const one = async () => call.op === 'select' ? { data: match()[0] ?? null, error: null } : { data: written(), error: null };
     const query: Record<string, unknown> = {};
     for (const name of ['select', 'order', 'limit', 'or', 'like', 'in', 'is', 'gt', 'gte', 'lt', 'range', 'returns']) query[name] = () => query;
+    query.in = (key: string, values: unknown[]) => { call.filters.push([`in:${key}`, values]); return query; };
     query.eq = (key: string, value: unknown) => { call.filters.push([key, value]); return query; };
     for (const op of ['insert', 'update', 'delete']) query[op] = (values?: unknown) => { call.op = op; call.values = values; return query; };
     query.single = one; query.maybeSingle = one;
@@ -50,7 +51,7 @@ import { handleMobilePage, MOBILE_PAGES } from '@/lib/server/mobilePages';
 import type { MobileScreen, PageBlock } from '@/lib/mobile/pageContract';
 import { assetPrice, relativeStrength, tradingDays } from '@/lib/server/mobilePages/asset';
 import { priceSymbol } from '@/lib/server/mobilePages/directory';
-import { reasonText, signalCard } from '@/lib/server/mobilePages/trader';
+import { newestPerSymbol, reasonText, signalCard } from '@/lib/server/mobilePages/trader';
 
 const id = '969e672f-e56c-456a-8e42-cf13e8f9d8a7', user = state.user;
 async function call(page: string, options: { query?: string; body?: unknown; token?: boolean } = {}) {
@@ -151,6 +152,16 @@ describe('trading pages', () => {
     expect(block(none.json.screen, 'rows')[0].items).toHaveLength(0);
     expect(state.calls.filter(item => item.table === 'trader_scan_results')).toHaveLength(1);
   });
+  it('reads the whole market from the last three runs, without an older pass', async () => {
+    const run = (key: string, completed_at: string) => ({ id: key, completed_at, successful_assets: 3000, failed_assets: 100 });
+    state.rows.trader_scan_runs = [run('a', '2026-12-30T20:00:00Z'), run('b', '2026-12-30T18:00:00Z'), run('old', '2026-12-28T18:00:00Z')];
+    const { json } = await call('command');
+    expect(block(json.screen, 'hero')[0].value).toBe('6,000');
+    const read = state.calls.filter(item => item.table === 'trader_scan_results');
+    expect(read.every(item => item.filters.some(([key, value]) => key === 'in:scan_run_id' && String(value) === 'a,b'))).toBe(true);
+    expect(newestPerSymbol([{ symbol: 'FYC', created_at: '2026-12-30T18:00:00Z' }, { symbol: 'A' }, { symbol: 'FYC', created_at: '2026-12-30T20:00:00Z' }]).map(row => row.created_at ?? row.symbol)).toEqual(['A', '2026-12-30T20:00:00Z']);
+  });
+
   it('counts open signals in words', async () => {
     const { json } = await call('signals-brief');
     expect(block(json.screen, 'hero')[0].value).toBe('توصية وحدة الآن');
