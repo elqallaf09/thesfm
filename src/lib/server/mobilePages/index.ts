@@ -67,7 +67,7 @@ export async function handleMobilePage(request: Request, page: string): Promise<
   const signIn = async (): Promise<PageOwner> => {
     const access = await mobileAccess(request);
     if (access.response) throw new AccessProblem(access.response);
-    return { userId: access.userId, client: access.client };
+    return { userId: access.userId, email: access.email, client: access.client };
   };
   try {
     const screen = await build({

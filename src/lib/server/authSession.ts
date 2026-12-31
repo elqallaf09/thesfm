@@ -67,6 +67,26 @@ export async function inspectSessionSecurity(
     return token ? { status: 'unavailable', reason: 'configuration' } : { status: 'unauthenticated' };
   }
 
+  const readProfile = (id: string) => {
+    const profileUrl = new URL(`${supabaseUrl}/rest/v1/profiles`);
+    profileUrl.searchParams.set('select', 'email_2fa_enabled,onboarding_completed,onboarding_skipped');
+    profileUrl.searchParams.set('id', `eq.${id}`);
+    profileUrl.searchParams.set('limit', '1');
+    return fetchWithTimeout(profileUrl, {
+      headers: {
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+      },
+      cache: 'no-store',
+    }).catch(() => null);
+  };
+  // Both answers are needed, so they are asked for together. The subject is only a hint
+  // until the auth server confirms the token below, and a different one is read again.
+  const claims = decodeJwtClaims(token);
+  const subject = typeof claims?.sub === 'string' && /^[0-9a-f-]{36}$/i.test(claims.sub) ? claims.sub : null;
+  const earlyProfile = subject ? readProfile(subject) : null;
+
   let userResponse: Response;
   try {
     userResponse = await fetchWithTimeout(`${supabaseUrl}/auth/v1/user`, {
@@ -87,31 +107,13 @@ export async function inspectSessionSecurity(
   const user = await userResponse.json().catch(() => null) as SupabaseUser | null;
   if (!user?.id) return { status: 'unauthenticated' };
 
-  const profileUrl = new URL(`${supabaseUrl}/rest/v1/profiles`);
-  profileUrl.searchParams.set('select', 'email_2fa_enabled,onboarding_completed,onboarding_skipped');
-  profileUrl.searchParams.set('id', `eq.${user.id}`);
-  profileUrl.searchParams.set('limit', '1');
-
-  let profileResponse: Response;
-  try {
-    profileResponse = await fetchWithTimeout(profileUrl, {
-      headers: {
-        apikey: supabaseAnonKey,
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/json',
-      },
-      cache: 'no-store',
-    });
-  } catch {
-    return { status: 'unavailable', reason: 'profile' };
-  }
-  if (!profileResponse.ok) return { status: 'unavailable', reason: 'profile' };
+  const profileResponse = await (earlyProfile && subject === user.id ? earlyProfile : readProfile(user.id));
+  if (!profileResponse?.ok) return { status: 'unavailable', reason: 'profile' };
 
   const profiles = await profileResponse.json().catch(() => null) as ProfileSecurity[] | null;
   const profile = profiles?.[0];
   if (!profile) return { status: 'unavailable', reason: 'profile' };
 
-  const claims = decodeJwtClaims(token);
   const aal = claims?.aal === 'aal2' ? 'aal2' : claims?.aal === 'aal1' ? 'aal1' : null;
   const sessionId = typeof claims?.session_id === 'string' ? claims.session_id : null;
   const hasVerifiedTotp = Boolean(user.factors?.some(

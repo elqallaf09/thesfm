@@ -1,12 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { NextRequest } from 'next/server';
+import { unstable_cache } from 'next/cache';
+import { after, NextRequest } from 'next/server';
 import { POST as saveTrade } from '@/app/api/followed-trades/route';
 import type { MobileScreen, PageBlock, PageIcon, PageRow, PageSignal } from '@/lib/mobile/pageContract';
 import { createServerSupabaseAdmin } from '@/lib/server/adminAccess';
+import { SIGNAL_RULES } from '@/lib/trader/scanMeasures';
 import { getTraderAccess } from '@/lib/server/traderAccess';
 import { loadOwnTrades, type TradePerformanceRecord, type TradePerformanceSummary, type TradeStatus } from '@/lib/trader/tradePerformance';
 import { getUsStockUniverse } from '@/lib/trader/usStockUniverse';
-import { COLUMNS, countRows, dailyReadings, latestPass, MEASURES, MIN_DAILY_VALUE, newestPerSymbol, number, previousScores, risingSymbols, signalRecord, type ScanRow, type ScanRun } from './traderData';
+import { COLUMNS, countRows, dailyReadings, latestPass, MEASURES, MIN_DAILY_VALUE, newestPerSymbol, number, previousScores, risingSymbols, signalRecord, type SignalRecord, type ScanRow, type ScanRun } from './traderData';
 import { hasReadingAlert, isWatched, setReadingAlert, setWatched } from './traderChoices';
 import { change, CURRENCY, day, invalid, moment, notSaved, numberFrom, PageProblem, plain, say, toneOf, unavailable, UUID, type PageContext, type PageLang } from './context';
 
@@ -22,7 +24,7 @@ export function disclaimer(lang: PageLang): PageBlock {
 
 /** The scanner is shared, so its rows are read with the server key after the reader's access is checked. */
 export async function traderAccess(context: PageContext): Promise<SupabaseClient> {
-  const [owner, access] = await Promise.all([context.owner(), getTraderAccess(context.request)]);
+  const owner = await context.owner(), access = await getTraderAccess(context.request, { id: owner.userId, email: owner.email });
   if (!access.allowed || access.userId !== owner.userId) {
     throw new PageProblem('FORBIDDEN', 403, say(context.lang, 'هذا القسم مفتوح للحسابات المعتمدة في التداول فقط. اطلب التفعيل من الدعم.', 'This section is open to approved trading accounts only. Ask support to enable it.', 'Cette section est réservée aux comptes de trading approuvés. Demandez l’activation au support.'));
   }
@@ -136,8 +138,21 @@ async function follow(context: PageContext, db: SupabaseClient) {
 /** Results of the rules used before 31 December 2026: every published signal since June, followed for 21 days. */
 const OLD_RULES = { published: 1447, hits: 70, average: -1.7 };
 
+const RECORD_WAIT_MS = 1500;
+/** The record reads months of signals and changes only with a scan, so the list never waits for it. */
+async function storedRecord(db: SupabaseClient): Promise<SignalRecord | null> {
+  const work = unstable_cache(async () => {
+    const record = await signalRecord(db);
+    if (!record) throw new Error('SIGNAL_RECORD_UNAVAILABLE');
+    return record;
+  }, ['mobile-signal-record', String(SIGNAL_RULES)], { revalidate: 7200 })().catch(() => null);
+  // Lets a first, slow read finish and be kept for the next reader.
+  try { after(() => work); } catch { /* Outside a request there is nothing to extend. */ }
+  return Promise.race([work, new Promise<null>(resolve => { setTimeout(resolve, RECORD_WAIT_MS, null); })]);
+}
+
 async function recordBlocks(db: SupabaseClient, lang: PageLang): Promise<PageBlock[]> {
-  const record = await signalRecord(db).catch(() => null), figures: PageBlock[] = [];
+  const record = await storedRecord(db), figures: PageBlock[] = [];
   if (record && record.closed > 0) {
     figures.push({ kind: 'figures', title: say(lang, 'سجل القواعد الحالية', 'Record of the current rules', 'Bilan des règles actuelles'), items: [
       { label: say(lang, 'انتهت', 'Finished', 'Terminés'), value: say(lang, `${plain(record.closed, lang, 0)} من ${plain(record.published, lang, 0)}`, `${plain(record.closed, lang, 0)} of ${plain(record.published, lang, 0)}`, `${plain(record.closed, lang, 0)} sur ${plain(record.published, lang, 0)}`) },

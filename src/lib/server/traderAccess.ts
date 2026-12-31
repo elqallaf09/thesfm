@@ -13,13 +13,14 @@ function isLocalTraderQaBypassEnabled() {
   return process.env.SFM_LOCAL_TRADER_QA === '1' && process.env.VERCEL !== '1';
 }
 
-export async function getTraderAccess(request?: Request): Promise<TraderAccessResult> {
+/** `verified` is a user this same request has already confirmed with the auth server. */
+export async function getTraderAccess(request?: Request, verified?: { id: string; email?: string | null }): Promise<TraderAccessResult> {
   if (!request && isLocalTraderQaBypassEnabled()) {
     return { allowed: true, userId: 'local-trader-qa', email: 'local-trader-qa@localhost', isAdmin: true };
   }
 
   const token = request ? request.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() : (await cookies()).get('sfm_access_token')?.value;
-  const user = await getUserFromBearerToken(token);
+  const user = verified ?? await getUserFromBearerToken(token);
 
   if (!user) return { allowed: false, reason: 'unauthenticated' };
   if (isAdminEmail(user.email)) {
