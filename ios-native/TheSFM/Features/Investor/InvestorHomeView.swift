@@ -124,7 +124,7 @@ struct InvestorRootView: View {
                 .tabItem { Label(sfmText("الأخبار", "News", "Actualités"), systemImage: "newspaper") }
             stack { SFMPageView(page: "portfolio") }
                 .tabItem { Label(sfmText("محفظتي", "Portfolio", "Portefeuille"), systemImage: "chart.pie") }
-            stack { InvestorFollowScreen() }
+            stack { SFMPageView(page: "follow") }
                 .tabItem { Label(sfmText("متابعة", "Follow", "Suivi"), systemImage: "eye") }
             stack { SFMAccountView(product: .investor) }
                 .tabItem { Label(sfmText("حسابي", "Account", "Compte"), systemImage: "person") }
@@ -151,6 +151,7 @@ private struct InvestorDestinationView: View {
         case .addResource(let id): privateArea { MobileResourceView(product: "investor", resourceID: id, startsAdding: true) }
         case .analystOverview: InvestorOverviewView()
         case .news(let section): InvestorNewsView(section: section)
+        case .page("resource", let params): privateArea { MobileResourceView(product: "investor", resourceID: params["id"] ?? "watchlist") }
         case .page(let page, let params): SFMPageView(page: page, params: params)
         case .companies(let category): CompanyDirectoryView(category: category)
         case .account: SFMAccountView(product: .investor)
@@ -321,76 +322,5 @@ private struct InvestorPortfolioStrip: View {
 
     private func show(_ page: SFMPage) {
         hero = page.blocks.compactMap { if case .hero(let item) = $0 { return item } else { return nil } }.first
-    }
-}
-
-/// How many signals are open, above the trading tools. Hidden for accounts without trading.
-private struct InvestorSignalsStrip: View {
-    @EnvironmentObject private var auth: AuthSessionStore
-    @ObservedObject private var memory = SFMPageMemory.shared
-    @AppStorage("sfm-language") private var language = "ar"
-    @State private var hero: SFMPageHero?
-
-    var body: some View {
-        Group {
-            if let hero {
-                NavigationLink(value: SFMDestination.page("recommendations", [:])) {
-                    SFMHero {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(hero.label).font(.subheadline).foregroundStyle(SFMPalette.heroText)
-                            Text(hero.value).font(.title2.weight(.bold))
-                            HStack(spacing: 6) {
-                                Text(sfmText("شوف التوصيات", "See the signals", "Voir les signaux"))
-                                Image(systemName: "chevron.forward").accessibilityHidden(true)
-                            }
-                            .font(.subheadline.weight(.semibold))
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .task(id: "\(language)-\(auth.identityRevision)") { await load() }
-    }
-
-    @MainActor private func load() async {
-        let path = SFMPage.path("signals-brief", params: [:], language: language), identity = auth.identityRevision
-        if let known = memory.page(path, owner: identity) { show(known) } else { hero = nil }
-        guard let token = await auth.validAccessToken(), let page = try? await APIClient.authorized(accessToken: token).page(path, body: nil),
-              !Task.isCancelled, identity == auth.identityRevision else { return }
-        memory.keep(page, path, owner: identity)
-        show(page)
-    }
-
-    private func show(_ page: SFMPage) {
-        hero = page.blocks.compactMap { if case .hero(let item) = $0 { return item } else { return nil } }.first
-    }
-}
-
-private struct InvestorFollowScreen: View {
-    @EnvironmentObject private var auth: AuthSessionStore
-    @AppStorage("sfm-language") private var language = "ar"
-
-    private func tool(_ page: String, _ title: String, _ detail: String, _ icon: String) -> some View {
-        NavigationLink(value: SFMDestination.page(page, [:])) { SFMToolCard(title: title, detail: detail, icon: icon) }.buttonStyle(.plain)
-    }
-
-    var body: some View {
-        SFMScreen(title: sfmText("متابعة", "Follow", "Suivi")) {
-            if auth.isAuthenticated { InvestorSignalsStrip() }
-            SFMHeading(text: sfmText("التداول", "Trading", "Trading"))
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                tool("recommendations", sfmText("التوصيات", "Signals", "Signaux"), sfmText("شراء وبيع بأهداف", "Buys and sells with targets", "Achats et ventes avec objectifs"), "scope")
-                tool("scanner", sfmText("السونار", "Sonar", "Sonar"), sfmText("ابحث في السوق الأمريكي", "Search the US market", "Chercher sur le marché américain"), "dot.radiowaves.left.and.right")
-                tool("performance", sfmText("أداء الصفقات", "Trade results", "Résultats"), sfmText("صفقاتك ونتائجها", "Your trades and results", "Vos transactions"), "chart.line.uptrend.xyaxis")
-                tool("command", sfmText("القيادة", "Command", "Commande"), sfmText("ملخص السوق", "Market summary", "Résumé du marché"), "chart.bar")
-            }
-            ForEach(SectionDirectory.groups(for: .investor).filter { $0.id == "follow" }) { group in
-                VStack(alignment: .leading, spacing: 10) {
-                    SFMHeading(text: group.title)
-                    SFMRowGroup(items: group.items.filter { $0.id != "portfolio" }) { SFMSectionLink(item: $0) }
-                }
-            }
-        }
     }
 }

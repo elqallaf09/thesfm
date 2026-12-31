@@ -15,6 +15,8 @@ struct SFMPageBlockView: View {
         case .chips(let item): chips(item)
         case .buttons(let item): buttons(item)
         case .tiles(let item): tiles(item)
+        case .balance(let item): SFMPageBalanceView(balance: item)
+        case .toggle(let item): toggle(item)
         case .text(let item): text(item)
         case .headline(let item): headline(item)
         case .asset(let item): asset(item)
@@ -41,11 +43,14 @@ struct SFMPageBlockView: View {
                 }
                 if let share = item.share { ProgressView(value: min(1, max(0, share))).tint(Self.shades[0]).padding(.top, 4) }
                 if let detail = item.detail { Text(detail).font(.footnote).foregroundStyle(SFMPalette.heroText) }
+                if let points = item.points, points.count > 2 {
+                    SFMSparkline(values: points, colour: Self.shades[3], showsZero: true).frame(height: 72).padding(.vertical, 4)
+                }
                 if let stats = item.stats, !stats.isEmpty {
                     HStack(alignment: .top) {
                         ForEach(Array(stats.enumerated()), id: \.offset) { _, stat in
                             VStack(spacing: 2) {
-                                Text(stat.value).font(.title3.weight(.bold))
+                                Text(stat.value).font(.title3.weight(.bold)).lineLimit(1).minimumScaleFactor(0.6)
                                 Text(stat.label).font(.footnote).foregroundStyle(SFMPalette.heroText)
                             }
                             .frame(maxWidth: .infinity)
@@ -98,8 +103,50 @@ struct SFMPageBlockView: View {
                 .foregroundStyle(SFMPalette.accent)
                 .frame(minHeight: 44)
             }
+        } else if item.grid == true {
+            grid(item, choice)
         } else {
             SFMChips(options: item.options.map { ($0.value, $0.label) }, selection: choice)
+        }
+    }
+
+    /// Ready lists, two by two, with the chosen one filled.
+    private func grid(_ item: SFMPageChips, _ choice: Binding<String>) -> some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+            ForEach(item.options, id: \.value) { option in
+                let isOn = option.value == item.value
+                Button { choice.wrappedValue = option.value } label: {
+                    HStack(spacing: 10) {
+                        if let icon = option.icon {
+                            Image(systemName: SFMPageRow.symbolName(icon)).font(.body.weight(.semibold)).foregroundStyle(isOn ? SFMPalette.onAccent : SFMPalette.accent).accessibilityHidden(true)
+                        }
+                        Text(option.label).font(.subheadline.weight(.bold)).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(isOn ? SFMPalette.onAccent : SFMPalette.text)
+                    .padding(.horizontal, 14)
+                    .frame(maxWidth: .infinity, minHeight: 68)
+                    .background(isOn ? SFMPalette.accent : SFMPalette.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(isBusy)
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+        }
+    }
+
+    private func toggle(_ item: SFMPageSwitch) -> some View {
+        SFMPanel {
+            // The website holds the setting, so the switch follows its answer.
+            Toggle(isOn: Binding(get: { item.on }, set: { if $0 != item.on { perform(item.action) } })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.label).font(.body.weight(.semibold))
+                    if let detail = item.detail { Text(detail).font(.footnote).foregroundStyle(SFMPalette.muted) }
+                }
+            }
+            .tint(SFMPalette.accent)
+            .disabled(isBusy)
         }
     }
 
@@ -320,6 +367,18 @@ private struct SFMPageRowView: View {
             } else {
                 label(icon: nil)
             }
+            if let progress = row.progress {
+                VStack(spacing: 6) {
+                    ProgressView(value: min(1, max(0, progress.share))).accessibilityHidden(true)
+                    HStack {
+                        Text(progress.start)
+                        Spacer(minLength: 8)
+                        Text(progress.end)
+                    }
+                    .font(.footnote.monospacedDigit()).foregroundStyle(SFMPalette.muted)
+                }
+                .padding(.bottom, 8)
+            }
             if let actions = row.actions, !actions.isEmpty {
                 HStack(spacing: 18) {
                     ForEach(Array(actions.enumerated()), id: \.offset) { _, action in
@@ -349,7 +408,12 @@ private struct SFMPageRowView: View {
                 }
             }
             Spacer(minLength: 8)
-            if row.value != nil || row.valueDetail != nil {
+            if let spark = row.spark, spark.count > 3 {
+                SFMSparkline(values: spark, colour: row.tone?.color ?? SFMPalette.muted).frame(width: 56, height: 26)
+            }
+            if let mark = row.mark, let share = row.share {
+                SFMMarkedBar(text: row.valueDetail, share: share, mark: mark)
+            } else if row.value != nil || row.valueDetail != nil {
                 VStack(alignment: .trailing, spacing: 2) {
                     if let value = row.value { Text(value).font(.body.weight(.semibold).monospacedDigit()).foregroundStyle(row.valueDetail == nil ? row.tone?.color ?? SFMPalette.text : SFMPalette.text).lineLimit(1).minimumScaleFactor(0.7) }
                     if let detail = row.valueDetail {
@@ -367,6 +431,100 @@ private struct SFMPageRowView: View {
         .padding(.vertical, 4)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A small line of recent figures, oldest on the left in every language.
+struct SFMSparkline: View {
+    let values: [Double]
+    let colour: Color
+    var showsZero = false
+
+    var body: some View {
+        GeometryReader { area in
+            let low = min(values.min() ?? 0, showsZero ? 0 : .infinity), high = max(values.max() ?? 1, showsZero ? 0 : -.infinity)
+            let room = CGSize(width: area.size.width - 4, height: area.size.height - 4)
+            let height = { (value: Double) -> CGFloat in 2 + room.height * (high == low ? 0.5 : CGFloat((high - value) / (high - low))) }
+            ZStack {
+                if showsZero {
+                    Path { path in
+                        path.move(to: CGPoint(x: 0, y: height(0)))
+                        path.addLine(to: CGPoint(x: area.size.width, y: height(0)))
+                    }
+                    .stroke(colour.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [4, 5]))
+                }
+                Path { path in
+                    for (index, value) in values.enumerated() {
+                        let point = CGPoint(x: 2 + room.width * CGFloat(index) / CGFloat(max(1, values.count - 1)), y: height(value))
+                        if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+                    }
+                }
+                .stroke(colour, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
+    }
+}
+
+/// How close a figure is to the line it has to reach.
+private struct SFMMarkedBar: View {
+    let text: String?
+    let share: Double
+    let mark: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            if let text { Text(text).font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(SFMPalette.muted).lineLimit(1).minimumScaleFactor(0.7) }
+            GeometryReader { area in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(SFMPalette.raised).frame(height: 8)
+                    Capsule().fill(.tint).frame(width: area.size.width * min(1, max(0, share)), height: 8)
+                    Rectangle().fill(SFMPalette.text).frame(width: 2, height: 14).offset(x: area.size.width * min(1, max(0, mark)) - 1)
+                }
+                .frame(maxHeight: .infinity)
+            }
+            .frame(height: 14)
+            .accessibilityHidden(true)
+        }
+        .frame(width: 124)
+    }
+}
+
+/// Bars that leave the middle: support to one side, weakness to the other.
+private struct SFMPageBalanceView: View {
+    let balance: SFMPageBalance
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let title = balance.title { SFMHeading(text: title) }
+            SFMPanel {
+                VStack(alignment: .leading, spacing: 16) {
+                    ForEach(Array(balance.items.enumerated()), id: \.offset) { _, part in
+                        let colour = part.share > 0 ? SFMPalette.rise : part.share < 0 ? SFMPalette.fall : SFMPalette.muted
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text(part.label).font(.subheadline.weight(.semibold))
+                                Spacer(minLength: 8)
+                                Text(part.value).font(.footnote.weight(.semibold)).foregroundStyle(colour)
+                            }
+                            GeometryReader { area in
+                                let half = area.size.width / 2, length = half * min(1, abs(part.share))
+                                ZStack(alignment: .leading) {
+                                    Capsule().fill(SFMPalette.raised).frame(height: 8)
+                                    Capsule().fill(colour).frame(width: length, height: 8).offset(x: part.share < 0 ? half - length : half)
+                                    Rectangle().fill(SFMPalette.muted).frame(width: 2, height: 14).offset(x: half - 1)
+                                }
+                                .frame(maxHeight: .infinity)
+                            }
+                            .frame(height: 14)
+                            .accessibilityHidden(true)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -468,6 +626,11 @@ extension SFMPageRow {
         case "target": return "scope"
         case "radar": return "dot.radiowaves.left.and.right"
         case "trend": return "chart.line.uptrend.xyaxis"
+        case "up": return "arrow.up.right"
+        case "bell": return "bell"
+        case "calendar": return "calendar"
+        case "scale": return "scalemass"
+        case "eye": return "eye"
         default: return "square.stack"
         }
     }
