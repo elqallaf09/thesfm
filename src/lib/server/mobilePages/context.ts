@@ -10,7 +10,7 @@ export class PageProblem extends Error {
   constructor(public code: string, public status: number, public text: string) { super(code); }
 }
 
-export type PageOwner = { userId: string; client: SupabaseClient };
+export type PageOwner = { userId: string; email?: string | null; client: SupabaseClient };
 
 export type PageContext = {
   request: Request;

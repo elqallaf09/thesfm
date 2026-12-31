@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   rows: {} as Record<string, Array<Record<string, unknown>>>, calls: [] as Call[], rpc: [] as Array<Record<string, unknown>>, updated: true,
 }));
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
+vi.mock('next/cache', () => ({ unstable_cache: (work: () => Promise<unknown>) => work }));
 vi.mock('@/lib/server/authSession', () => ({
   bearerToken: (request: Request) => request.headers.get('authorization')?.replace(/^Bearer /, '') ?? null,
   inspectSessionSecurity: vi.fn(async () => ({ status: 'ok', userId: state.user, email: 'qa@example.test', mfaRequirement: state.mfa })),
