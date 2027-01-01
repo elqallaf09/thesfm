@@ -27,13 +27,13 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   const access = await integrationAccess(request, 'portfolio:read');
   if (!access) return unauthorized();
-  const requested = new URL(request.url).searchParams.get('lang'), lang: PageLang = requested === 'en' || requested === 'fr' ? requested : 'ar';
+  const { searchParams } = new URL(request.url), requested = searchParams.get('lang'), lang: PageLang = requested === 'en' || requested === 'fr' ? requested : 'ar';
   const { data, error } = await access.db.from('investment_items').select(HOLDING_COLUMNS).eq('user_id', access.userId).order('created_at', { ascending: false }).limit(300);
   if (error) return mobileResponse({ ok: false, code: 'LOAD_UNAVAILABLE' }, 503);
   const portfolio = await valuePortfolio((data ?? []) as unknown as HoldingRow[]), { currency } = portfolio;
   const direction = (value: number | null) => value === null ? null : toneOf(value) === 'rise' ? 'up' : toneOf(value) === 'fall' ? 'down' : 'flat';
-  // Only holdings with a price move belong in a widget about movement.
-  const moving = portfolio.holdings.filter(item => item.dayPercent !== null && item.value !== null).slice(0, 6);
+  // Only holdings with a price move belong in a widget about movement. The watch app scrolls, so it asks for all of them.
+  const moving = portfolio.holdings.filter(item => item.dayPercent !== null && item.value !== null).slice(0, searchParams.get('holdings') === 'all' ? 40 : 6);
   return mobileResponse({
     ok: true, value: money(portfolio.value, currency, lang), direction: direction(portfolio.dayChange),
     change: portfolio.dayChange === null ? null : `${portfolio.dayChange > 0 ? '+' : ''}${money(portfolio.dayChange, currency, lang)}`,
