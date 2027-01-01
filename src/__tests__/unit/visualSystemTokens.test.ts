@@ -266,6 +266,12 @@ describe('central visual-system contract', () => {
     expect(themes).not.toMatch(/--(?:bg(?:-2|-card|-input|-muted)?|text-(?:1|2|3|white|white-2|white-3)|green(?:-bg)?|red(?:-bg)?|amber(?:-bg)?|blue(?:-bg)?)\s*:/i);
   });
 
+  it('ships the site font inside the packaged TV clients, which cannot load it from the website', () => {
+    const family = /--font-ui: var\(--font-body, "([^"]+)"\)/.exec(read('src/styles/tokens.css'))?.[1];
+    const packaged = read('apps/markets-tv/web/packaged.css');
+    expect(family).toBeTruthy();
+    expect(packaged).toContain(`font-family:"${family}"`);
+  });
   it('uses Readex Pro for text, headings, and data', () => {
     const htmlTag = layout.match(/<html[\s\S]*?>/)?.[0] ?? '';
     const bodyTag = layout.match(/<body[\s\S]*?>/)?.[0] ?? '';
