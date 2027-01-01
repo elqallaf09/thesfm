@@ -1,3 +1,4 @@
+import { kuwaitClock } from '@/lib/finance/moneyPlan';
 import { personalExpenseRows, personalIncomeRows } from '@/lib/data/financeData';
 import {
   buildMonthlyHealthSnapshot,
@@ -47,7 +48,7 @@ export function buildMobileFinanceSummary(input: MobileFinanceSummaryInput): Mob
   const compatible = (row: FinancialRow) => Boolean(currency && isCurrency(row, currency));
   const incomeRows = personalIncomeRows(input.income);
   const expenseRows = personalExpenseRows(input.expenses);
-  const plan = buildMonthlyHealthSnapshot(incomeRows, expenseRows, now, compatible);
+  const plan = buildMonthlyHealthSnapshot(incomeRows, expenseRows, kuwaitClock(now), compatible);
   const activeDebts = activeDebtRows(input.debts).filter(compatible);
   const savingsRows = input.savings.filter(compatible);
   const valuedSavings = savingsRows.filter(row => firstNumber(row, ['current_amount', 'balance', 'amount']) !== null);

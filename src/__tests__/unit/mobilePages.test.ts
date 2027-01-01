@@ -58,7 +58,7 @@ import { sideBySide, traits } from '@/lib/server/mobilePages/investing';
 import { monthlyBuys } from '@/lib/server/mobilePages/investingMore';
 import { arrival } from '@/lib/server/mobilePages/moneyMore';
 import { cashSteps, nextInvoiceNumber, phoneDigits, readInvoice, usualDelay, writeInvoice } from '@/lib/finance/invoices';
-import { addDays } from '@/lib/finance/moneyPlan';
+import { addDays, moneyPlan } from '@/lib/finance/moneyPlan';
 import { assetPrice, relativeStrength, tradingDays } from '@/lib/server/mobilePages/asset';
 import { priceSymbol } from '@/lib/server/mobilePages/directory';
 import { reasonText, signalCard, tradeResult } from '@/lib/server/mobilePages/trader';
@@ -450,6 +450,10 @@ describe('finance pages', () => {
     expect(block(screen, 'rows').find(item => item.title === 'يحتاج انتباهك')?.items[0].title).toContain('86%');
     expect(block(screen, 'quick')[0]).toMatchObject({ page: 'expense-add', param: 'text' });
     expect(screen.widget).toMatchObject({ title: hero.label, value: hero.value });
+  });
+  it('counts what was recorded after midnight in Kuwait, while the server is still on the day before', () => {
+    const now = new Date('2027-01-01T21:20:00Z'), rows = { income: [], debts: [], expenses: [{ id: 'e', name: 'Bag', amount: 40, category: 'shopping', currency: 'KWD', date: '2027-01-02', created_at: now.toISOString() }] } as never;
+    expect(moneyPlan(rows, 'KWD', now)).toMatchObject({ today: '2027-01-02', spent: 40 });
   });
   it('fills the form from a sentence, saves for the owner and warns near a limit', async () => {
     const { screen } = (await call('expense-add', { query: `?text=${encodeURIComponent('قهوة ٢٫٧٥٠')}` })).json, fields = block(screen, 'form')[0].fields;
