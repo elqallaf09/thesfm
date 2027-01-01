@@ -41,10 +41,13 @@ export async function closeTvMenu(page: Page) {
   await waitForTvRoot(page);
   await waitForTvIntro(page);
   const close = page.locator('[data-tv-focus-key="menu-close"]');
-  if (await close.isVisible()) await close.click();
+  // A press on the server's markup, before React answers it, is lost. A viewer would press again.
+  await expect(async () => {
+    if (await close.isVisible()) await close.click({ timeout: 2_000 });
+    await expect(page.locator('.tv-side-menu')).not.toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
   // A TV has no pointer; leaving it over the content would read as hovering a row.
   await page.mouse.move(0, 0);
-  await expect(page.locator('.tv-side-menu')).not.toBeVisible();
 }
 
 /** Secondary display tools remain labelled in a bounded global dialog. */
