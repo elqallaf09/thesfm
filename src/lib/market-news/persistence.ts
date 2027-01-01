@@ -10,9 +10,8 @@ import type {
 } from './types';
 import { areDuplicateStories } from './processing';
 import { publisherNetworkKey } from './providers/shared';
+import { changedRows, chunks, comparable, READ_CHUNK_SIZE, upsertRows, type AdminClient, type UnknownRecord } from './storedRows';
 
-type AdminClient = NonNullable<ReturnType<typeof createServerSupabaseAdmin>>;
-type UnknownRecord = Record<string, unknown>;
 
 export type StoredNewsSort = 'latest' | 'importance' | 'official' | 'relevance';
 
@@ -132,7 +131,6 @@ export type MarketNewsAdminStatusResult = {
 };
 
 const DEFAULT_PROCESSING_VERSION = '1';
-const WRITE_CHUNK_SIZE = 200;
 
 function asRecord(value: unknown): UnknownRecord {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as UnknownRecord : {};
@@ -203,29 +201,6 @@ function safeErrorSummary(value: unknown) {
 
 function jsonValue<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
-}
-
-function chunks<T>(items: T[], size = WRITE_CHUNK_SIZE) {
-  const result: T[][] = [];
-  for (let index = 0; index < items.length; index += size) result.push(items.slice(index, index + size));
-  return result;
-}
-
-async function upsertRows(
-  admin: AdminClient,
-  table: string,
-  rows: UnknownRecord[],
-  onConflict: string,
-  selectColumn: string,
-) {
-  if (rows.length === 0) return { ok: true, count: 0 };
-  let count = 0;
-  for (const batch of chunks(rows)) {
-    const result = await admin.from(table).upsert(batch, { onConflict }).select(selectColumn);
-    if (result.error) return { ok: false, count };
-    count += result.data?.length ?? batch.length;
-  }
-  return { ok: true, count };
 }
 
 function normalizePage(value: unknown) {
@@ -599,7 +574,7 @@ export async function persistNewsItems(
 
   try {
     const sourcesById = new Map(validItems.map(item => [item.sourceId, sourceRow(item)]));
-    const sourceWrite = await upsertRows(admin, 'market_news_sources', Array.from(sourcesById.values()), 'source_id', 'source_id');
+    const sourceWrite = await upsertRows(admin, 'market_news_sources', await changedRows(admin, 'market_news_sources', Array.from(sourcesById.values()), 'source_id'), 'source_id', 'source_id');
     if (!sourceWrite.ok) return { saved: 0, deduplicated: 0, available: false };
 
     const clusterByItemId = new Map<string, string>();
@@ -636,32 +611,37 @@ export async function persistNewsItems(
       }
     }
 
-    const clusterWrite = await upsertRows(
-      admin,
-      'market_news_story_clusters',
-      Array.from(storyById.values()).map(storyRow),
-      'id',
-      'id',
-    );
+    const clusterRows = await changedRows(admin, 'market_news_story_clusters', Array.from(storyById.values()).map(storyRow), 'id');
+    const clusterWrite = await upsertRows(admin, 'market_news_story_clusters', clusterRows, 'id', 'id');
     if (!clusterWrite.ok) return { saved: 0, deduplicated: 0, available: false };
 
     const articleRows = validItems
       .map(item => articleRow(item, clusterByItemId.get(item.id) ?? `story:${item.id}`, runId))
       .filter((row): row is UnknownRecord => Boolean(row));
-    const articleWrite = await upsertRows(admin, 'market_news_articles', articleRows, 'id', 'id');
+    const articleChanges = await changedRows(admin, 'market_news_articles', articleRows, 'id');
+    const articleWrite = await upsertRows(admin, 'market_news_articles', articleChanges, 'id', 'id');
     if (!articleWrite.ok) return { saved: articleWrite.count, deduplicated: 0, available: false };
+    const changedArticleIds = new Set(articleChanges.map(row => row.id));
+    // An article whose run was cut short has no processing result yet, so its links are written again.
+    const processed = await Promise.all(chunks(articleRows, READ_CHUNK_SIZE).map(batch => admin.from('market_news_processing_results').select('article_id').in('article_id', batch.map(row => row.id as string))));
+    const finished = new Set(processed.flatMap(answer => ((answer.data ?? []) as Array<{ article_id: string }>).map(row => row.article_id)));
+    for (const row of articleRows) if (!finished.has(row.id as string)) changedArticleIds.add(row.id);
+    const changedItems = validItems.filter(item => changedArticleIds.has(item.id));
+    const changedStoryIds = new Set([...clusterRows.map(row => String(row.id)), ...changedItems.map(item => clusterByItemId.get(item.id) ?? '')]);
 
-    for (const batch of chunks(Array.from(storyById.values()).filter(story => primaryArticleByStoryId.has(story.id)), 20)) {
-      await Promise.allSettled(batch.map(story => admin
+    const primaries = await changedRows(admin, 'market_news_story_clusters', Array.from(primaryArticleByStoryId, ([id, articleId]) => ({ id, primary_article_id: articleId })), 'id');
+    for (const batch of chunks(primaries, 20)) {
+      await Promise.allSettled(batch.map(row => admin
         .from('market_news_story_clusters')
-        .update({ primary_article_id: primaryArticleByStoryId.get(story.id) ?? null })
-        .eq('id', story.id)));
+        .update({ primary_article_id: row.primary_article_id })
+        .eq('id', row.id as string)));
     }
 
-    const relations = relationRows(validItems);
+    const relations = relationRows(changedItems);
     const currentArticleIds = new Set(validItems.map(item => item.id));
     const existingNetworksByCluster = new Map<string, Set<string>>();
-    const clusterIds = Array.from(storyById.keys());
+    const changedStories = Array.from(storyById.values()).filter(story => changedStoryIds.has(story.id));
+    const clusterIds = changedStories.map(story => story.id);
     if (clusterIds.length > 0) {
       const existingSources = await admin
         .from('market_news_story_sources')
@@ -679,7 +659,7 @@ export async function persistNewsItems(
         }
       }
     }
-    const storySources = Array.from(storyById.values()).flatMap(story => {
+    const storySources = changedStories.flatMap(story => {
       const primaryArticleId = primaryArticleByStoryId.get(story.id);
       const networks = new Set(existingNetworksByCluster.get(story.id) ?? []);
       return validItems
@@ -700,7 +680,7 @@ export async function persistNewsItems(
           };
         });
     });
-    const conflicts = Array.from(storyById.values()).filter(story => story.verificationStatus === 'conflicting' || Boolean(story.conflictSummary)).map(story => ({
+    const conflicts = changedStories.filter(story => story.verificationStatus === 'conflicting' || Boolean(story.conflictSummary)).map(story => ({
       conflict_key: `${story.id}:${story.conflictSummary || 'material'}`,
       cluster_id: story.id,
       conflict_type: story.conflictSummary || 'material_report_conflict',
@@ -717,13 +697,13 @@ export async function persistNewsItems(
       upsertRows(admin, 'market_news_article_sectors', relations.sectors, 'article_id,sector,industry', 'article_id'),
       upsertRows(admin, 'market_news_story_sources', storySources, 'cluster_id,article_id', 'cluster_id'),
       upsertRows(admin, 'market_news_conflicts', conflicts, 'conflict_key', 'id'),
-      upsertRows(admin, 'market_news_processing_results', validItems.map(processingRow), 'article_id,processing_version', 'id'),
-      upsertRows(admin, 'news_translations', translationRows(validItems), 'news_url,language', 'id'),
+      upsertRows(admin, 'market_news_processing_results', changedItems.map(processingRow), 'article_id,processing_version', 'id'),
+      upsertRows(admin, 'news_translations', translationRows(changedItems), 'news_url,language', 'id'),
     ]);
 
     const consolidatedCount = stories.length || storyById.size;
     return {
-      saved: articleWrite.count,
+      saved: articleRows.length,
       deduplicated: Math.max(0, validItems.length - consolidatedCount),
       available: true,
     };
@@ -783,7 +763,7 @@ export async function persistProviderFetch(report: ProviderFetchPersistenceRepor
     ]);
     const priorSource = existingSource.error ? {} : asRecord(existingSource.data);
     const prior = previous.error ? {} : asRecord(previous.data);
-    const sourceWrite = await upsertRows(admin, 'market_news_sources', [{
+    const source: UnknownRecord = {
       source_id: sourceId,
       source_name: asString(report.sourceName, asString(report.providerName, asString(priorSource.source_name, sourceId))),
       source_type: asString(report.sourceType, asString(priorSource.source_type, 'other')),
@@ -798,7 +778,9 @@ export async function persistProviderFetch(report: ProviderFetchPersistenceRepor
         ? uniqueStrings(priorSource.supported_markets, { upper: true })
         : uniqueStrings(report.supportedMarkets, { upper: true }),
       updated_at: now,
-    }], 'source_id', 'source_id');
+    };
+    const isStored = comparable({ ...priorSource, source_id: sourceId }) === comparable(source);
+    const sourceWrite = await upsertRows(admin, 'market_news_sources', isStored ? [] : [source], 'source_id', 'source_id');
     if (!sourceWrite.ok) return { available: false };
 
     const attempted = status !== 'skipped';

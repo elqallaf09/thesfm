@@ -211,6 +211,11 @@ const PRECISION_MIN_SAMPLES = clamp(Number(process.env.PRECISION_MIN_SAMPLES) ||
 const TP1_ATR_MULTIPLE = 0.9;
 const SL_ATR_MULTIPLE = 1.8;
 const BACKTEST_HORIZON = 15;
+// A first target closer than this is spread and noise, not a trade. Cash shells that
+// drift a cent a week used to fill the list with "94%" signals worth 0.1%.
+const MIN_TARGET_PERCENT = 1;
+// Average daily value traded, in the listing's currency. Checked for US dollar listings.
+const MIN_DAILY_VALUE_USD = 1_000_000;
 
 function percentChange(current: number, past: number | undefined) {
   if (!Number.isFinite(current) || !past || !Number.isFinite(past) || past === 0) return null;
@@ -426,7 +431,11 @@ function backtestFirstTouch(candles: MarketCandle[], quote: MarketQuote): Backte
   const limit = candles.length - horizonDays;
   const start = Math.max(60, Math.min(200, Math.floor(candles.length * 0.35)));
 
-  for (let index = start; index < limit; index += 3) {
+  // Each case starts after the previous one ended. Cases that share the same days are
+  // one move counted several times, which made a lucky month look like a dozen wins.
+  let index = start, next = start;
+  for (; index < limit; index = next) {
+    next = index + 3;
     const entry = candles[index].close;
     if (!Number.isFinite(entry) || entry <= 0) continue;
 
@@ -439,10 +448,12 @@ function backtestFirstTouch(candles: MarketCandle[], quote: MarketQuote): Backte
     else if (breakdown.totalScore <= -25 && conflict >= agreement) direction = -1;
     if (direction === 0) continue;
 
-    const atrValue = Math.max(snapshot.atr14 ?? 0, entry * 0.004);
+    const atrValue = snapshot.atr14 ?? 0;
+    if (atrValue * TP1_ATR_MULTIPLE / entry * 100 < MIN_TARGET_PERCENT) continue;
     const takeProfit = entry + direction * atrValue * TP1_ATR_MULTIPLE;
     const stopLoss = entry - direction * atrValue * SL_ATR_MULTIPLE;
     let outcome: boolean | null = null;
+    let ended = index + horizonDays;
 
     // محاكاة أول ملامسة: أيهما يُلمس أولا، الهدف الأول أم الوقف؟
     for (let step = index + 1; step <= index + horizonDays; step += 1) {
@@ -450,16 +461,15 @@ function backtestFirstTouch(candles: MarketCandle[], quote: MarketQuote): Backte
       if (!candle || !Number.isFinite(candle.high) || !Number.isFinite(candle.low)) continue;
       const hitStop = direction === 1 ? candle.low <= stopLoss : candle.high >= stopLoss;
       const hitTarget = direction === 1 ? candle.high >= takeProfit : candle.low <= takeProfit;
+      if (hitStop || hitTarget) ended = step;
       if (hitStop) { outcome = false; break; } // تحفظي: تلامس الاثنين بنفس الشمعة يُحسب خسارة
       if (hitTarget) { outcome = true; break; }
     }
 
-    if (outcome === null) {
-      const exit = candles[index + horizonDays]?.close;
-      outcome = Number.isFinite(exit) ? (direction === 1 ? exit > entry : exit < entry) : false;
-    }
-
-    samples.push({ success: outcome });
+    // The figure is published as a first-target hit rate, so a trade that ran out of
+    // time without touching its target is not a hit.
+    samples.push({ success: outcome === true });
+    next = ended + 1;
   }
 
   if (samples.length < 3) {
@@ -514,9 +524,24 @@ export function analyzeStock(input: {
   confidence = clamp(Math.round(confidence), 0, 100);
 
   let signal: 'buy' | 'sell' | 'hold' = 'hold';
+  let gate: NonNullable<StockAnalysisResult['gate']> = 'no-direction';
   if (candleCount >= 60 && !stale && confidence >= 55) {
     if (breakdown.totalScore >= 25 && agreement >= conflict) signal = 'buy';
     else if (breakdown.totalScore <= -25 && conflict >= agreement) signal = 'sell';
+  }
+
+  // ── A tradable move: far enough to matter, liquid enough to fill ──
+  if (signal !== 'hold') {
+    const targetPercent = snapshot.atr14 === null ? 0 : snapshot.atr14 * TP1_ATR_MULTIPLE / input.quote.price * 100;
+    const dailyValue = snapshot.averageVolume20 === null ? null : snapshot.averageVolume20 * input.quote.price;
+    const illiquid = (input.quote.currency || input.asset.currency) === 'USD' && dailyValue !== null && dailyValue < MIN_DAILY_VALUE_USD;
+    if (targetPercent < MIN_TARGET_PERCENT || illiquid) {
+      signal = 'hold';
+      gate = illiquid ? 'thin' : 'small-move';
+      confidence = Math.min(confidence, 58);
+      reasons.push(illiquid ? 'Too little is traded each day to publish a signal.' : 'The usual price move is too small to publish a signal.');
+      reasonsAr.push(illiquid ? 'التداول اليومي قليل، لذلك لا تُنشر إشارة.' : 'حركة السعر المعتادة صغيرة، لذلك لا تُنشر إشارة.');
+    }
   }
 
   // ── بوابة الدقة العالية ──────────────────────────────────────
@@ -532,11 +557,13 @@ export function analyzeStock(input: {
   if (signal !== 'hold') {
     if (backtest.winRate === null || backtest.samples < PRECISION_MIN_SAMPLES) {
       signal = 'hold';
+      gate = 'few-cases';
       confidence = Math.min(confidence, 58);
       reasons.push(`Precision mode: backtest samples (${backtest.samples}) are insufficient to prove a ${PRECISION_MIN_WINRATE}% hit rate, so no signal is published.`);
       reasonsAr.push(`وضع الدقة العالية: عينات الاختبار الخلفي (${backtest.samples}) غير كافية لإثبات نسبة نجاح ${PRECISION_MIN_WINRATE}%، لذلك لا تُنشر الإشارة.`);
     } else if (backtest.winRate < PRECISION_MIN_WINRATE) {
       signal = 'hold';
+      gate = 'below-required';
       confidence = Math.min(confidence, 62);
       reasons.push(`Precision mode: this setup's historical first-target hit rate is ${backtest.winRate}%, below the required ${PRECISION_MIN_WINRATE}%.`);
       reasonsAr.push(`وضع الدقة العالية: نسبة إصابة هذا الإعداد تاريخياً ${backtest.winRate}% وهي أقل من الحد المطلوب ${PRECISION_MIN_WINRATE}%.`);
@@ -544,6 +571,7 @@ export function analyzeStock(input: {
       // ثقة مبنية على النتائج المقاسة (تنعيم لابلاس لتجنب المبالغة مع العينات القليلة)
       const smoothedWinRate = ((backtest.wins + 2) / (backtest.samples + 4)) * 100;
       precisionMode.passed = true;
+      gate = 'passed';
       confidence = clamp(Math.round(Math.min(96, smoothedWinRate * 0.7 + confidence * 0.3)), 62, 96);
       reasons.push(`Passed the precision filter: ${backtest.winRate}% first-target hit rate across ${backtest.samples} historical trades on this symbol.`);
       reasonsAr.push(`اجتاز فلتر الدقة العالية: إصابة الهدف الأول ${backtest.winRate}% عبر ${backtest.samples} صفقة تاريخية على نفس الرمز.`);
@@ -554,21 +582,14 @@ export function analyzeStock(input: {
   let targetPrice: number | null = null;
   let target2: number | null = null;
   let stopLoss: number | null = null;
-  if (atrValue !== null && signal === 'buy') {
-    // نفس هندسة الاختبار الخلفي: هدف أول قريب (0.9 ATR) باحتمال إصابة مرتفع + وقف واسع خلف الدعم
-    targetPrice = round(input.quote.price + atrValue * TP1_ATR_MULTIPLE, 2);
-    target2 = round(input.quote.price + atrValue * 2.2, 2);
-    stopLoss = round(Math.min(
-      snapshot.support !== null ? snapshot.support - atrValue * 0.15 : Number.POSITIVE_INFINITY,
-      input.quote.price - atrValue * SL_ATR_MULTIPLE,
-    ), 2);
-  } else if (atrValue !== null && signal === 'sell') {
-    targetPrice = round(input.quote.price - atrValue * TP1_ATR_MULTIPLE, 2);
-    target2 = round(input.quote.price - atrValue * 2.2, 2);
-    stopLoss = round(Math.max(
-      snapshot.resistance !== null ? snapshot.resistance + atrValue * 0.15 : Number.NEGATIVE_INFINITY,
-      input.quote.price + atrValue * SL_ATR_MULTIPLE,
-    ), 2);
+  if (atrValue !== null && signal !== 'hold') {
+    // Exactly the levels the backtest measured. The stop used to sit behind the 20-day
+    // support as well, so the published trade risked far more than the tested one.
+    const direction = signal === 'buy' ? 1 : -1;
+    const digits = input.quote.price < 10 ? 4 : 2;
+    targetPrice = round(input.quote.price + direction * atrValue * TP1_ATR_MULTIPLE, digits);
+    target2 = round(input.quote.price + direction * atrValue * 2.2, digits);
+    stopLoss = round(input.quote.price - direction * atrValue * SL_ATR_MULTIPLE, digits);
   }
 
   if (snapshot.trend === 'bullish') {
@@ -627,5 +648,6 @@ export function analyzeStock(input: {
     currency: input.quote.currency || input.asset.currency,
     backtest,
     precisionMode,
+    gate,
   };
 }

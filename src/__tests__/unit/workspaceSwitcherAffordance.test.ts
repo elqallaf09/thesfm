@@ -35,9 +35,7 @@ describe('workspace switcher interaction affordance contract', () => {
     expect(switcher).not.toMatch(/useState/);
   });
 
-  it('renders items flush on the header (no separate track surface) with a single sliding underline indicator', () => {
-    // Institutional-dock treatment: items sit directly on the header's own
-    // navy background rather than inside a separately-elevated pill track.
+  it('renders a segmented control with a single sliding pill', () => {
     expect(switcher).toContain('min-height: 44px');
     expect(switcher).toContain('background: var(--workspace-switcher-bg)');
     expect(switcher).toContain('cursor: pointer');
@@ -58,16 +56,15 @@ describe('workspace switcher interaction affordance contract', () => {
     expect(switcher).toContain('z-index: 1');
     expect(switcher).toContain('pointer-events: none');
 
-    // The indicator is a slim underline (height, not a filled chip that
-    // covers the tab) — anchored to the bottom edge.
-    expect(switcher).toContain('inset-block-end: 0');
-    expect(switcher).toContain('height: 2px');
+    // The pill is inset inside the row, so tabs keep their 44px tap height.
+    expect(switcher).toContain('inset-block: 4px');
+    expect(switcher).toContain('border-radius: var(--radius-sm)');
   });
 
-  it('gives every item no border, fill, or shadow of its own in either theme — only the shared underline carries the accent', () => {
+  it('gives every item no border, fill, or shadow of its own in either theme — only the shared pill marks the tab', () => {
     for (const block of [rootBlock, darkBlock]) {
       expect(tokenValue(block, '--workspace-switcher-item-bg')).toBe('transparent');
-      expect(tokenValue(block, '--workspace-switcher-bg')).toBe('transparent');
+      expect(tokenValue(block, '--workspace-switcher-bg')).toContain('var(--header-dock-bg)');
       expect(tokenValue(block, '--workspace-switcher-frame-shadow')).toBe('none');
     }
     const tabBaseRule = switcher.match(/\.sfm-workspace-tab\s*\{([\s\S]*?)\n\s*\}/)?.[1] ?? '';
@@ -75,20 +72,18 @@ describe('workspace switcher interaction affordance contract', () => {
     expect(tabBaseRule).not.toMatch(/\bbox-shadow:/);
   });
 
-  it('mutes inactive icon/text (theme-invariant navy-dock tokens) so only the active item under the underline reads as selected', () => {
+  it('mutes inactive icon/text (theme-invariant navy-dock tokens) so only the active item on the pill reads as selected', () => {
     for (const block of [rootBlock, darkBlock]) {
       expect(tokenValue(block, '--workspace-switcher-icon')).toBe('var(--header-dock-icon)');
-      expect(tokenValue(block, '--workspace-switcher-item-text')).toBe('var(--header-dock-text-muted)');
+      expect(tokenValue(block, '--workspace-switcher-item-text')).toBe('color-mix(in srgb, white 78%, var(--header-dock-bg))');
     }
   });
 
-  it('drives the active state from the light indigo reserved for navy surfaces', () => {
+  it('marks the active tab with a light pill and navy text', () => {
     for (const block of [rootBlock, darkBlock]) {
-      expect(tokenValue(block, '--workspace-switcher-active-surface')).toBe('var(--hero-accent)');
-      expect(tokenValue(block, '--workspace-switcher-icon-active')).toBe('var(--hero-accent)');
-      // Active text stays the dock's own white/near-white token, not
-      // accent-tinted — legible against the navy surface at every weight.
-      expect(tokenValue(block, '--workspace-switcher-item-text-active')).toBe('var(--header-dock-text)');
+      expect(tokenValue(block, '--workspace-switcher-active-surface')).toBe('var(--header-dock-text)');
+      expect(tokenValue(block, '--workspace-switcher-icon-active')).toBe('var(--header-dock-bg)');
+      expect(tokenValue(block, '--workspace-switcher-item-text-active')).toBe('var(--header-dock-bg)');
     }
     expect(themes).not.toContain('--workspace-switcher-active-surface: var(--sidebar-item-bg-active)');
     expect(themes).not.toMatch(/--workspace-switcher-item-border-active:/);

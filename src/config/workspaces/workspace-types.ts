@@ -33,6 +33,8 @@ export type WorkspaceAccess = {
 export type WorkspaceDefinition = {
   id: WorkspaceId;
   labels: WorkspaceLabels;
+  /** One word from `labels`, for the header tabs. */
+  shortLabels: WorkspaceLabels;
   description: WorkspaceLabels;
   icon: ComponentType<{ size?: number }>;
   /** Authenticated switcher landing; must resolve back to this workspace. */

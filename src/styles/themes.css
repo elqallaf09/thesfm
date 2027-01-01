@@ -154,32 +154,23 @@
   --header-dock-search-border: color-mix(in srgb, white 13%, transparent);
   --header-dock-control-divider: color-mix(in srgb, white 12%, transparent);
   --header-surface: var(--header-dock-bg);
-  /* Global workspace switcher: one sliding indicator (positioned by JS via
-     --indicator-x/--indicator-w, see WorkspaceSwitcher.tsx) moves behind
-     whichever item is active - now rendered as a slim underline rather than
-     a filled surface, since the items sit flush on the navy dock rather
-     than inside a separately-elevated track (Variant A has no track). */
-  /* Alpha mask, not a themed color — identical in both scopes, declared
-     once here since gradient values are only permitted in this foundation
-     file. Fades both rail edges to hint horizontal scrollability. */
-  --workspace-switcher-rail-fade: linear-gradient(to right, transparent, black 20px, black calc(100% - 20px), transparent);
-  --workspace-switcher-bg: transparent;
+  /* Global workspace switcher: a segmented control on the navy header. One
+     light pill (placed by WorkspaceSwitcher.tsx through --indicator-x and
+     --indicator-w) slides behind the active tab, whose text turns navy. */
+  --workspace-switcher-bg: color-mix(in srgb, var(--hero-accent) 13%, var(--header-dock-bg));
   --workspace-switcher-border: transparent;
   --workspace-switcher-item-bg: transparent;
   --workspace-switcher-item-hover: var(--header-dock-hover-bg);
   --workspace-switcher-item-pressed: color-mix(in srgb, var(--hero-accent) 26%, transparent);
-  --workspace-switcher-item-text: var(--header-dock-text-muted);
-  --workspace-switcher-item-text-active: var(--header-dock-text);
+  --workspace-switcher-item-text: color-mix(in srgb, white 78%, var(--header-dock-bg));
+  --workspace-switcher-item-text-active: var(--header-dock-bg);
   --workspace-switcher-item-text-disabled: color-mix(in srgb, white 28%, transparent);
   --workspace-switcher-icon: var(--header-dock-icon);
   --workspace-switcher-icon-hover: var(--header-dock-text);
-  /* THE SFM's own teal brand accent (--accent), not the indigo --primary
-     used everywhere else in the app (buttons, links, focus rings) — this is
-     the header's one distinctive, unmistakably-branded moment. */
-  --workspace-switcher-icon-active: var(--hero-accent);
+  --workspace-switcher-icon-active: var(--header-dock-bg);
   --workspace-switcher-focus: var(--focus-ring);
   --workspace-switcher-frame-shadow: none;
-  --workspace-switcher-active-surface: var(--hero-accent);
+  --workspace-switcher-active-surface: var(--header-dock-text);
   --navigation-hover: #ECEDFB;
   --navigation-active: #E7E9FC;
   --navigation-active-foreground: #4338CA;
@@ -250,6 +241,9 @@
   --chart-label: #5B6178;
   --chart-tooltip: #FFFFFF;
   --chart-tooltip-border: #E9EBF7;
+  --hero-ground: #312E81;
+  --hero-text: #FFFFFF;
+  --hero-muted: #C7D2FE;
   --chart-1: #4F46E5;
   --chart-2: #5B8C1A;
   --chart-3: #00889C;
@@ -526,22 +520,22 @@
   --header-dock-control-divider: color-mix(in srgb, white 12%, transparent);
   --header-surface: var(--header-dock-bg);
   /* Global workspace switcher — see :root for the sliding-indicator rationale. */
-  --workspace-switcher-bg: transparent;
+  --workspace-switcher-bg: color-mix(in srgb, var(--hero-accent) 13%, var(--header-dock-bg));
   --workspace-switcher-border: transparent;
   --workspace-switcher-item-bg: transparent;
   --workspace-switcher-item-hover: var(--header-dock-hover-bg);
   --workspace-switcher-item-pressed: color-mix(in srgb, var(--hero-accent) 30%, transparent);
-  --workspace-switcher-item-text: var(--header-dock-text-muted);
-  --workspace-switcher-item-text-active: var(--header-dock-text);
+  --workspace-switcher-item-text: color-mix(in srgb, white 78%, var(--header-dock-bg));
+  --workspace-switcher-item-text-active: var(--header-dock-bg);
   --workspace-switcher-item-text-disabled: color-mix(in srgb, white 28%, transparent);
   --workspace-switcher-icon: var(--header-dock-icon);
   --workspace-switcher-icon-hover: var(--header-dock-text);
   /* THE SFM's own bright teal brand accent (--accent), not the indigo
      --primary used everywhere else — see :root for the rationale. */
-  --workspace-switcher-icon-active: var(--hero-accent);
+  --workspace-switcher-icon-active: var(--header-dock-bg);
   --workspace-switcher-focus: var(--focus-ring);
   --workspace-switcher-frame-shadow: none;
-  --workspace-switcher-active-surface: var(--hero-accent);
+  --workspace-switcher-active-surface: var(--header-dock-text);
   --navigation-hover: #182452;
   --navigation-active: #222A5E;
   --navigation-active-foreground: #C7D2FE;
@@ -609,6 +603,9 @@
   --chart-label: #9AA4CB;
   --chart-tooltip: #17224E;
   --chart-tooltip-border: #2B3568;
+  --hero-ground: #2A2766;
+  --hero-text: #FFFFFF;
+  --hero-muted: #C7D2FE;
   --chart-1: #7C82F5;
   --chart-2: #7DAA35;
   --chart-3: #1FA0B0;

@@ -6,15 +6,12 @@ const apple = {
   source: 'Twelve Data', tone: 'watch', trend: 'bullish', rsi: 50.6, risk: 'low', support: 323.2, resistance: 354.7, volumeRatio: 0.5, regime: 'ranging', agreementPercent: 88,
   volatilityPercent: 20.34, drawdownPercent: 11.12, samples: 260, strategies,
 };
-const missing = {
-  ...apple, symbol: 'KFH.KW', exchange: 'Boursa Kuwait', currency: 'KWD', price: 0.776, changePercent: 0.78, readingAsOf: null, source: 'Finnhub', tone: 'unavailable', trend: null, rsi: null,
-  risk: null, support: null, resistance: null, volumeRatio: null, regime: null, agreementPercent: null, volatilityPercent: null, drawdownPercent: null, samples: 0, strategies: [],
-};
+const bitcoin = { ...apple, symbol: 'BTCUSD', assetType: 'CRYPTO', exchange: 'Crypto', price: 48618.13, changePercent: 0.79, source: 'Kraken', trend: 'bearish', risk: 'high', support: 42450.8, resistance: 51340, samples: 721 };
 const index = (symbol: string, price: number, changePercent: number) => ({ symbol, price, changePercent, available: true });
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/ai-analyst/readings', route => route.fulfill({ json: { ok: true, generatedAt: '2026-12-30T08:00:00.000Z', readings: [
-    apple, { ...apple, symbol: 'NVDA', tone: 'positive', trend: 'neutral', risk: 'high', changePercent: 1.42, price: 188.1 }, { ...apple, symbol: 'GLD', assetType: 'ETF', tone: 'negative', trend: 'bearish', risk: 'medium', price: 327.55 }, missing,
+    apple, { ...apple, symbol: 'NVDA', tone: 'positive', trend: 'neutral', risk: 'high', changePercent: 1.42, price: 188.1 }, { ...apple, symbol: 'GLD', assetType: 'ETF', tone: 'negative', trend: 'bearish', risk: 'medium', price: 327.55 }, bitcoin,
   ] } }));
   await page.route('**/api/market-strips?ids=global_indices', route => route.fulfill({ json: { success: true, lastUpdated: '2026-12-30T08:44:42.618Z', prices: Object.fromEntries([
     index('^GSPC', 7393.4, -0.34), index('^DJI', 50455.9, -0.05), index('^NDX', 27755.77, -0.6), index('^FTSE', 10979.89, 0.31), index('^GDAXI', 26589.11, 0.36), index('^N225', 61060.46, 0.5),
@@ -34,10 +31,10 @@ test('analyst overview shows the market, readings and details of the chosen asse
   const details = page.getByTestId('ai-analyst-reading-details');
   await expect(details.getByRole('heading', { name: 'أبل', exact: true })).toBeVisible();
   await expect(details.getByText('88%', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: /بيت التمويل/ }).click();
-  await expect(details.getByRole('heading', { name: 'بيت التمويل', exact: true })).toBeVisible();
-  await expect(details.getByText('لا يتوفر تاريخ أسعار كافٍ لحساب قراءة لهذا الأصل حالياً.')).toBeVisible();
-  await expect(details.getByRole('link', { name: 'افتح التحليل الكامل' })).toHaveAttribute('href', '/ai-analyst/analyze/KFH.KW?assetType=STOCK');
+  await page.getByRole('button', { name: /بتكوين/ }).click();
+  await expect(details.getByRole('heading', { name: 'بتكوين', exact: true })).toBeVisible();
+  await expect(details.getByText(/Kraken/)).toBeVisible();
+  await expect(details.getByRole('link', { name: 'افتح التحليل الكامل' })).toHaveAttribute('href', '/ai-analyst/analyze/BTCUSD?assetType=CRYPTO');
   await expect(page.getByText('الناتج المحلي الشهري')).toBeVisible();
 });
 

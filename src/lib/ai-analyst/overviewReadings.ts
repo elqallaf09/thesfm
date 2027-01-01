@@ -30,7 +30,10 @@ export type OverviewReading = {
   samples: number;
   strategies: Array<{ id: string; score: number }>;
 };
-export type OverviewReadingsResponse = { ok: true; generatedAt: string; readings: OverviewReading[] };
+/** What the page and the apps receive: only assets that could be scored. */
+export type ScoredReading = OverviewReading & { tone: Exclude<ReadingTone, 'unavailable'> };
+export const isScored = (reading: OverviewReading): reading is ScoredReading => reading.tone !== 'unavailable';
+export type OverviewReadingsResponse = { ok: true; generatedAt: string; readings: ScoredReading[] };
 
 /** A short fixed list: every reading spends shared provider credits. */
 export const OVERVIEW_ASSETS = [

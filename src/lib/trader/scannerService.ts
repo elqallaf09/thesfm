@@ -1,3 +1,5 @@
+import { deliverTraderAlerts } from '@/lib/server/traderAlertDelivery';
+import { scanMeasures } from './scanMeasures';
 import { randomUUID } from 'crypto';
 import { fetchYahooHistory } from '@/lib/market/fetchYahooHistory';
 import { fetchYahooNormalizedQuote } from '@/lib/market/fetchYahooQuote';
@@ -228,7 +230,7 @@ async function persistScan(input: {
     timeframe: result.expectedTimeframe,
     risk_level: result.riskLevel,
     total_score: result.score,
-    score_breakdown: result.scoreBreakdown,
+    score_breakdown: { ...result.scoreBreakdown, measures: scanMeasures(result) },
     reasons: result.reasons,
     warnings: result.warnings,
     data_timestamp: result.dataTimestamp,
@@ -237,6 +239,8 @@ async function persistScan(input: {
   }));
   const upsert = await supabase.from('trader_scan_results').upsert(rows, { onConflict: 'scan_run_id,symbol' });
   if (upsert.error) console.warn('[trader-scanner] scan result persistence skipped', { code: upsert.error.code });
+  // An alert problem must not turn a finished scan into a failed one.
+  await deliverTraderAlerts(supabase, input.succeeded).catch(() => console.warn('[trader-scanner] alerts skipped'));
 }
 
 async function persistFailedRun(input: { runId: string; market: string; startedAtIso: string; message: string }) {

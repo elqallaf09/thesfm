@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import type { OverviewReading } from '@/lib/ai-analyst/overviewReadings';
+import type { ScoredReading } from '@/lib/ai-analyst/overviewReadings';
 
 export type Feed<T> = { status: 'loading' | 'failed'; data: null } | { status: 'ready'; data: T };
 
@@ -38,9 +38,9 @@ export function parseMarket(payload: unknown): { updatedAt: string; moves: Marke
   return moves.length ? { updatedAt: text(root.lastUpdated), moves } : null;
 }
 
-export function parseReadings(payload: unknown): OverviewReading[] | null {
+export function parseReadings(payload: unknown): ScoredReading[] | null {
   const root = record(payload);
-  return root.ok === true && Array.isArray(root.readings) && root.readings.length ? root.readings as OverviewReading[] : null;
+  return root.ok === true && Array.isArray(root.readings) && root.readings.length ? root.readings as ScoredReading[] : null;
 }
 
 export type NewsLine = { id: string; title: string; source: string; url: string; publishedAt: string };

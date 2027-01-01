@@ -643,6 +643,14 @@ function sourceCounts(records: TradePerformanceRecord[]) {
   }, {});
 }
 
+/** One reader's own trades. Platform signals are left out, so nothing else is loaded or repriced. */
+export async function loadOwnTrades(admin: DbClient | null, userId: string) {
+  const records = (await loadFollowedTradeRows(admin, userId)).map(tradeRowToRecord).filter((record): record is TradePerformanceRecord => Boolean(record));
+  const refreshed = await refreshCurrentPrices(records, false);
+  await persistStatusUpdates(admin, refreshed);
+  return refreshed;
+}
+
 export async function buildTradePerformancePayload(input: {
   admin: DbClient | null;
   userId: string | null;

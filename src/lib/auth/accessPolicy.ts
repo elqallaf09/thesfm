@@ -50,6 +50,17 @@ export function isProtectedApiPath(pathname: string) {
   return protectedApiPrefixes.some(prefix => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
+/**
+ * Two phone addresses carry no account session. Logos are public pictures, and the
+ * home screen widget sends its own read-only key, which its route checks.
+ */
+export function isSessionlessMobileRequest(request: Request) {
+  const { pathname } = new URL(request.url);
+  if (pathname.startsWith('/api/mobile/logo/')) return request.method === 'GET';
+  return pathname === '/api/mobile/widget' && (request.method === 'GET' || request.method === 'DELETE')
+    && /^Bearer sfm_[\w-]{43}$/.test(request.headers.get('authorization') ?? '');
+}
+
 const cronApiPaths = new Set([
   '/api/notifications/dispatch',
   '/api/business/subscriptions/reminders',

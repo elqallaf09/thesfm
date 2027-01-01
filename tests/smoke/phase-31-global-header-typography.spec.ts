@@ -4,10 +4,10 @@ import { adminAuthStatePath } from './auth-state';
 const adminAuthConfigured = Boolean(process.env.E2E_ADMIN_EMAIL && process.env.E2E_ADMIN_PASSWORD);
 
 const ENGLISH_WORKSPACES = [
-  { id: 'personal-finance', label: 'Personal Finance' },
-  { id: 'markets-trading', label: 'Markets & Trading' },
-  { id: 'business-projects', label: 'Business & Projects' },
-  { id: 'administration', label: 'Administration' },
+  { id: 'personal-finance', label: 'Finance' },
+  { id: 'markets-trading', label: 'Markets' },
+  { id: 'business-projects', label: 'Business' },
+  { id: 'administration', label: 'Admin' },
 ] as const;
 
 // The optional credentialed assertion must not place account identifiers in
@@ -61,8 +61,8 @@ async function computedTypography(locator: Locator) {
 
 function expectUiFont(family: string) {
   const normalized = family.replace(/[^a-z]/gi, '').toLowerCase();
-  expect(normalized).toContain('ibmplexsansarabic');
-  expect(normalized).not.toContain('ibmplexmono');
+  expect(normalized).toContain('readexpro');
+  expect(normalized).not.toContain('ibmplex');
 }
 
 async function expectGuestWorkspaceTabs(page: Page) {

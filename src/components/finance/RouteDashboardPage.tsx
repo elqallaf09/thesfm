@@ -669,7 +669,7 @@ export function RouteDashboardPage({ kind }: { kind: PageKind }) {
   const dashboardData = kind === 'expenses' ? expenseScopedData : data;
   const cards = useMemo<SectionCard[]>(() => buildCards(kind, dashboardData, lang, currency), [dashboardData, lang, kind, currency]);
   const rows = useMemo(() => buildRows(kind, dashboardData, lang, currency, t), [dashboardData, lang, kind, currency, t]);
-  const insights = useMemo(() => buildInsights(kind, dashboardData, lang, currency, t), [dashboardData, lang, kind, currency, t]);
+  const insights = useMemo(() => buildInsights(kind, dashboardData, lang, currency, t).map(item => ({ ...item, body: item.body.replace(/\.\.$/, '.') })), [dashboardData, lang, kind, currency, t]);
   const expenseSummaryCards = useMemo<SectionCard[]>(() => {
     const total = expensePeriodTotal;
     const recurringTotal = expenseDisplayRecords

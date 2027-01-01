@@ -15,9 +15,9 @@ describe('main dashboard visual-system guard', () => {
   });
 
   it('uses the semantic visual system without a route-owned palette', () => {
-    expect(css).toMatch(/\.hero,[\s\S]*?background: var\(--surface\)/);
+    expect(css).toMatch(/\.section \{[\s\S]*?background: var\(--surface\)/);
     expect(css).toContain('box-shadow: var(--shadow-card)');
-    expect(css).toContain('border-radius: var(--radius-card)');
+    expect(css).toContain('border-radius: var(--radius-panel)');
     expect(css).toContain('background: var(--surface-muted)');
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(css).not.toMatch(/(?:rgb|hsl)a?\(/i);
@@ -41,7 +41,7 @@ describe('main dashboard visual-system guard', () => {
   });
 
   it('supports RTL, narrow screens, practical controls, and reduced motion', () => {
-    expect(css).toContain("[dir='rtl'] .sectionHeading a svg");
+    expect(css).toContain("[dir='rtl'] .chevron");
     for (const width of ['1279px', '1023px', '767px', '430px', '359px']) {
       expect(css).toContain(`@media (max-width: ${width})`);
     }

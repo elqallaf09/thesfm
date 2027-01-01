@@ -36,7 +36,7 @@
   .tv-screen .tv-picker.tv-market-picker-tv .tv-market-customize small{font-size:max(13px,.75em)}
   .tv-screen .tv-picker.tv-market-picker-tv .tv-picker-control{padding-top:.45em;gap:.35em}
   .tv-screen .tv-picker.tv-market-picker-tv .tv-picker-control .tv-picker-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3em}
-  .tv-screen .tv-picker.tv-market-picker-tv .tv-picker-control .tv-picker-actions button{min-width:0}
+  .tv-screen .tv-picker.tv-market-picker-tv .tv-picker-control .tv-picker-actions button{min-width:0;gap:.3em;padding-inline:.2em}
   .tv-screen .tv-picker.tv-market-picker-tv .tv-speed-options{gap:.3em}
   .tv-screen .tv-picker.tv-market-picker-tv .tv-picker-footer{padding:.4em .3em 0;gap:.4em;flex-wrap:nowrap}
   .tv-screen .tv-picker.tv-market-picker-tv .tv-picker-footer .tv-picker-actions{flex-wrap:nowrap}
@@ -45,7 +45,7 @@
 @media(min-width:761px) and (min-height:801px){
   /* Tall tablet/desktop windows should not turn a 16-market directory into a
      mostly empty full-height sheet. Keep space for the complete TV editor. */
-  .tv-screen .tv-dialog.tv-market-picker-dialog{height:min(92vh,max(900px,42em))}
+  .tv-screen .tv-dialog.tv-market-picker-dialog{height:min(92vh,max(900px,44em))}
   .tv-screen .tv-picker.tv-market-picker-tv .tv-market-list:not([data-many=true]){grid-auto-rows:minmax(68px,max-content);gap:.5em}
   .tv-screen .tv-picker.tv-market-picker-tv .tv-market-list:not([data-many=true]) .tv-market-row{padding:.65em .5em;gap:.5em}
   .tv-screen .tv-picker.tv-market-picker-tv .tv-market-list:not([data-many=true]) .tv-picker-identity strong{font-size:max(18px,1em)}

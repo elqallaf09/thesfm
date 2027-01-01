@@ -946,6 +946,11 @@
       en: "Provider data is partially available",
       fr: "Les données du fournisseur sont partiellement disponibles"
     },
+    provider_status_last_prices: {
+      ar: "ما فيه أسعار مباشرة الآن، وهذي آخر الأسعار المسجلة",
+      en: "No live quotes now; showing the last recorded prices",
+      fr: "Pas de cours en direct ; derniers cours enregistrés"
+    },
     provider_status_unknown: {
       ar: "حالة مزود البيانات غير معروفة",
       en: "Unknown provider status",
@@ -6561,13 +6566,16 @@
     row.innerHTML = items.map((a) => {
       const q = normalizeQuote(a);
       const s = q.canonicalSymbol || q.symbol;
-      const p = q.price;
-      const chg = q.changePercent;
+      // After the close there is no current quote, only the last one. It is shown and named, never left out.
+      const last = !isValidPrice(q.price) && isValidPrice(num(q.lastKnownPrice));
+      const p = last ? num(q.lastKnownPrice) : q.price;
+      const chg = last ? num(q.priceReference?.changePercent) : q.changePercent;
+      const lastText = textPair("آخر سعر مسجل", "Last recorded price", "Dernier cours enregistré");
       const label = q.displaySymbol || displaySymbolFor(s);
       const amount = price(p, currency({ ...q, symbol: s }));
       // بدل تكرار "السعر غير متاح · التغير غير متاح" في كل شريحة، تُعرض حالة
       // واحدة مضغوطة عند غياب السعر، وشرطة مع تلميح عند غياب التغير فقط.
-      const amountHtml = isValidPrice(p) ? h(amount) : `<i class="chip-unavailable">${h(terminalText("unavailable"))}</i>`;
+      const amountHtml = last ? `<span title="${h(lastText)}" aria-label="${h(`${lastText}: ${amount}`)}">${h(amount)}</span>` : isValidPrice(p) ? h(amount) : `<i class="chip-unavailable">${h(terminalText("unavailable"))}</i>`;
       const changeHtml = chg === null
         ? (isValidPrice(p) ? `<i class="chip-dash" title="${h(changeUnavailableText())}" aria-label="${h(changeUnavailableText())}">—</i>` : "")
         : `<i class="${chg >= 0 ? "up" : "down"}">${h(change(chg))}</i>`;
@@ -7460,7 +7468,7 @@
   }
   function providerCopy() {
     const observed = Analyzer.coverage(recs());
-    if (!state.loading && state.route.id === "dashboard" && observed.total) return providerStatusCopy(observed.prices === observed.total ? "provider_status_available" : observed.prices ? "provider_status_partial" : "provider_status_failed", { provider: state.provider?.active });
+    if (!state.loading && state.route.id === "dashboard" && observed.total) return providerStatusCopy(observed.prices === observed.total ? "provider_status_available" : observed.prices ? "provider_status_partial" : observed.references ? "provider_status_last_prices" : "provider_status_failed", { provider: state.provider?.active });
     const normalized = state.providerStatus && state.providerStatus.normalizedStatus;
     const p = (state.providerStatus && state.providerStatus.dataProvider) || state.provider || {};
     if (state.loading && !Object.keys(state.providerStatus || {}).length) return providerStatusCopy("provider_status_loading", { provider: p.active || p.provider });

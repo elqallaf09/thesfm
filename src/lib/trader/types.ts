@@ -121,6 +121,8 @@ export type StockAnalysisResult = {
     slAtrMultiple: number;
     label: string;
   };
+  /** How far the reading got: the first rule it did not meet, or `passed`. */
+  gate?: 'no-direction' | 'thin' | 'small-move' | 'few-cases' | 'below-required' | 'passed';
   precisionMode?: {
     enabled: boolean;
     required: number;

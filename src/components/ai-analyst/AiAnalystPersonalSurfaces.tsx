@@ -8,6 +8,8 @@ import { useInvestments } from '@/hooks/useInvestments';
 import { useLanguage } from '@/hooks/useLanguage';
 import { supabase } from '@/integrations/supabase/client';
 import { normalizeAiAnalystSymbol } from '@/lib/ai-analyst/legacyRoutes';
+import type { IntelligenceAssetType } from '@/domain/intelligence/contracts';
+import { ASSET_TYPE_LABELS } from './copy';
 import { RecentAnalysesPanel } from './RecentAnalysesPanel';
 import styles from './AiAnalystWorkspace.module.css';
 
@@ -140,8 +142,8 @@ export function AiAnalystWatchlistSurface() {
             <span>{text(locale, { ar: 'نوع الأصل', en: 'Asset type', fr: 'Type d’actif' })}</span>
             <select value={assetType} onChange={event => setAssetType(event.target.value)}>
               <option value="STOCK">{text(locale, { ar: 'أسهم', en: 'Stocks', fr: 'Actions' })}</option>
-              <option value="CRYPTO">Crypto</option>
-              <option value="FOREX">Forex</option>
+              <option value="CRYPTO">{ASSET_TYPE_LABELS[locale].CRYPTO}</option>
+              <option value="FOREX">{ASSET_TYPE_LABELS[locale].FOREX}</option>
               <option value="INDEX">{text(locale, { ar: 'مؤشرات', en: 'Indices', fr: 'Indices' })}</option>
               <option value="COMMODITY">{text(locale, { ar: 'سلع', en: 'Commodities', fr: 'Matières premières' })}</option>
               <option value="FUND">{text(locale, { ar: 'صناديق', en: 'Funds', fr: 'Fonds' })}</option>
@@ -156,7 +158,7 @@ export function AiAnalystWatchlistSurface() {
           <ul className={styles.groupList}>
             {items.map(item => (
               <li className={styles.groupItem} key={item.id}>
-                <span className={styles.groupIdentity}><strong dir="ltr">{item.name || item.symbol}</strong><small dir="ltr">{item.symbol} · {item.asset_type}</small></span>
+                <span className={styles.groupIdentity}><strong dir="ltr">{item.name || item.symbol}</strong><small><bdi dir="ltr">{item.symbol}</bdi> · {ASSET_TYPE_LABELS[locale][item.asset_type.toUpperCase() as IntelligenceAssetType] ?? item.asset_type}</small></span>
                 <span className={styles.groupMetrics}>
                   <Link className={styles.linkAction} href={`/ai-analyst/analyze/${encodeURIComponent(item.symbol)}?assetType=${encodeURIComponent(item.asset_type)}`}>{text(locale, { ar: 'تحليل', en: 'Analyze', fr: 'Analyser' })}</Link>
                   <button className={styles.secondaryAction} type="button" onClick={() => void remove(item.id)} aria-label={text(locale, { ar: `حذف ${item.symbol}`, en: `Remove ${item.symbol}`, fr: `Retirer ${item.symbol}` })}><Trash2 size={15} aria-hidden="true" /></button>
@@ -305,7 +307,7 @@ export function AiAnalystRecommendationsSurface() {
           icon={CircleAlert}
           eyebrow={text(locale, { ar: 'التحليل', en: 'Analysis', fr: 'Analyse' })}
           title={text(locale, { ar: 'قراءات الذكاء المالي', en: 'Financial intelligence readings', fr: 'Lectures d’intelligence financière' })}
-          body={text(locale, { ar: 'تعرض هذه المساحة نتائج المحرك القانوني فقط. لا يتم خلطها بإشارات السوق القديمة أو توصيات الطرفية.', en: 'This surface shows canonical-engine results only. It never mixes legacy market signals or terminal recommendations.', fr: 'Cette surface affiche uniquement les résultats du moteur canonique. Elle ne mélange jamais les signaux de marché historiques ni les recommandations du terminal.' })}
+          body={text(locale, { ar: 'تعرض هذه المساحة قراءات محرك SFM المعتمد فقط، بدون خلطها بإشارات السوق القديمة أو توصيات منصة التداول.', en: 'This surface shows canonical-engine results only. It never mixes legacy market signals or terminal recommendations.', fr: 'Cette surface affiche uniquement les résultats du moteur canonique. Elle ne mélange jamais les signaux de marché historiques ni les recommandations du terminal.' })}
           id="ai-analyst-recommendations-title"
         />
       </section>

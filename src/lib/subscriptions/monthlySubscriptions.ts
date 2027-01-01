@@ -176,3 +176,10 @@ export function nextRenewalDate(startDate: string, cycle: BillingCycle, now = ne
 
   return inputDateString(next);
 }
+
+const CYCLES: readonly BillingCycle[] = ['daily', 'weekly', 'monthly', 'quarterly', 'yearly'];
+/** A recorded renewal is one of many. An active subscription moves to the next one; a stopped one keeps its recorded date. */
+export function comingRenewal(recorded: unknown, cycle: unknown, active: boolean, now = new Date()): string {
+  const date = String(recorded ?? '').slice(0, 10), known = CYCLES.find(item => item === cycle) ?? 'monthly';
+  return active && date ? nextRenewalDate(date, known, now) ?? date : date;
+}
