@@ -6,6 +6,8 @@ import { personalExpenseRows, personalIncomeRows } from '@/lib/data/financeData'
 export type Day = string;
 export const dayOf = (date: Date): Day => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 export const kuwaitDay = (now = new Date()): Day => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuwait' }).format(now);
+/** Noon of the Kuwaiti day on the server's own clock. Between midnight and 3 in Kuwait the server is still on the day before, and would drop what was recorded today. */
+export const kuwaitClock = (now = new Date()): Date => new Date(`${kuwaitDay(now)}T12:00:00`);
 const stamp = (day: Day) => Date.parse(`${day}T00:00:00Z`);
 export const addDays = (day: Day, count: number): Day => new Date(stamp(day) + count * 86_400_000).toISOString().slice(0, 10);
 export const daysBetween = (from: Day, to: Day) => Math.round((stamp(to) - stamp(from)) / 86_400_000);
@@ -56,7 +58,7 @@ function subscriptions(rows: FinancialRow[]) {
 
 /** Only what the reader wrote down, each entry once on its own day. A renewal nobody recorded is not in it. */
 export function recordedSpending(rows: MoneyRows, currency: string, from: Day, to: Day, now = new Date()): Spent[] {
-  return realizedExpenseRows(personalExpenseRows(rows.expenses).filter(row => isCurrency(row, currency)), now).flatMap((row): Spent[] => {
+  return realizedExpenseRows(personalExpenseRows(rows.expenses).filter(row => isCurrency(row, currency)), kuwaitClock(now)).flatMap((row): Spent[] => {
     const date = financialRowDate(row, 'expense'), amount = firstNumber(row, ['amount']);
     return date && amount && amount > 0 ? [{ day: dayOf(date), amount, category: row.debt_id ? 'debt' : isSubscription(row) ? 'subscriptions' : spendingCategory(row.category), name: firstText(row, ['name']) ?? '' }] : [];
   }).filter(item => item.day >= from && item.day <= to).sort((left, right) => right.day.localeCompare(left.day));
@@ -66,7 +68,7 @@ export function recordedSpending(rows: MoneyRows, currency: string, from: Day, t
 export function spending(rows: MoneyRows, currency: string, from: Day, to: Day, now = new Date()): Spent[] {
   const mine = personalExpenseRows(rows.expenses).filter(row => isCurrency(row, currency));
   const running = subscriptions(mine), repeating = new Set(running.map(item => item.id));
-  const once = realizedExpenseRows(mine, now).flatMap((row): Spent[] => {
+  const once = realizedExpenseRows(mine, kuwaitClock(now)).flatMap((row): Spent[] => {
     const date = financialRowDate(row, 'expense'), amount = firstNumber(row, ['amount']);
     if (repeating.has(String(row.id)) || !date || !amount || amount <= 0) return [];
     return [{ day: dayOf(date), amount, category: row.debt_id ? 'debt' : spendingCategory(row.category), name: firstText(row, ['name']) ?? '' }];
@@ -120,7 +122,7 @@ export function moneyPlan(rows: MoneyRows, currency: string, now = new Date()): 
   const from = main ? occurrences(main.anchor, 'monthly', addDays(today, -31), today).at(-1) ?? today : `${today.slice(0, 7)}-01`;
   const next = main ? occurrences(main.anchor, 'monthly', addDays(today, 1), addDays(today, 32))[0] : addMonths(`${today.slice(0, 7)}-01`, 1);
   const start = main && main.anchor > from ? main.anchor : from;
-  const once = realizedIncomeRows(personalIncomeRows(rows.income), now).filter(row => isCurrency(row, currency) && row.is_recurring !== true).flatMap(row => { const date = financialRowDate(row, 'income'), amount = firstNumber(row, ['amount']); return date && amount && dayOf(date) >= from && dayOf(date) <= today ? [amount] : []; });
+  const once = realizedIncomeRows(personalIncomeRows(rows.income), kuwaitClock(now)).filter(row => isCurrency(row, currency) && row.is_recurring !== true).flatMap(row => { const date = financialRowDate(row, 'income'), amount = firstNumber(row, ['amount']); return date && amount && dayOf(date) >= from && dayOf(date) <= today ? [amount] : []; });
   const income = repeating.flatMap(item => paydays(item, start, today)).reduce((sum, item) => sum + item.amount, 0) + once.reduce((sum, value) => sum + value, 0);
   const paid = spending(rows, currency, from, today, now), spent = paid.reduce((sum, item) => sum + item.amount, 0);
   const ahead = coming(rows, currency, today, addDays(next, -1)), due = ahead.reduce((sum, item) => sum + item.amount, 0);
