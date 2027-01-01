@@ -33,10 +33,10 @@ struct APIClient {
         return result
     }
 
-    func get<Response: Decodable>(_ path: String) async throws -> Response {
+    func get<Response: Decodable>(_ path: String, timeout: TimeInterval = 15) async throws -> Response {
         guard let url = URL(string: path, relativeTo: baseURL)?.absoluteURL, url.host == baseURL.host, url.scheme == "https" else { throw APIClientError.invalidResponse }
         var request = URLRequest(url: url)
-        request.timeoutInterval = 15
+        request.timeoutInterval = timeout
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.httpMethod = "GET"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -59,14 +59,30 @@ struct APIClient {
         guard let response = response as? HTTPURLResponse, 200..<300 ~= response.statusCode else { throw APIClientError.invalidResponse }
     }
 
-    func send<Response: Decodable>(_ path: String, method: String, body: Data, as: Response.Type) async throws -> Response {
+    func send<Response: Decodable>(_ path: String, method: String, body: Data, as: Response.Type, timeout: TimeInterval = 15) async throws -> Response {
         guard let url = URL(string: path, relativeTo: baseURL)?.absoluteURL, url.host == baseURL.host, url.scheme == "https" else { throw APIClientError.invalidResponse }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         request.httpMethod = method; request.httpBody = body
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let (data, response) = try await perform(request)
         guard let response = response as? HTTPURLResponse, 200..<300 ~= response.statusCode else { throw APIClientError.invalidResponse }
         return try JSONDecoder().decode(Response.self, from: data)
+    }
+
+    /// Reads a section the website describes as data, or performs one of its
+    /// actions. A refusal carries the website's own sentence for the reader.
+    func page(_ path: String, body: Data?) async throws -> SFMPage {
+        guard let url = URL(string: path, relativeTo: baseURL)?.absoluteURL, url.host == baseURL.host, url.scheme == "https" else { throw APIClientError.invalidResponse }
+        // Live prices and analysis can take the website most of a minute.
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 65)
+        request.httpMethod = body == nil ? "GET" : "POST"
+        request.httpBody = body
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        let (data, _) = try await perform(request)
+        let answer = try JSONDecoder().decode(SFMPageAnswer.self, from: data)
+        guard answer.ok, let screen = answer.screen else { throw SFMPageProblem(code: answer.code ?? "UNAVAILABLE", message: answer.message) }
+        return screen
     }
 
     /// Small private attachments only. The caller validates the chosen file and

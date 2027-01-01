@@ -6,6 +6,7 @@ private struct MobileResource: Decodable, Identifiable {
     let id: String
     let label: [String]
     let fields: [MobileField]
+    let titleKey: String
     let readOnly: Bool?
 }
 private struct MobileField: Decodable, Identifiable {
@@ -169,7 +170,7 @@ struct MobileReportsView: View {
     private var resourceIDs: [String] { product == "finance" ? ["income", "expenses", "savings", "debts", "goals"] : ["projects", "customers", "suppliers", "sales", "invoices", "employees", "operating-expenses"] }
 
     var body: some View {
-        List {
+        List { Group {
             Section {
                 Text(tr("يعتمد هذا التقرير على سجلات حسابك المحمّلة فقط، ولا يجمع بين العملات.", "This report uses only loaded records from your account and never combines currencies.", "Ce rapport utilise uniquement les enregistrements chargés depuis votre compte et ne combine jamais les devises."))
                     .font(.footnote).foregroundStyle(.secondary)
@@ -204,7 +205,7 @@ struct MobileReportsView: View {
                     if let exportURL { ShareLink(item: exportURL, preview: SharePreview("THE SFM \(product.capitalized) \(period)")) { Label(tr("مشاركة PDF", "Share PDF", "Partager le PDF"), systemImage: "square.and.arrow.up") } }
                 }
             }
-        }
+        }.listRowBackground(SFMPalette.surface) }
         .navigationTitle(product == "finance" ? tr("مركز التقارير", "Reports Center", "Centre des rapports") : tr("عمليات الأعمال", "Business operations", "Opérations d’affaires"))
         .task(id: period) { await load() }
         .onChange(of: auth.identityRevision) { _, _ in clearReport() }
@@ -304,60 +305,67 @@ private enum MobileReportPDF {
     }
 }
 
-/// Shared native SwiftUI resource workflow driven by the same versioned API as Expo and Kotlin.
-struct MobileRecordsView: View {
+/// Opens one record type from the manifest shared with the other phone clients.
+/// What this run of the app has already loaded, so a list opens at once and then
+/// refreshes. Nothing is written to the device, and a new sign-in starts empty.
+@MainActor private enum MobileMemory {
+    static var resources: [String: MobileResource] = [:]
+    static var rows: [String: [[String: MobileValue]]] = [:]
+    static var owner: UUID?
+
+    static func use(_ identity: UUID) {
+        if owner != identity { owner = identity; rows = [:] }
+    }
+}
+
+struct MobileResourceView: View {
     let product: String
+    let resourceID: String
+    var startsAdding = false
     @EnvironmentObject private var auth: AuthSessionStore
     @AppStorage("sfm-language") private var language = "ar"
-    @AppStorage("sfm-theme") private var theme = "system"
-    @State private var resources: [MobileResource] = []
-    @State private var email = ""
-    @State private var password = ""
+    @State private var resource: MobileResource?
     @State private var failed = false
-    @State private var busy = false
-    private var index: Int { language == "ar" ? 0 : language == "fr" ? 2 : 1 }
-    private func tr(_ ar: String, _ en: String, _ fr: String) -> String { [ar, en, fr][index] }
+
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    Picker(tr("اللغة", "Language", "Langue"), selection: $language) {
-                        Text("العربية").tag("ar"); Text("English").tag("en"); Text("Français").tag("fr")
-                    }
-                    Picker(tr("المظهر", "Appearance", "Apparence"), selection: $theme) {
-                        Text(tr("حسب الجهاز", "System", "Système")).tag("system")
-                        Text(tr("نهاري", "Light", "Clair")).tag("light")
-                        Text(tr("ليلي", "Dark", "Sombre")).tag("dark")
-                    }
+        Group {
+            if let resource {
+                MobileRecordList(product: product, resource: resource, language: language, startsAdding: startsAdding)
+            } else if failed {
+                ScrollView {
+                    SFMNotice(
+                        title: sfmText("تعذر تحميل القسم", "Could not load this section", "Impossible de charger cette rubrique"),
+                        message: sfmText("تحقق من الاتصال والصلاحيات ثم أعد المحاولة.", "Check your connection and permissions, then retry.", "Vérifiez votre connexion et vos droits, puis réessayez."),
+                        retry: { Task { await load() } }
+                    )
+                    .padding(20)
                 }
-                if !auth.isAuthenticated {
-                    TextField(tr("البريد الإلكتروني", "Email", "E-mail"), text: $email).textInputAutocapitalization(.never).keyboardType(.emailAddress)
-                    SecureField(tr("كلمة المرور", "Password", "Mot de passe"), text: $password)
-                    Button(tr("تسجيل الدخول بحساب الموقع", "Sign in with website account", "Se connecter au compte du site")) { Task { await auth.signIn(email: email, password: password); password = "" } }.disabled(auth.isAuthenticating || email.isEmpty || password.isEmpty)
-                } else if auth.isDeviceLocked {
-                    Button(tr("فتح بقفل الجهاز", "Unlock with device security", "Déverrouiller avec l’appareil")) { Task { await auth.unlock() } }
-                } else {
-                    ForEach(resources) { resource in
-                        NavigationLink(resource.label[index]) { MobileRecordList(product: product, resource: resource, language: language).environmentObject(auth) }
-                    }
-                    Button(tr("تحديث", "Refresh", "Actualiser")) { Task { await load() } }.disabled(busy)
-                }
-                if busy { ProgressView() }
-                if failed || auth.errorMessage != nil { Text(tr("تعذر الطلب. تحقق من الاتصال والصلاحيات ثم أعد المحاولة.", "Request failed. Check connection and permissions, then retry.", "Échec de la requête. Vérifiez la connexion et les droits, puis réessayez.")).foregroundStyle(.red) }
-                if auth.isAuthenticated { Button(tr("تسجيل الخروج", "Sign out", "Déconnexion"), role: .destructive) { resources = []; auth.signOut() } }
+            } else {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .navigationTitle("THE SFM \(product.capitalized)")
-            .task(id: auth.isDeviceLocked) { if auth.isAuthenticated && !auth.isDeviceLocked { await load() } }
         }
-        .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
-        .preferredColorScheme(theme == "system" ? nil : theme == "dark" ? .dark : .light)
+        .sfmListGround()
+        .task(id: auth.isDeviceLocked) { await load() }
     }
+
     @MainActor private func load() async {
+        guard resource == nil, !auth.isDeviceLocked else { return }
+        failed = false
+        if let known = MobileMemory.resources["\(product)/\(resourceID)"] { resource = known; return }
         let revision = auth.identityRevision
-        guard auth.isAuthenticated, !auth.isDeviceLocked, let token = await auth.validAccessToken() else { return }
-        busy = true; failed = false; defer { busy = false }
-        do { let manifest: MobileManifest = try await APIClient.authorized(accessToken: token).get("/api/mobile/\(product)/manifest"); guard token.isCurrent && revision == auth.identityRevision && auth.isAuthenticated && !auth.isDeviceLocked else { return }; resources = manifest.resources }
-        catch { failed = true }
+        guard let token = await auth.validAccessToken() else {
+            if !Task.isCancelled { failed = true }
+            return
+        }
+        do {
+            let manifest: MobileManifest = try await APIClient.authorized(accessToken: token).get("/api/mobile/\(product)/manifest")
+            guard token.isCurrent, revision == auth.identityRevision, auth.isAuthenticated, !auth.isDeviceLocked else { return }
+            for item in manifest.resources { MobileMemory.resources["\(product)/\(item.id)"] = item }
+            resource = manifest.resources.first { $0.id == resourceID }
+            failed = resource == nil
+        } catch {
+            if !Task.isCancelled { failed = true }
+        }
     }
 }
 
@@ -365,83 +373,296 @@ private struct MobileRecordList: View {
     let product: String
     let resource: MobileResource
     let language: String
+    var startsAdding = false
     @EnvironmentObject private var auth: AuthSessionStore
+    @State private var openedEditor = false
     @State private var rows: [[String: MobileValue]] = []
     @State private var cursor: String?
     @State private var failed = false
     @State private var busy = false
     @State private var editor: RecordEditorSelection?
     @State private var deleting: [String: MobileValue]?
+    @State private var opened: OpenedRecord?
     @State private var attachmentRecordId: String?
     @State private var attachmentImporting = false
     @State private var businessDocumentUploading = false
     @Environment(\.openURL) private var openURL
     private var index: Int { language == "ar" ? 0 : language == "fr" ? 2 : 1 }
     private func tr(_ ar: String, _ en: String, _ fr: String) -> String { [ar, en, fr][index] }
-    var body: some View {
-        List {
-            if auth.isDeviceLocked { Text(tr("الحساب مقفل", "Account locked", "Compte verrouillé")) }
-            else {
-                if failed { Text(tr("تعذر الطلب. أعد المحاولة.", "Request failed. Retry.", "Échec de la requête. Réessayez.")).foregroundStyle(.red) }
-                if busy { ProgressView() }
-                if rows.isEmpty && !busy { Text(tr("لا توجد سجلات.", "No records.", "Aucun enregistrement.")) }
-                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                    Section {
-                        ForEach(resource.fields) { field in if let value = row[field.key], !value.text.isEmpty { LabeledContent(field.label[index], value: value.text) } }
-                        if product == "finance", (resource.id == "income" || resource.id == "expenses"), let id = row["id"]?.string {
-                            if let name = (resource.id == "income" ? row["attachment_name"]?.string : row["receipt_file_name"]?.string), !name.isEmpty {
-                                LabeledContent(tr("مرفق", "Attachment", "Pièce jointe"), value: name)
-                                Button(tr("عرض المرفق", "View attachment", "Voir la pièce jointe")) { Task { await openAttachment(id) } }.disabled(busy)
-                                Button(tr("إزالة المرفق", "Remove attachment", "Supprimer la pièce jointe"), role: .destructive) { Task { await detachAttachment(id) } }.disabled(busy)
-                            }
-                            Button(tr("إرفاق ملف", "Attach file", "Joindre un fichier")) { attachmentRecordId = id; attachmentImporting = true }.disabled(busy)
-                        }
-                        if product == "business", resource.id == "documents", let id = row["id"]?.string {
-                            Text(tr("مستند مشروع خاص من حسابك في الموقع.", "Private project document from your website account.", "Document de projet privé provenant de votre compte du site."))
-                                .font(.footnote).foregroundStyle(.secondary)
-                            Button(tr("عرض المستند", "View document", "Voir le document")) { Task { await openAttachment(id) } }.disabled(busy)
-                        }
-                        if resource.readOnly != true {
-                            Button(tr("تعديل", "Edit", "Modifier")) { editor = RecordEditorSelection(row: row) }
-                            Button(tr("حذف", "Delete", "Supprimer"), role: .destructive) { deleting = row }
-                        }
-                    }
-                }
-                if let cursor { Button(tr("تحميل المزيد", "Load more", "Charger la suite")) { Task { await load(cursor) } }.disabled(busy) }
+    /// The amount a list is about, and the date it is sorted by.
+    private var amountKey: String? { resource.id == "debts" ? "remaining_amount" : resource.fields.first { $0.type == "number" }?.key }
+    private var dateKey: String? {
+        ["income", "expenses", "savings", "sales", "operating-expenses"].contains(resource.id) ? resource.fields.first { $0.type == "date" }?.key : nil
+    }
+    private var mainCurrency: String? { rows.compactMap { $0["currency"]?.string }.first }
+
+    private func money(_ value: Double, _ row: [String: MobileValue]) -> String {
+        amountText(value, row["currency"]?.string ?? MobileNotes(row["notes"]?.string ?? "").currency)
+    }
+
+    /// A record without a saved currency shows its number alone. The app never guesses one.
+    private func amountText(_ value: Double, _ currency: String?) -> String {
+        guard let currency, currency.count == 3 else { return MoneyFormatter.number(value, language: language, digits: 0...3) }
+        return MoneyFormatter.format(Decimal(value), currencyCode: currency, language: language)
+    }
+
+    private struct Month: Identifiable { let id: String; let rows: [[String: MobileValue]] }
+    private var months: [Month] {
+        guard let dateKey else { return [Month(id: "", rows: rows)] }
+        let groups = Dictionary(grouping: rows) { MobileDay.month($0[dateKey]?.string ?? "") }
+        return groups.keys.sorted(by: >).map { key in Month(id: key, rows: groups[key]!.sorted { ($0[dateKey]?.string ?? "") > ($1[dateKey]?.string ?? "") }) }
+    }
+
+    /// A total is shown only when every record that belongs in it has been loaded.
+    private func total(_ list: [[String: MobileValue]]) -> Double? {
+        guard cursor == nil, let amountKey else { return nil }
+        let same = list.filter { ($0["currency"]?.string ?? mainCurrency) == mainCurrency }
+        guard !same.isEmpty, same.count == list.count else { return nil }
+        return same.reduce(0) { $0 + ($1[amountKey]?.amount ?? 0) }
+    }
+
+    @ViewBuilder private var summary: some View {
+        if dateKey != nil, let sum = total(rows.filter { MobileDay.month($0[dateKey!]?.string ?? "") == MobileDay.thisMonth }) {
+            hero(tr("المسجل في ", "Recorded in ", "Enregistré en ") + MobileDay.monthName(MobileDay.thisMonth, language), sum)
+        } else if resource.id == "debts", let sum = total(rows) {
+            hero(tr("المتبقي عليك", "Left to pay", "Reste à payer"), sum, sum == 0 ? tr("كل ديونك مسددة.", "All your debts are paid.", "Toutes vos dettes sont payées.") : nil)
+        }
+    }
+
+    private func hero(_ label: String, _ sum: Double, _ detail: String? = nil) -> some View {
+        SFMHero {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(label).font(.subheadline).foregroundStyle(SFMPalette.heroText)
+                Text(amountText(sum, mainCurrency)).font(.largeTitle.weight(.bold)).lineLimit(1).minimumScaleFactor(0.5)
+                if let detail { Text(detail).font(.subheadline).foregroundStyle(SFMPalette.heroText) }
             }
         }
-        .navigationTitle(resource.label[index])
+        .accessibilityElement(children: .combine)
+    }
+
+    var body: some View {
+        SFMScreen(title: resource.label[index]) {
+            if auth.isDeviceLocked { Text(tr("الحساب مقفل", "Account locked", "Compte verrouillé")) }
+            else {
+                if failed {
+                    SFMNotice(title: tr("تعذر التحميل", "Could not load", "Chargement impossible"), message: tr("تحقق من الاتصال ثم أعد المحاولة.", "Check your connection and retry.", "Vérifiez votre connexion et réessayez."), retry: { Task { await load() } })
+                }
+                if busy && rows.isEmpty { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
+                if rows.isEmpty && !busy && !failed { empty }
+                if !rows.isEmpty {
+                    summary
+                    ForEach(months) { month in
+                        VStack(alignment: .leading, spacing: 10) {
+                            if !month.id.isEmpty {
+                                HStack {
+                                    SFMHeading(text: MobileDay.monthName(month.id, language))
+                                    Spacer(minLength: 8)
+                                    if let sum = total(month.rows) { Text(amountText(sum, mainCurrency)).font(.subheadline.weight(.semibold)).foregroundStyle(SFMPalette.muted) }
+                                }
+                            }
+                            SFMRowGroup(items: month.rows.enumerated().map { SFMIndexed(id: $0.offset, value: $0.element) }) { item in
+                                Button { opened = item.value["id"]?.string.map(OpenedRecord.init) } label: { line(item.value) }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    if let cursor { Button(tr("تحميل المزيد", "Load more", "Charger la suite")) { Task { await load(cursor) } }.font(.body.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 50).disabled(busy) }
+                }
+            }
+        }
+        .navigationDestination(item: $opened) { record in detail(record.id) }
         .toolbar {
             if !auth.isDeviceLocked && product == "business" && resource.id == "documents" {
                 Button(tr("رفع مستند", "Upload document", "Téléverser un document"), systemImage: "arrow.up.doc") { businessDocumentUploading = true }
             }
-            if !auth.isDeviceLocked && resource.readOnly != true { Button(tr("إضافة", "Add", "Ajouter")) { editor = RecordEditorSelection(row: [:]) } }
+            if !auth.isDeviceLocked && resource.readOnly != true { Button(tr("إضافة", "Add", "Ajouter"), systemImage: "plus") { editor = RecordEditorSelection(row: [:]) } }
         }
-        .task { await load() }
+        .task(id: auth.isDeviceLocked) {
+            if startsAdding, !openedEditor, !auth.isDeviceLocked, resource.readOnly != true {
+                openedEditor = true
+                editor = RecordEditorSelection(row: [:])
+            }
+            await load()
+        }
         .refreshable { await load() }
-        .fileImporter(isPresented: $attachmentImporting, allowedContentTypes: [.pdf, .png, .jpeg, .webP], allowsMultipleSelection: false) { result in
-            let recordId = attachmentRecordId
-            attachmentRecordId = nil
-            guard let recordId, case let .success(urls) = result, let url = urls.first else { return }
-            Task { await uploadAttachment(url, recordId: recordId) }
-        }
         .onChange(of: auth.isDeviceLocked) { _, locked in if locked { clearPrivateState() } }
         .onChange(of: auth.identityRevision) { _, _ in clearPrivateState() }
-        .sheet(item: $editor) { selection in MobileRecordEditor(resource: resource, row: selection.row, language: language) { values in
-            try await mutate(selection.row["id"] == nil ? "POST" : "PATCH", body: values.merging(selection.row["id"].map { ["id": $0] } ?? [:], uniquingKeysWith: { _, new in new }))
-            editor = nil; await load()
-        } }
+        .sheet(item: editorBinding(onDetail: false)) { editorSheet($0) }
         .sheet(isPresented: $businessDocumentUploading) {
             MobileBusinessDocumentUpload(language: language) { await load() }
                 .environmentObject(auth)
         }
-        .confirmationDialog(tr("حذف السجل من حساب الموقع؟", "Delete from website account?", "Supprimer du compte du site ?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
-            Button(tr("حذف", "Delete", "Supprimer"), role: .destructive) { if let id = deleting?["id"] { Task { do { try await mutate("DELETE", body: ["id": id]); deleting = nil; await load() } catch { failed = true } } } }
+    }
+
+    private var empty: some View {
+        SFMPanel {
+            VStack(spacing: 12) {
+                SFMIconTile(icon: MobileCode.icon(nil, resource: resource.id), size: 60)
+                Text(tr("ما فيه سجلات للحين", "Nothing here yet", "Rien pour le moment")).font(.headline)
+                if let name = auth.accountName { Text(tr("الحساب المفتوح: ", "Signed in as: ", "Compte ouvert : ") + name).font(.footnote).foregroundStyle(SFMPalette.muted) }
+                if resource.readOnly != true {
+                    Button(tr("إضافة", "Add", "Ajouter")) { editor = RecordEditorSelection(row: [:]) }.font(.body.weight(.bold)).frame(minHeight: 44)
+                }
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 12)
         }
     }
+
+    private func subtitle(_ row: [String: MobileValue]) -> String? {
+        var parts: [String] = []
+        if let code = row["category"]?.string, !code.isEmpty { parts.append(MobileCode.title(code, language)) }
+        else if let who = row["creditor_name"]?.string ?? row["company"]?.string ?? row["customer_name"]?.string, !who.isEmpty { parts.append(who) }
+        if let status = row["status"]?.string, !status.isEmpty { parts.append(MobileCode.title(status, language)) }
+        if resource.id == "debts", let left = row["remaining_amount"]?.amount { parts.append(left == 0 ? tr("مسدد", "Paid", "Payé") : tr("متبقي", "Remaining", "Restant")) }
+        if let key = resource.fields.first(where: { $0.type == "date" })?.key, let day = row[key]?.string, !day.isEmpty { parts.append(MobileDay.short(day, language)) }
+        if resource.id == "alerts", let kind = row["alert_type"]?.string { parts.append(MobileCode.title(kind, language)) }
+        if resource.id == "watchlist", let symbol = row["symbol"]?.string { parts.append(symbol) }
+        return parts.isEmpty ? nil : parts.joined(separator: tr("، ", ", ", ", "))
+    }
+
+    private func saved(_ row: [String: MobileValue]) -> Double {
+        let column = row["current_amount"]?.amount ?? 0
+        // The website's form keeps the first amount in the notes and leaves the column at zero.
+        return column > 0 ? column : MobileNotes(row["notes"]?.string ?? "").saved ?? 0
+    }
+
+    private func line(_ row: [String: MobileValue]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                if resource.id == "watchlist" || resource.id == "alerts", let symbol = row["symbol"]?.string { SFMAssetLogo(symbol: row["provider_symbol"]?.string ?? symbol, name: symbol, size: 44) }
+                else { SFMIconTile(icon: MobileCode.icon(row["category"]?.string, resource: resource.id)) }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(row[resource.titleKey]?.text ?? "—").font(.body.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
+                    if let subtitle = subtitle(row) { Text(subtitle).font(.footnote).foregroundStyle(SFMPalette.muted).lineLimit(1) }
+                }
+                Spacer(minLength: 8)
+                if let amountKey, let value = row[amountKey]?.amount { Text(money(value, row)).font(.body.weight(.bold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7) }
+            }
+            if resource.id == "goals", let target = row["amount"]?.amount, target > 0 {
+                ProgressView(value: min(1, saved(row) / target))
+                Text(tr("جمعت ", "Saved ", "Épargné ") + money(saved(row), row)).font(.footnote).foregroundStyle(SFMPalette.muted)
+            }
+        }
+        .frame(minHeight: 62)
+        .padding(.vertical, resource.id == "goals" ? 10 : 3)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    private struct Fact: Identifiable { let id: String; let value: String }
+    private func facts(_ row: [String: MobileValue]) -> [Fact] {
+        let notes = MobileNotes(row["notes"]?.string ?? "")
+        var list = resource.fields.compactMap { field -> Fact? in
+            guard field.key != resource.titleKey, field.key != "notes", field.type != "currency", let stored = row[field.key], !stored.text.isEmpty else { return nil }
+            let value: String
+            if field.key == "current_amount" { value = money(saved(row), row) }
+            else if field.key == "duration", let unit = row["duration_unit"]?.string { value = stored.text + " " + MobileCode.title(unit, language) }
+            else if field.key == "duration_unit" { return nil }
+            else if field.type == "number", let amount = stored.amount { value = field.key == "quantity" ? stored.text : money(amount, row) }
+            else if field.type == "date" { value = MobileDay.text(stored.text, language) }
+            else if field.type == "boolean" { value = stored.text == "true" ? tr("نعم", "Yes", "Oui") : tr("لا", "No", "Non") }
+            else { value = field.type == "choice" || ["category", "status", "asset_type"].contains(field.key) ? MobileCode.title(stored.text, language) : stored.text }
+            return Fact(id: field.label[index], value: value)
+        }
+        if let monthly = notes.monthly, monthly > 0 { list.append(Fact(id: tr("القسط الشهري", "Monthly amount", "Versement mensuel"), value: money(monthly, row))) }
+        if let deadline = notes.deadline, !deadline.isEmpty { list.append(Fact(id: tr("الموعد", "Deadline", "Échéance"), value: MobileDay.text(deadline, language))) }
+        return list
+    }
+
+    @ViewBuilder private func detail(_ id: String) -> some View {
+        if let row = rows.first(where: { $0["id"]?.string == id }) {
+            SFMScreen(title: row[resource.titleKey]?.text ?? resource.label[index]) {
+                if resource.id == "goals", let target = row["amount"]?.amount, target > 0 {
+                    SFMHero {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(tr("جمعت من الهدف", "Saved so far", "Épargné à ce jour")).font(.subheadline).foregroundStyle(SFMPalette.heroText)
+                            Text(money(saved(row), row)).font(.largeTitle.weight(.bold)).lineLimit(1).minimumScaleFactor(0.5)
+                            ProgressView(value: min(1, saved(row) / target)).tint(.white)
+                            Text(tr("من ", "of ", "sur ") + money(target, row)).font(.subheadline).foregroundStyle(SFMPalette.heroText)
+                        }
+                    }
+                } else if let amountKey, let value = row[amountKey]?.amount { hero(resource.fields.first { $0.key == amountKey }?.label[index] ?? "", row, value) }
+                SFMRowGroup(items: facts(row)) { fact in
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(fact.id).foregroundStyle(SFMPalette.muted)
+                        Spacer(minLength: 8)
+                        Text(fact.value).fontWeight(.semibold).multilineTextAlignment(.trailing).textSelection(.enabled)
+                    }
+                    .frame(minHeight: 50)
+                    .accessibilityElement(children: .combine)
+                }
+                let notes = MobileNotes(row["notes"]?.string ?? "").text
+                if !notes.isEmpty { SFMPanel { VStack(alignment: .leading, spacing: 6) { SFMHeading(text: tr("ملاحظات", "Notes", "Notes")); Text(notes).textSelection(.enabled) } } }
+                files(row, id)
+                if resource.readOnly != true {
+                    wide(tr("تعديل", "Edit", "Modifier"), primary: true) { editor = RecordEditorSelection(row: row) }
+                    wide(tr("حذف", "Delete", "Supprimer"), destructive: true) { deleting = row }
+                }
+                if failed { Text(tr("تعذر الطلب. أعد المحاولة.", "Request failed. Retry.", "Échec de la requête. Réessayez.")).foregroundStyle(SFMPalette.fall) }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .fileImporter(isPresented: $attachmentImporting, allowedContentTypes: [.pdf, .png, .jpeg, .webP], allowsMultipleSelection: false) { result in
+                let recordId = attachmentRecordId
+                attachmentRecordId = nil
+                guard let recordId, case let .success(urls) = result, let url = urls.first else { return }
+                Task { await uploadAttachment(url, recordId: recordId) }
+            }
+            .sheet(item: editorBinding(onDetail: true)) { editorSheet($0) }
+            .confirmationDialog(tr("حذف السجل من حساب الموقع؟", "Delete from website account?", "Supprimer du compte du site ?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
+                Button(tr("حذف", "Delete", "Supprimer"), role: .destructive) { if let id = deleting?["id"] { Task { do { try await mutate("DELETE", body: ["id": id]); deleting = nil; opened = nil; await load() } catch { failed = true } } } }
+            }
+        }
+    }
+
+    /// A sheet must open from the screen on top, so the list and the detail each own one.
+    private func editorBinding(onDetail: Bool) -> Binding<RecordEditorSelection?> {
+        Binding(get: { (opened != nil) == onDetail ? editor : nil }, set: { editor = $0 })
+    }
+
+    private func editorSheet(_ selection: RecordEditorSelection) -> some View {
+        MobileRecordEditor(resource: resource, row: selection.row, language: language) { values in
+            try await mutate(selection.row["id"] == nil ? "POST" : "PATCH", body: values.merging(selection.row["id"].map { ["id": $0] } ?? [:], uniquingKeysWith: { _, new in new }))
+            editor = nil; await load()
+        }
+    }
+
+    private func hero(_ label: String, _ row: [String: MobileValue], _ value: Double) -> some View {
+        SFMHero {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(label).font(.subheadline).foregroundStyle(SFMPalette.heroText)
+                Text(money(value, row)).font(.largeTitle.weight(.bold)).lineLimit(1).minimumScaleFactor(0.5)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func wide(_ title: String, primary: Bool = false, destructive: Bool = false, _ action: @escaping () -> Void) -> some View {
+        Button(role: destructive ? .destructive : nil, action: action) {
+            Text(title).font(.body.weight(.bold))
+                .foregroundStyle(primary ? SFMPalette.onAccent : destructive ? SFMPalette.fall : SFMPalette.text)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background(primary ? SFMPalette.accent : SFMPalette.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain).disabled(busy)
+    }
+
+    @ViewBuilder private func files(_ row: [String: MobileValue], _ id: String) -> some View {
+        if product == "finance", (resource.id == "income" || resource.id == "expenses") {
+            if let name = (resource.id == "income" ? row["attachment_name"]?.string : row["receipt_file_name"]?.string), !name.isEmpty {
+                wide(tr("عرض المرفق", "View attachment", "Voir la pièce jointe") + " · " + name) { Task { await openAttachment(id) } }
+                wide(tr("إزالة المرفق", "Remove attachment", "Supprimer la pièce jointe"), destructive: true) { Task { await detachAttachment(id) } }
+            } else {
+                wide(tr("إرفاق ملف", "Attach file", "Joindre un fichier")) { attachmentRecordId = id; attachmentImporting = true }
+            }
+        }
+        if product == "business", resource.id == "documents" {
+            wide(tr("عرض المستند", "View document", "Voir le document"), primary: true) { Task { await openAttachment(id) } }
+        }
+    }
+
     private func clearPrivateState() {
         editor = nil
         deleting = nil
+        opened = nil
         rows = []
         cursor = nil
         attachmentRecordId = nil
@@ -451,14 +672,19 @@ private struct MobileRecordList: View {
 
     @MainActor private func load(_ after: String? = nil) async {
         let revision = auth.identityRevision
-        guard !auth.isDeviceLocked, let token = await auth.validAccessToken() else { return }
+        let memoryKey = "\(product)/\(resource.id)"
+        guard !auth.isDeviceLocked else { return }
+        MobileMemory.use(revision)
+        if after == nil, rows.isEmpty, let known = MobileMemory.rows[memoryKey] { rows = known }
         busy = true; failed = false; defer { busy = false }
+        guard let token = await auth.validAccessToken() else { return }
         do {
             var components = URLComponents(); components.path = "/api/mobile/\(product)/records/\(resource.id)"; components.queryItems = [URLQueryItem(name: "limit", value: "50")]
             if let after { components.queryItems?.append(URLQueryItem(name: "cursor", value: after)) }
             let page: MobileRecordPage = try await APIClient.authorized(accessToken: token).get(components.string!)
             guard token.isCurrent && revision == auth.identityRevision && auth.isAuthenticated && !auth.isDeviceLocked else { return }
             rows = after == nil ? page.records : rows + page.records; cursor = page.nextCursor
+            if after == nil { MobileMemory.use(revision); MobileMemory.rows[memoryKey] = page.records }
         } catch { failed = true }
     }
     @MainActor private func mutate(_ method: String, body: [String: MobileValue]) async throws {
@@ -532,7 +758,7 @@ private struct MobileBusinessDocumentUpload: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            Form { Group {
                 if loading { ProgressView() }
                 if projects.isEmpty && !loading { Text(tr("لا توجد مشاريع. أنشئ مشروعاً من حساب الموقع أولاً.", "No projects are available. Create a project in your website account first.", "Aucun projet disponible. Créez d'abord un projet dans votre compte web.")) }
                 else { Picker(tr("المشروع", "Project", "Projet"), selection: $projectId) { ForEach(projects, id: \.id) { Text($0.name).tag($0.id) } } }
@@ -541,7 +767,7 @@ private struct MobileBusinessDocumentUpload: View {
                 TextField(tr("ملاحظات", "Notes", "Notes"), text: $notes, axis: .vertical).lineLimit(2...5)
                 Button(fileURL == nil ? tr("اختيار ملف", "Choose file", "Choisir un fichier") : fileURL!.lastPathComponent, systemImage: "doc") { importing = true }.disabled(loading)
                 if failed { Text(tr("تعذر رفع المستند. تحقق من الملف والصلاحية وحاول مجدداً.", "The document could not be uploaded. Check the file and permissions, then try again.", "Impossible de téléverser le document. Vérifiez le fichier et les droits puis réessayez.")).foregroundStyle(.red) }
-            }
+            }.listRowBackground(SFMPalette.surface) }
             .navigationTitle(tr("رفع مستند", "Upload document", "Téléverser un document"))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button(tr("رفع", "Upload", "Téléverser")) { Task { await upload() } }.disabled(loading || projectId.isEmpty || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || fileURL == nil) }
@@ -585,12 +811,16 @@ private struct MobileBusinessDocumentUpload: View {
     }
 }
 private struct RecordEditorSelection: Identifiable { let id = UUID(); let row: [String: MobileValue] }
+private struct OpenedRecord: Hashable, Identifiable { let id: String }
 
 /// Mirrors the public website calculators. Values stay on-device and never
 /// create account records; users must supply a verified nisab and currency.
 struct MobileFinancialCalculatorsView: View {
     @AppStorage("sfm-language") private var language = "ar"
-    @State private var kind = "zakat"; @State private var principal = ""; @State private var rate = ""; @State private var years = ""; @State private var monthly = ""; @State private var nisab = ""
+    @State private var kind = "zakat"; @State private var principal = ""; @State private var rate = ""; @State private var years = ""; @State private var monthly = ""; @State private var nisab = ""; @State private var goldNisab: String?
+
+    init(kind: String = "zakat") { _kind = State(initialValue: kind) }
+
     private var index: Int { language == "ar" ? 0 : language == "fr" ? 2 : 1 }
     private func tr(_ ar: String, _ en: String, _ fr: String) -> String { [ar, en, fr][index] }
     private func number(_ value: String) -> Double? { MoneyFormatter.parse(value, language: language) }
@@ -603,14 +833,63 @@ struct MobileFinancialCalculatorsView: View {
         guard let contribution = number(monthly), contribution >= 0 else { return nil }
         return monthlyRate == 0 ? value + contribution * months : value * pow(1 + monthlyRate, months) + contribution * (pow(1 + monthlyRate, months) - 1) / monthlyRate
     }
-    var body: some View { Form {
-        Section { Picker(tr("الأداة", "Tool", "Outil"), selection: $kind) { Text(tr("الزكاة", "Zakat", "Zakat")).tag("zakat"); Text(tr("نمو مركب", "Compound growth", "Croissance composée")).tag("compound"); Text(tr("قرض", "Loan", "Prêt")).tag("loan") }.pickerStyle(.segmented) }
-        Section { TextField(kind == "zakat" ? tr("الأصول المؤهلة بعد الالتزامات", "Eligible assets after liabilities", "Actifs éligibles après dettes") : tr("المبلغ الأساسي", "Principal", "Capital initial"), text: $principal).keyboardType(.decimalPad)
-            if kind == "zakat" { TextField(tr("النصاب بالعملة نفسها", "Nisab in the same currency", "Nisab dans la même devise"), text: $nisab).keyboardType(.decimalPad); Text(tr("أدخل نصابًا موثقًا لتاريخ الحساب؛ يفترض حولًا قمريًا كاملًا بنسبة 2.5٪.", "Enter a verified nisab for the calculation date; this assumes a full lunar year at 2.5%.", "Saisissez un nisab vérifié à la date du calcul ; une année lunaire complète à 2,5 % est supposée.")).font(.footnote).foregroundStyle(.secondary) }
-            else { TextField(tr("المعدل السنوي %", "Annual rate %", "Taux annuel %"), text: $rate).keyboardType(.decimalPad); TextField(tr("السنوات", "Years", "Années"), text: $years).keyboardType(.decimalPad); if kind == "compound" { TextField(tr("الإضافة الشهرية", "Monthly contribution", "Versement mensuel"), text: $monthly).keyboardType(.decimalPad) } }
+    var body: some View {
+        SFMScreen(title: tr("الحاسبات المالية", "Financial calculators", "Calculateurs financiers")) {
+            SFMChips(options: [("zakat", tr("الزكاة", "Zakat", "Zakat")), ("compound", tr("نمو مركب", "Compound growth", "Croissance composée")), ("loan", tr("قرض", "Loan", "Prêt"))], selection: $kind)
+            SFMHero {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(kind == "zakat" ? tr("زكاتك", "Your zakat", "Votre zakat") : kind == "loan" ? tr("القسط الشهري", "Monthly payment", "Mensualité") : tr("المبلغ في نهاية المدة", "Amount at the end", "Montant final")).font(.subheadline).foregroundStyle(SFMPalette.heroText)
+                    Text(result.map { MoneyFormatter.number($0, language: language, digits: 2...3) } ?? "—").font(.largeTitle.weight(.bold)).lineLimit(1).minimumScaleFactor(0.5)
+                    Text(hint).font(.subheadline).foregroundStyle(SFMPalette.heroText)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            SFMPanel {
+                VStack(alignment: .leading, spacing: 16) {
+                    input(kind == "zakat" ? tr("أموالك بعد خصم الديون", "Your wealth after debts", "Votre patrimoine après dettes") : kind == "loan" ? tr("مبلغ القرض", "Loan amount", "Montant du prêt") : tr("المبلغ اللي تبدأ فيه", "Starting amount", "Montant de départ"), $principal)
+                    if kind == "zakat" {
+                        input(tr("النصاب", "Nisab", "Nisab"), $nisab)
+                        if let goldNisab {
+                            Text(tr("حسبناه من سعر الذهب الآن: 85 غرام = \(goldNisab) د.ك. تقدر تغيره.", "From the gold price now: 85 g = KWD \(goldNisab). You can change it.", "Selon le cours de l’or : 85 g = \(goldNisab) KWD. Modifiable.")).font(.footnote).foregroundStyle(SFMPalette.muted)
+                        }
+                    } else {
+                        input(tr("النسبة السنوية %", "Yearly rate %", "Taux annuel %"), $rate)
+                        input(tr("عدد السنوات", "Years", "Années"), $years)
+                        if kind == "compound" { input(tr("كم تضيف كل شهر", "Added each month", "Ajout mensuel"), $monthly) }
+                    }
+                }
+            }
+            Text(kind == "zakat" ? tr("الزكاة 2.5% إذا بلغ مالك النصاب ومرت عليه سنة هجرية كاملة.", "Zakat is 2.5% once your wealth reaches the nisab and a full lunar year has passed.", "La zakat est de 2,5 % lorsque le nisab est atteint et qu’une année lunaire est passée.") : tr("حساب تقديري، والأرقام ما تنحفظ.", "An estimate. It does not create a record or a recommendation.", "Estimation. Les chiffres ne sont pas enregistrés."))
+                .font(.footnote).foregroundStyle(SFMPalette.muted)
         }
-        Section(tr("النتيجة", "Result", "Résultat")) { Text(result.map { MoneyFormatter.number($0, language: language, digits: 2...3) } ?? "–").font(.title2.bold()); Text(tr("لا تنشئ هذه الحاسبة سجلًا أو توصية مالية تلقائيًا.", "This calculator does not create a record or financial recommendation.", "Cette calculatrice ne crée ni enregistrement ni recommandation financière.")).font(.footnote).foregroundStyle(.secondary) }
-    }.navigationTitle(tr("الحاسبات المالية", "Financial calculators", "Calculateurs financiers")) }
+        .task { await loadNisab() }
+    }
+
+    private var hint: String {
+        guard number(principal) != nil else { return tr("اكتب الأرقام تحت وتطلع النتيجة هنا.", "Enter the figures below to see the result.", "Saisissez les chiffres ci-dessous.") }
+        if kind == "zakat", let result { return result == 0 ? tr("مالك أقل من النصاب، فما عليك زكاة.", "Below the nisab, so no zakat is due.", "En dessous du nisab, aucune zakat n’est due.") : tr("2.5% من أموالك", "2.5% of your wealth", "2,5 % de votre patrimoine") }
+        return result == nil ? tr("كمّل باقي الخانات.", "Fill in the other fields.", "Complétez les autres champs.") : tr("بنفس عملة المبلغ اللي كتبته", "In the currency you entered", "Dans la devise saisie")
+    }
+
+    private func input(_ label: String, _ text: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label).font(.subheadline.weight(.semibold)).accessibilityHidden(true)
+            TextField("0", text: text).keyboardType(.decimalPad).font(.title3.weight(.semibold)).accessibilityLabel(label)
+                .padding(.horizontal, 14).frame(minHeight: 54)
+                .background(SFMPalette.ground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(SFMPalette.line, lineWidth: 1))
+        }
+    }
+
+    private struct MetalPrices: Decodable { struct Metal: Decodable { let price: Double; let currency: String }; let gold: Metal? }
+
+    /// The website's own rule: 85 grams of gold at today's price.
+    @MainActor private func loadNisab() async {
+        guard goldNisab == nil, let prices: MetalPrices = try? await APIClient.shared.get("/api/market/metals?currency=KWD"), let gold = prices.gold, gold.currency == "KWD", gold.price > 0 else { return }
+        let text = MoneyFormatter.number(gold.price * 85, language: "en", digits: 0...3).replacingOccurrences(of: ",", with: "")
+        goldNisab = text
+        if nisab.isEmpty { nisab = text }
+    }
 }
 private struct MobileRecordEditor: View {
     let resource: MobileResource
@@ -618,31 +897,60 @@ private struct MobileRecordEditor: View {
     let language: String
     let save: ([String: MobileValue]) async throws -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var values: [String: String] = [:]
     @State private var failed = false
     @State private var busy = false
     private var index: Int { language == "ar" ? 0 : language == "fr" ? 2 : 1 }
+    private var notes: MobileNotes { MobileNotes(row["notes"]?.string ?? "") }
+
     var body: some View {
-        NavigationStack { Form {
-            ForEach(resource.fields) { field in
-                let binding = Binding(get: { values[field.key] ?? "" }, set: { values[field.key] = $0 })
-                if field.type == "choice" { Picker(field.label[index], selection: binding) { ForEach(field.options ?? [], id: \.self) { Text($0).tag($0) } } }
-                else if field.type == "boolean" { Toggle(field.label[index], isOn: Binding(get: { values[field.key] == "true" }, set: { values[field.key] = $0 ? "true" : "false" })) }
-                else { TextField(field.label[index] + (field.required == true ? " *" : "") + (field.type == "date" ? " (YYYY-MM-DD)" : ""), text: binding).keyboardType(field.type == "number" ? .decimalPad : .default) }
+        NavigationStack {
+            SFMScreen(title: row.isEmpty ? ["إضافة: ", "Add: ", "Ajouter : "][index] + resource.label[index] : ["تعديل", "Edit", "Modifier"][index]) {
+                if failed { SFMNotice(title: ["ما انحفظ", "Not saved", "Non enregistré"][index], message: ["تحقق من القيم والاتصال.", "Check values and connection.", "Vérifiez les valeurs et la connexion."][index], retry: nil) }
+                SFMPageFormView(form: form, isBusy: busy, filter: { _ in }, send: { _, values in Task { await submit(values) } })
             }
-            if failed { Text(["تحقق من القيم والاتصال.", "Check values and connection.", "Vérifiez les valeurs et la connexion."][index]).foregroundStyle(.red) }
-            Button(["حفظ", "Save", "Enregistrer"][index]) { Task { await submit() } }.disabled(busy)
-            Button(["إلغاء", "Cancel", "Annuler"][index]) { dismiss() }.disabled(busy)
-        }.navigationTitle(resource.label[index]) }.onAppear { if values.isEmpty { values = Dictionary(uniqueKeysWithValues: resource.fields.map { field in (field.key, row[field.key]?.editableText ?? field.options?.first ?? "") }) } }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(["إلغاء", "Cancel", "Annuler"][index]) { dismiss() }.disabled(busy) } }
+        }
+        .interactiveDismissDisabled(busy)
     }
-    @MainActor private func submit() async {
+
+    private static let currencies = ["KWD", "SAR", "AED", "QAR", "BHD", "OMR", "USD", "EUR", "GBP"]
+    private static let categories = ["expenses": ["food", "shopping", "transport", "housing", "bills", "health", "education", "entertainment", "travel", "subscriptions", "debt", "other"], "income": ["salary", "bonus", "freelance", "business_subscription", "rent", "other"]]
+
+    private var form: SFMPageForm {
+        SFMPageForm(title: nil, note: nil, method: "POST", action: nil, id: nil, submit: ["حفظ", "Save", "Enregistrer"][index], confirm: nil, fields: resource.fields.map { field in
+            var value = row[field.key].map { stored in stored.amount.flatMap { field.type == "number" ? NSDecimalNumber(value: $0).stringValue : nil } ?? stored.editableText } ?? ""
+            var type = field.key == "notes" ? "multiline" : field.type == "number" ? "number" : field.type == "date" ? "date" : field.type == "boolean" ? "toggle" : "text"
+            var choices = field.type == "currency" ? Self.currencies : field.key == "category" ? Self.categories[resource.id] : field.options
+            if field.key == "notes" { value = notes.text }
+            if field.key == "current_amount", row["current_amount"]?.amount ?? 0 == 0, let saved = notes.saved { value = NSDecimalNumber(value: saved).stringValue }
+            if field.key == "duration_unit", let known = choices, !known.contains(value), known.contains(value + "s") { value += "s" }
+            if field.type == "date" { value = value.isEmpty && row.isEmpty ? Self.today : String(value.prefix(10)) }
+            if let known = choices {
+                type = "choice"
+                if value.isEmpty, field.key != "category" || field.required == true { value = known.first ?? "" }
+                if !known.contains(value) { choices = [value] + known }
+            }
+            return SFMPageField(key: field.key, label: field.label[index], type: type, value: value, placeholder: field.required == true ? nil : ["اختياري", "Optional", "Facultatif"][index], required: field.required,
+                                options: choices?.map { SFMPageOption(value: $0, label: $0.isEmpty ? "—" : field.type == "currency" ? $0 : MobileCode.title($0, language)) })
+        })
+    }
+
+    private static var today: String { ISO8601DateFormatter.string(from: .now, timeZone: .current, formatOptions: [.withFullDate]) }
+
+    @MainActor private func submit(_ values: [String: String]) async {
         var body: [String: MobileValue] = [:]; failed = false
         for field in resource.fields {
             let raw = (values[field.key] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if field.key == "notes" {
+                let stored = notes.storing(raw, saved: values["current_amount"].flatMap { MoneyFormatter.parse($0, language: "en") })
+                if !stored.isEmpty || row["notes"]?.string != nil { body["notes"] = .text(stored) }
+                continue
+            }
             if raw.isEmpty { if field.required == true { failed = true; return }; continue }
-            if field.type == "number" { guard let number = MoneyFormatter.parse(raw, language: language), number >= 0 else { failed = true; return }; body[field.key] = .number(number) }
+            if field.type == "number" { guard let number = MoneyFormatter.parse(raw, language: "en"), number >= 0 else { failed = true; return }; body[field.key] = .number(number) }
             else if field.type == "boolean" { body[field.key] = .bool(raw == "true") }
-            else { body[field.key] = .text(field.type == "currency" ? raw.uppercased() : field.type == "date" ? MoneyFormatter.latinDigits(raw) : raw) }
+            else { body[field.key] = .text(field.type == "currency" ? raw.uppercased() : raw) }
         }
         busy = true; defer { busy = false }
         do { try await save(body) } catch { failed = true }

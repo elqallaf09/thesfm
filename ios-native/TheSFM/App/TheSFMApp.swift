@@ -10,6 +10,7 @@ struct TheSFMApp: App {
                 AppRouter()
             }
             .environmentObject(authSession)
+            .onOpenURL { SFMEntry.shared.open($0) }
         }
     }
 }

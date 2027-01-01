@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Combine
 import Foundation
 import LocalAuthentication
@@ -19,6 +20,10 @@ final class AuthSessionStore: ObservableObject {
     private var localAuthentication: LAContext?
     private var signInInterrupted = false
 
+    /// Off unless the person turns it on in the account tab.
+    static let lockKey = "sfm-app-lock"
+    private var lockEnabled: Bool { UserDefaults.standard.bool(forKey: Self.lockKey) }
+
     private func resetAccess(locked: Bool = false) {
         localAuthentication?.invalidate()
         localAuthentication = nil
@@ -37,7 +42,20 @@ final class AuthSessionStore: ObservableObject {
     @Published private var sessionGeneration = UUID()
     private var refreshTask: Task<StoredSession, Error>?
     private var mfaChallenge: PendingMfa?
+    /// The website checks every request itself. This check only decides whether to
+    /// ask for a code, so one answer serves a token for a few minutes.
+    private var checkedToken: (value: String, until: Date)?
     var identityRevision: UUID { sessionGeneration }
+
+    /// The username or email of the open account, read from its own token, so a
+    /// person with two accounts can see which one is empty.
+    var accountName: String? {
+        guard isAuthenticated, let part = accessToken?.split(separator: ".").dropFirst().first else { return nil }
+        var text = part.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        text += String(repeating: "=", count: (4 - text.count % 4) % 4)
+        guard let data = Data(base64Encoded: text), let claims = try? decoder.decode(AccountClaims.self, from: data) else { return nil }
+        return claims.email.map(SignInIdentifier.displayName)
+    }
 
     init(applicationName: String = "THE SFM Finance", keychainService: String = "com.thesfm.finance") {
         self.applicationName = applicationName
@@ -50,21 +68,22 @@ final class AuthSessionStore: ObservableObject {
         pendingMfaMethod = nil
         guard let storedSession = storage.load() else {
             storage.remove()
+            SFMWidgetLink.disconnect()
             isAuthenticated = false
             accessToken = nil
             return
         }
 
-        // Token refresh, MFA checks and private reads wait for local authentication.
         accessToken = storedSession.accessToken
         isAuthenticated = true
-        resetAccess(locked: true)
+        // With the lock on, token refresh, MFA checks and private reads wait for local authentication.
+        resetAccess(locked: lockEnabled)
     }
 
     func signIn(email: String, password: String) async {
-        let normalizedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalizedEmail = SignInIdentifier.email(for: email)
         guard !normalizedEmail.isEmpty, !password.isEmpty else {
-            errorMessage = sfmText("أدخل البريد الإلكتروني وكلمة المرور.", "Enter your email and password.", "Saisissez votre e-mail et votre mot de passe.")
+            errorMessage = sfmText("أدخل البريد أو اسم المستخدم وكلمة المرور.", "Enter your email or username and password.", "Saisissez votre e-mail ou nom d’utilisateur et votre mot de passe.")
             return
         }
         guard SupabaseConfig.isConfigured else {
@@ -72,6 +91,38 @@ final class AuthSessionStore: ObservableObject {
             return
         }
 
+        await establish { [self] in
+            try await requestSession(grantType: "password", body: ["email": normalizedEmail, "password": password])
+        }
+    }
+
+    /// Google opens in the system's own sign-in sheet. The website hands back a
+    /// one-time code that only this attempt's verifier can redeem.
+    func signInWithGoogle() async {
+        guard !isAuthenticating else { return }
+        await establish { [self] in
+            let verifier = ProviderSignIn.randomText()
+            guard let address = ProviderSignIn.googleAddress(verifier: verifier) else { throw AuthenticationError.missingConfiguration }
+            guard let code = try await ProviderSignIn.code(from: address) else { throw CancellationError() }
+            return try await requestSession(grantType: "pkce", body: ["auth_code": code, "code_verifier": verifier])
+        }
+    }
+
+    func signInWithApple(_ result: Result<ASAuthorization, Error>, nonce: String) async {
+        guard !isAuthenticating else { return }
+        await establish { [self] in
+            guard let credential = try result.get().credential as? ASAuthorizationAppleIDCredential,
+                  let token = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) }) else { throw AuthenticationError.unavailable }
+            return try await requestSession(grantType: "id_token", body: ["provider": "apple", "id_token": token, "nonce": nonce])
+        }
+    }
+
+    /// Every way in passes the same security check before anything is stored.
+    private func establish(_ request: () async throws -> StoredSession) async {
+        guard SupabaseConfig.isConfigured else {
+            errorMessage = AuthenticationError.missingConfiguration.errorDescription
+            return
+        }
         resetForCredentialChange()
         signInInterrupted = false
         let generation = sessionGeneration
@@ -81,10 +132,7 @@ final class AuthSessionStore: ObservableObject {
         defer { isAuthenticating = false }
 
         do {
-            let session = try await requestSession(
-                grantType: "password",
-                body: ["email": normalizedEmail, "password": password]
-            )
+            let session = try await request()
             guard generation == sessionGeneration else { return }
             do {
                 try await assertSessionSecurity(session.accessToken)
@@ -95,8 +143,8 @@ final class AuthSessionStore: ObservableObject {
             guard generation == sessionGeneration else { return }
             save(session)
         } catch {
-            guard generation == sessionGeneration else { return }
-            errorMessage = error.localizedDescription
+            guard generation == sessionGeneration, !ProviderSignIn.wasCancelled(error) else { return }
+            errorMessage = (error as? AuthenticationError)?.errorDescription ?? AuthenticationError.unavailable.errorDescription
         }
     }
 
@@ -195,6 +243,7 @@ final class AuthSessionStore: ObservableObject {
         mfaChallenge = nil
         pendingMfaMethod = nil
         storage.remove()
+        SFMWidgetLink.disconnect()
         isAuthenticated = false
         accessToken = nil
         resetAccess()
@@ -204,7 +253,7 @@ final class AuthSessionStore: ObservableObject {
 
     func lock() {
         if isAuthenticating { signInInterrupted = true }
-        guard isAuthenticated, pendingMfaMethod == nil else { return }
+        guard lockEnabled, isAuthenticated, pendingMfaMethod == nil else { return }
         protection.lock()
         errorMessage = nil
     }
@@ -272,8 +321,12 @@ final class AuthSessionStore: ObservableObject {
         guard allowed(), let stored = storage.load() else { return nil }
         if stored.expiresAt <= Date().addingTimeInterval(60) { await refresh(stored) }
         guard allowed(), let active = storage.load(), active.expiresAt > Date() else { return nil }
-        do { try await assertSessionSecurity(active.accessToken) }
-        catch AuthenticationError.mfaRequired(let method) {
+        do {
+            if checkedToken?.value != active.accessToken || (checkedToken?.until ?? .distantPast) < Date() {
+                try await assertSessionSecurity(active.accessToken)
+                checkedToken = (active.accessToken, Date().addingTimeInterval(300))
+            }
+        } catch AuthenticationError.mfaRequired(let method) {
             if generation == sessionGeneration { beginMfa(method: method, session: active, generation: generation) }
             return nil
         } catch {
@@ -295,6 +348,7 @@ final class AuthSessionStore: ObservableObject {
         mfaChallenge = nil
         pendingMfaMethod = nil
         storage.remove()
+        SFMWidgetLink.disconnect()
         isAuthenticated = false
         accessToken = nil
         resetAccess()
@@ -306,6 +360,7 @@ final class AuthSessionStore: ObservableObject {
         sessionGeneration = UUID()
         // The candidate session is never stored, published, or passed to views.
         storage.remove()
+        SFMWidgetLink.disconnect()
         isAuthenticated = false
         accessToken = nil
         mfaChallenge = PendingMfa(method: method, session: session, generation: sessionGeneration)
@@ -321,6 +376,7 @@ final class AuthSessionStore: ObservableObject {
         mfaChallenge = nil
         pendingMfaMethod = nil
         storage.remove()
+        SFMWidgetLink.disconnect()
         isAuthenticated = false
         accessToken = nil
         resetAccess()
@@ -457,8 +513,10 @@ final class AuthSessionStore: ObservableObject {
             errorMessage = sfmText("تعذر حفظ جلسة تسجيل الدخول بأمان.", "Could not securely save your session.", "Impossible d’enregistrer votre session en toute sécurité.")
             return
         }
-        if !isAuthenticated && signInInterrupted { resetAccess(locked: true) }
+        if lockEnabled && !isAuthenticated && signInInterrupted { resetAccess(locked: true) }
         accessToken = session.accessToken
+        // Every caller has just checked this session.
+        checkedToken = (session.accessToken, Date().addingTimeInterval(300))
         isAuthenticated = true
     }
 }
@@ -474,6 +532,8 @@ private struct SupabaseSessionResponse: Decodable {
         case expiresIn = "expires_in"
     }
 }
+
+private struct AccountClaims: Decodable { let email: String? }
 
 private struct StoredSession: Codable {
     let accessToken: String
@@ -524,7 +584,7 @@ private enum AuthenticationError: LocalizedError {
         case .unavailable:
             return sfmText("تعذر الاتصال بخدمة تسجيل الدخول. حاول مرة أخرى.", "Could not reach the sign-in service. Try again.", "Service de connexion inaccessible. Réessayez.")
         case .invalidCredentials:
-            return sfmText("البريد الإلكتروني أو كلمة المرور غير صحيحين.", "Incorrect email or password.", "E-mail ou mot de passe incorrect.")
+            return sfmText("بيانات الدخول غير صحيحة.", "Incorrect sign-in details.", "Identifiants incorrects.")
         case .mfaRequired(_):
             return sfmText("يلزم تحقق إضافي قبل عرض البيانات الخاصة.", "Additional account verification is required before private data can be displayed.", "Une vérification supplémentaire est nécessaire pour afficher les données privées.")
         case .invalidCode:
@@ -551,7 +611,7 @@ struct MfaVerificationView: View {
     var body: some View {
         let method = auth.pendingMfaMethod
         ZStack {
-            Color(uiColor: .systemBackground).ignoresSafeArea()
+            SFMPalette.ground.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     Image(systemName: "lock.shield.fill")
@@ -580,7 +640,7 @@ struct MfaVerificationView: View {
                         .font(.title2.monospacedDigit())
                         .onChange(of: code) { _, value in code = MoneyFormatter.verificationDigits(value) }
                         .padding()
-                        .background(Color(uiColor: .secondarySystemBackground))
+                        .background(SFMPalette.surface)
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     Button {
                         Task { await auth.verifyMfa(code: code) }

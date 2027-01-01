@@ -44,6 +44,19 @@ The anonymous key is a public client key. Do not place a service-role key, provi
 3. Add native expenses, subscriptions, debts, and investments screens, each backed by a narrowly-scoped protected API.
 4. Configure signing, privacy labels, App Store metadata, and device QA.
 
+## TestFlight
+
+On a Mac with Xcode and your Apple account added in Xcode > Settings > Accounts:
+
+```text
+SFM_SUPABASE_URL=… SFM_SUPABASE_ANON_KEY=… bash ios-native/scripts/testflight.sh
+```
+
+It archives, checks and uploads Finance, Investor and Business to their existing
+App Store Connect records. They share bundle identifiers with the Expo builds, so
+testers get the native app as an update. Pass scheme names to upload only some.
+Apple TV is not included: `com.thesfm.tv` has no App Store Connect record.
+
 ## Rules
 
 - Do not put AI, market provider, Stripe secret, or service-role keys in the iOS app.

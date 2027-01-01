@@ -43,7 +43,7 @@ struct MobileTeamsView: View {
     }
 
     var body: some View {
-        NavigationStack { Form {
+        Group { Form { Group {
             Section { Text(tr("لا تُشارك إلا الملاحظات والمهام التي تنشرها؛ تبقى سجلاتك المالية خاصة.", "Only notes and tasks you publish are shared; financial records stay private.", "Seules vos notes et tâches publiées sont partagées ; vos dossiers financiers restent privés.")).font(.footnote) } header: { Text(tr("فرق العمل", "Teams", "Équipes")) }
             if failed { ContentUnavailableView(tr("تعذّر تحميل الفرق", "Could not load teams", "Impossible de charger les équipes"), systemImage: "wifi.exclamationmark") }
             Section(tr("إنشاء فريق أو الانضمام", "Create or join", "Créer ou rejoindre")) {
@@ -96,7 +96,7 @@ struct MobileTeamsView: View {
                 }
             }
             if loading { Section { ProgressView() } }
-        }.navigationTitle(tr("فرق العمل", "Teams", "Équipes")).task(id: auth.isDeviceLocked) {
+        }.listRowBackground(SFMPalette.surface) }.navigationTitle(tr("فرق العمل", "Teams", "Équipes")).task(id: auth.isDeviceLocked) {
             if auth.isDeviceLocked {
                 requestID = UUID()
                 teams = []

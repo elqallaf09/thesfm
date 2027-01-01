@@ -40,23 +40,51 @@ jobs:
           path: |
             apps/sfm-${{ matrix.product }}/android/app/build/outputs/apk/
             apps/sfm-${{ matrix.product }}/android/app/build/outputs/bundle/
-  ios:
-    runs-on: macos-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        scheme: [TheSFM, TheSFMInvestor, TheSFMBusiness]
+  # One Mac builds all four apps. Separate jobs often lost their place in the
+  # queue and were cancelled before a runner was free.
+  apple:
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
-      - name: Test protection and currency rules and compile unsigned iOS Release
-        run: bash ios-native/scripts/check-release.sh '${{ matrix.scheme }}'
-      - name: Build native iOS simulator application
-        run: xcodebuild -project ios-native/TheSFM.xcodeproj -scheme '${{ matrix.scheme }}' -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath '/tmp/sfm-${{ matrix.scheme }}' CODE_SIGNING_ALLOWED=NO build
+      - name: Check the TestFlight script stops before signing when no team is set
+        run: |
+          if out="$(SFM_SUPABASE_URL=https://example.supabase.co SFM_SUPABASE_ANON_KEY=x bash ios-native/scripts/testflight.sh 2>&1)"; then exit 1; fi
+          echo "$out"; grep -q 'Could not pick a team' <<<"$out"
+      - name: Finance - release checks, simulator build and screens
+        run: |
+          bash ios-native/scripts/check-release.sh TheSFM
+          TMPDIR="$RUNNER_TEMP" bash ios-native/scripts/capture-screens.sh TheSFM "$RUNNER_TEMP/screens"
+      - name: Investor - release checks, simulator build and screens
+        if: ${{ !cancelled() }}
+        run: |
+          bash ios-native/scripts/check-release.sh TheSFMInvestor
+          TMPDIR="$RUNNER_TEMP" bash ios-native/scripts/capture-screens.sh TheSFMInvestor "$RUNNER_TEMP/screens"
+      - name: Apple Watch - simulator build and screens
+        if: ${{ !cancelled() }}
+        run: TMPDIR="$RUNNER_TEMP" bash ios-native/scripts/capture-screens.sh TheSFMInvestorWatch "$RUNNER_TEMP/screens"
+      - name: Business - release checks, simulator build and screens
+        if: ${{ !cancelled() }}
+        run: |
+          bash ios-native/scripts/check-release.sh TheSFMBusiness
+          TMPDIR="$RUNNER_TEMP" bash ios-native/scripts/capture-screens.sh TheSFMBusiness "$RUNNER_TEMP/screens"
+      - name: Apple TV - release compile, simulator build and screens
+        if: ${{ !cancelled() }}
+        run: |
+          xcodebuild -project ios-native/TheSFM.xcodeproj -scheme TheSFMtv -configuration Release -destination 'generic/platform=tvOS' -derivedDataPath "$RUNNER_TEMP/tv-release" CODE_SIGNING_ALLOWED=NO build
+          TMPDIR="$RUNNER_TEMP" bash ios-native/scripts/capture-screens.sh TheSFMtv "$RUNNER_TEMP/screens"
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
-          name: ios-simulator-${{ matrix.scheme }}
-          path: /tmp/sfm-${{ matrix.scheme }}/Build/Products/Debug-iphonesimulator/*.app
+          name: apple-screens
+          path: ${{ runner.temp }}/screens
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: apple-simulator-apps
+          path: ${{ runner.temp }}/sfm-*/Build/Products/Debug-*simulator/*.app
   expo:
     runs-on: ubuntu-latest
     timeout-minutes: 20

@@ -1,0 +1,41 @@
+name: iOS TestFlight
+# Pushing this branch uploads Finance, Investor and Business to TestFlight.
+# It never submits an app for App Store review.
+on:
+  push:
+    branches: ['publish/ios-testflight']
+permissions:
+  contents: read
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+jobs:
+  upload:
+    if: ${{ github.repository == 'elqallaf09/thesfm' }}
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Archive, check and upload
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          SFM_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # Public client values, the same ones every visitor's browser receives.
+          SFM_SUPABASE_URL: https://hirjgsyfolsvfqjayyfz.supabase.co
+          SFM_SUPABASE_ANON_KEY: sb_publishable_7DHcOKCF_KldkjJyKwx4GQ_4tSDlY6H
+        run: |
+          set -euo pipefail
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY SFM_TEAM_ID; do
+            [[ -n "${!name}" ]] || { echo "::error::Add the repository secret for $name"; exit 1; }
+          done
+          export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$ASC_KEY_PATH"' EXIT
+          (umask 077; printf '%s\n' "$ASC_PRIVATE_KEY" > "$ASC_KEY_PATH")
+          unset ASC_PRIVATE_KEY
+          bash ios-native/scripts/testflight.sh

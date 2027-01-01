@@ -1,0 +1,20 @@
+{
+  "images": [
+    {
+      "filename": "1x.png",
+      "idiom": "tv",
+      "scale": "1x"
+    },
+    {
+      "filename": "2x.png",
+      "idiom": "tv",
+      "scale": "2x"
+    }
+  ],
+  "info": {
+    "author": {
+      "version": 1,
+      "info": "xcode"
+    }
+  }
+}

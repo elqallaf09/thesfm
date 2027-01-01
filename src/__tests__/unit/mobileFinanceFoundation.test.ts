@@ -18,26 +18,28 @@ describe('THE SFM Finance iOS foundation', () => {
 
   it('replaces fake access with configured Supabase email authentication and Keychain storage', () => {
     const session = read('ios-native/TheSFM/Core/Auth/AuthSessionStore.swift');
-    const login = read('ios-native/TheSFM/Features/Login/LoginView.swift');
+    const login = read('ios-native/TheSFM/Core/Account/SFMLoginView.swift');
 
     expect(session).toContain('requestSession(grantType: String, body: [String: String])');
     expect(session).toContain('grantType: "refresh_token"');
     expect(session).toContain('kSecAttrAccessibleWhenUnlockedThisDeviceOnly');
     expect(session).toContain('return SecItemAdd(query as CFDictionary, nil) == errSecSuccess');
     expect(session).not.toContain('signInWithPlaceholderSession');
-    expect(login).toContain('await authSession.signIn(email: usernameOrEmail, password: password)');
+    expect(login).toContain('await auth.signIn(email: identifier, password: password)');
     expect(login).not.toContain('دخول تجريبي للواجهة');
   });
 
   it('loads its dashboard summary from the protected mobile endpoint', () => {
     const dashboard = read('ios-native/TheSFM/Features/Dashboard/DashboardView.swift');
 
-    expect(dashboard).toContain('/api/mobile/finance/summary');
-    expect(dashboard).toContain('APIClient.authorized(accessToken: token)');
-    expect(dashboard).toContain('يعرض التطبيق ملخصًا من نفس القواعد المستخدمة في لوحة الموقع');
+    const page = read('ios-native/TheSFM/Core/Pages/SFMPageView.swift');
+
+    expect(dashboard).toContain('SFMPageView(page: "finance-today")');
+    expect(page).toContain('client = APIClient.authorized(accessToken: token)');
+    expect(page).toContain('identity == auth.identityRevision');
   });
 
-  it('locks a restored session and requires device authentication before showing finance data', () => {
+  it('requires device authentication before showing finance data when the lock is on', () => {
     const session = read('ios-native/TheSFM/Core/Auth/AuthSessionStore.swift');
     const router = read('ios-native/TheSFM/App/AppRouter.swift');
     const app = read('ios-native/TheSFM/App/TheSFMApp.swift');

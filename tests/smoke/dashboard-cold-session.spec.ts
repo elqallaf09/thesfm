@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Response } from '@playwright/test';
 import { userAuthStatePath } from './auth-state';
 
 const userAuthConfigured = Boolean(process.env.E2E_USER_EMAIL && process.env.E2E_USER_PASSWORD);
@@ -38,7 +38,7 @@ test('a cold dashboard restores its persisted session before shared owner reads'
       scriptRequests.set(url.pathname, (scriptRequests.get(url.pathname) ?? 0) + 1);
     }
   });
-  page.on('response', response => {
+  const onResponse = (response: Response) => {
     const url = new URL(response.url());
     if (url.pathname === '/api/auth/session' && response.request().method() === 'POST') {
       sessionPosts += 1;
@@ -52,7 +52,8 @@ test('a cold dashboard restores its persisted session before shared owner reads'
         if (source.includes('supabaseUrl is required') || source.includes('GoTrueClient')) sdkScripts.add(url.pathname);
       }));
     }
-  });
+  };
+  page.on('response', onResponse);
 
   const document = await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
   expect(document?.ok()).toBe(true);
@@ -106,6 +107,9 @@ test('a cold dashboard restores its persisted session before shared owner reads'
   await dashboard.getByRole('button', { name: /^(Refresh data|تحديث البيانات|Actualiser les données)$/ }).click();
   await expect.poll(() => successfulReads.size, { message: 'Refreshing should complete fresh shared owner reads.' }).toBe(ownerTables.length);
   expect(ownerTables.map(table => reads.get(table))).toEqual(ownerTables.map(() => 2));
+  // A script that arrives after the first wait is read before the page closes, not while it does.
+  page.off('response', onResponse);
+  await Promise.all(inspectScripts);
   expect(sdkScripts.size, 'The real browser SDK should load during persisted-session restore.').toBeGreaterThan(0);
   for (const script of sdkScripts) {
     expect(initialScripts.has(script), 'The SDK must not block the initial document or SSR-preloaded shell.').toBe(false);

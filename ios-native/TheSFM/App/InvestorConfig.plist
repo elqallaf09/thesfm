@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>INAlternativeAppNames</key>
+    <array>
+        <dict>
+            <key>INAlternativeAppName</key>
+            <string>SFM</string>
+        </dict>
+        <dict>
+            <key>INAlternativeAppName</key>
+            <string>اس اف ام</string>
+        </dict>
+    </array>
+    <key>SFM_API_BASE_URL</key>
+    <string>$(SFM_API_BASE_URL)</string>
+    <key>SFM_SUPABASE_URL</key>
+    <string>$(SFM_SUPABASE_URL)</string>
+    <key>SFM_SUPABASE_ANON_KEY</key>
+    <string>$(SFM_SUPABASE_ANON_KEY)</string>
+    <key>SFM_WIDGET_GROUP</key>
+    <string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER).shared</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
+</dict>
+</plist>
