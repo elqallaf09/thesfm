@@ -12,9 +12,10 @@ describe('iOS portfolio widget', () => {
       const host = project.slice(project.indexOf(`/* ${target} */ = {\n\t\t\tisa = PBXNativeTarget`), project.indexOf(`productName = ${target};`));
       expect(host, target).toContain('Embed Foundation Extensions');
       expect(project.split(`PRODUCT_BUNDLE_IDENTIFIER = com.thesfm.${app}.widget;`), app).toHaveLength(3);
-      expect(project.split(`SFM_WIDGET_OWNER = com.thesfm.${app};`), app).toHaveLength(3);
+      // The watch app and its widgets share the Investor group on the watch.
+      expect(project.split(`SFM_WIDGET_OWNER = com.thesfm.${app};`), app).toHaveLength(app === 'investor' ? 7 : 3);
     }
-    expect(project.match(/dependencies = \(\s*\w+ \/\* PBXTargetDependency/g)).toHaveLength(3);
+    for (const app of ['TheSFMWidget', 'TheSFMInvestorWidget', 'TheSFMBusinessWidget']) expect(project.split(`/* ${app} */;\n\t\t\ttargetProxy`), app).toHaveLength(2);
   });
 
   it('gives the Finance and Business widgets one worded figure and nothing to sign in with', () => {
@@ -41,7 +42,22 @@ describe('iOS portfolio widget', () => {
     const groups = [...read('TheSFM/App/Investor.entitlements').matchAll(/AppIdentifierPrefix\)([\w.]+)/g)].map(match => match[1]);
     // New keychain items go to the first group, which the widget cannot open.
     expect(groups).toEqual(['com.thesfm.investor', 'com.thesfm.investor.shared']);
-    expect(read('Widget/PortfolioWidget.swift')).not.toMatch(/accessToken|refreshToken|AuthSessionStore/);
+    for (const file of ['Widget/PortfolioWidget.swift', 'Widget/PortfolioReading.swift']) expect(read(file), file).not.toMatch(/accessToken|refreshToken|AuthSessionStore/);
+  });
+
+  it('sends the watch the same read-only key and takes it back on sign-out', () => {
+    const phone = read('TheSFM/Features/Investor/SFMWatchLink.swift');
+    expect(phone).toContain('SFMWidgetKey.load()');
+    for (const file of ['TheSFM/Features/Investor/SFMWatchLink.swift', 'Watch/WatchLink.swift', 'Watch/WatchApp.swift', 'Watch/WatchWidgets.swift']) expect(read(file), file).not.toMatch(/accessToken|refreshToken|AuthSessionStore|SessionCredential/);
+    const link = read('TheSFM/Core/Widget/SFMWidgetLink.swift');
+    expect(link.slice(link.indexOf('static func disconnect()'))).toMatch(/SFMWidgetKey\.remove\(\)\n\s+keyChanged\(\)/);
+    expect(read('Watch/WatchLink.swift')).toMatch(/signedOut[\s\S]*SFMWidgetKey\.remove\(\)/);
+  });
+
+  it('carries the watch app inside the Investor app only', () => {
+    expect(project.split('/* Embed Watch Content */,')).toHaveLength(2);
+    expect(read('Watch/Info.plist')).toContain('<string>com.thesfm.investor</string>');
+    for (const id of ['com.thesfm.investor.watchkitapp', 'com.thesfm.investor.watchkitapp.widget']) expect(project.split(`PRODUCT_BUNDLE_IDENTIFIER = ${id};`), id).toHaveLength(3);
   });
 
   it('forgets the key whenever the session is removed', () => {

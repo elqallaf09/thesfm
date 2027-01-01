@@ -49,6 +49,11 @@ PLIST
 
 schemes=(TheSFM TheSFMInvestor TheSFMBusiness)
 if [[ $# -gt 0 ]]; then schemes=("$@"); fi
+# The Investor app carries an Apple Watch app, and Xcode downloads watchOS separately.
+if [[ " ${schemes[*]} " == *" TheSFMInvestor "* ]] && ! xcrun simctl runtime list 2>/dev/null | grep -q watchOS; then
+  echo "== Downloading watchOS for Xcode. This happens once and can take a while."
+  xcodebuild -downloadPlatform watchOS
+fi
 for scheme in "${schemes[@]}"; do
   echo "== $scheme: building version for the App Store (build $build)"
   # A build server has no development certificate, so the export step signs there.

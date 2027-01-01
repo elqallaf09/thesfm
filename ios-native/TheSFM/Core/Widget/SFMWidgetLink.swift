@@ -7,6 +7,9 @@ import WidgetKit
     private static let isInvestor = Bundle.main.bundleIdentifier == "com.thesfm.investor"
     private struct Issued: Decodable { let ok: Bool; let key: String? }
 
+    /// Called after the key was saved or removed. The Investor app passes it on to the watch.
+    static var keyChanged: () -> Void = {}
+
     static func refresh() {
         guard isInvestor else { return }
         WidgetCenter.shared.reloadAllTimelines()
@@ -19,6 +22,7 @@ import WidgetKit
             if saved.language != language {
                 saved.language = language
                 saved.save()
+                keyChanged()
                 refresh()
             }
             return
@@ -30,6 +34,7 @@ import WidgetKit
             revoke(key)
             return
         }
+        keyChanged()
         if let old { revoke(old.key) }
         refresh()
     }
@@ -48,6 +53,7 @@ import WidgetKit
         }
         guard isInvestor, let saved = SFMWidgetKey.load() else { return }
         SFMWidgetKey.remove()
+        keyChanged()
         revoke(saved.key)
         refresh()
     }

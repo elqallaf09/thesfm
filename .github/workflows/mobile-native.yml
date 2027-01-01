@@ -62,6 +62,9 @@ jobs:
         run: |
           bash ios-native/scripts/check-release.sh TheSFMInvestor
           TMPDIR="$RUNNER_TEMP" bash ios-native/scripts/capture-screens.sh TheSFMInvestor "$RUNNER_TEMP/screens"
+      - name: Apple Watch - simulator build and screens
+        if: ${{ !cancelled() }}
+        run: TMPDIR="$RUNNER_TEMP" bash ios-native/scripts/capture-screens.sh TheSFMInvestorWatch "$RUNNER_TEMP/screens"
       - name: Business - release checks, simulator build and screens
         if: ${{ !cancelled() }}
         run: |

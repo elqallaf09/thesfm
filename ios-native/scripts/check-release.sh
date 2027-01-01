@@ -14,6 +14,11 @@ inspect() {
   # Only the investor app reads aloud with the screen locked.
   if [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == *.investor ]]; then
     [[ "$(plutil -extract UIBackgroundModes.0 raw "$plist")" == audio ]] || { echo "Missing background audio" >&2; return 1; }
+    # The watch app travels inside this one, with its own widgets.
+    local watch="$app/Watch/TheSFMInvestorWatch.app"
+    [[ "$(plutil -extract WKCompanionAppBundleIdentifier raw "$watch/Info.plist")" == com.thesfm.investor && "$(plutil -extract WKApplication raw "$watch/Info.plist")" == true ]] || { echo "Missing watch app" >&2; return 1; }
+    [[ "$(plutil -extract SFM_API_BASE_URL raw "$watch/Info.plist")" == "https://www.the-sfm.com" && -f "$watch/PrivacyInfo.xcprivacy" && -d "$watch/PlugIns/TheSFMInvestorWatchWidget.appex" ]] || { echo "Incomplete watch app" >&2; return 1; }
+    [[ "$(plutil -extract CFBundleVersion raw "$watch/Info.plist")" == "$(plutil -extract CFBundleVersion raw "$plist")" && "$(plutil -extract CFBundleShortVersionString raw "$watch/Info.plist")" == "$(plutil -extract CFBundleShortVersionString raw "$plist")" ]] || { echo "The watch app has another version" >&2; return 1; }
   fi
   compgen -G "$app/PlugIns/*.appex" >/dev/null || { echo "Missing widget" >&2; return 1; }
   [[ "$(plutil -extract SFM_API_BASE_URL raw "$plist")" == "https://www.the-sfm.com" ]] || return 1

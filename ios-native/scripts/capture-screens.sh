@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 scheme="$1"; out="$2"; work="${TMPDIR:-/tmp}/sfm-$scheme"
 mkdir -p "$out"; out="$(cd "$out" && pwd)"
 if [[ "$scheme" == TheSFMtv ]]; then platform="tvOS"; folder="appletvsimulator"; kind="Apple TV"
+elif [[ "$scheme" == TheSFMInvestorWatch ]]; then platform="watchOS"; folder="watchsimulator"; kind="Apple Watch"
 else platform="iOS"; folder="iphonesimulator"; kind="iPhone"; fi
 
 xcodebuild -project TheSFM.xcodeproj -scheme "$scheme" -destination "generic/platform=$platform Simulator" \
@@ -40,6 +41,9 @@ case "$scheme" in
     shot sessions-en "Kuwait" -sfm-tv-screen sessions -sfm-tv-language en
     for screen in hall menu kuwait news sessions; do shot "$screen-ar" "" -sfm-tv-screen "$screen"; done
     shot hall-dark-en "Trading hall" -sfm-tv-screen hall -sfm-tv-theme dark -sfm-tv-language en ;;
+  TheSFMInvestorWatch)
+    shot portfolio-ar "4,579.702" -sfm-watch-sample
+    shot first-ar "SFM Investor" ;;
   TheSFMInvestor)
     shot home-en "fils" -sfm-language en
     shot analyst-en "Bitcoin" -sfm-language en -sfm-screen analyst
