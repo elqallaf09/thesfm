@@ -65,7 +65,7 @@ struct WatchPortfolioView: View {
                     Text(PortfolioReading.amount(reading.value)).font(.title2.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
                     HStack(spacing: 8) {
                         if let change = reading.change { WatchMove(entry: entry, value: PortfolioReading.amount(change), direction: reading.direction) }
-                        if let percent = reading.changePercent { Text(percent).foregroundStyle(PortfolioLook.tone(reading.direction)).lineLimit(1).minimumScaleFactor(0.7) }
+                        if let percent = reading.changePercent { Text(PortfolioReading.percent(percent)).foregroundStyle(PortfolioLook.tone(reading.direction)).lineLimit(1).minimumScaleFactor(0.7) }
                     }
                     .font(.footnote.weight(.bold))
                 }

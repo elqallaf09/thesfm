@@ -31,7 +31,7 @@ private struct WatchPortfolioWidgetView: View {
         if case .reading(let reading) = entry.state {
             let arrow = PortfolioLook.arrow(reading.direction), tone = PortfolioLook.tone(reading.direction), percent = reading.changePercent.map(PortfolioReading.size) ?? "—"
             switch family {
-            case .accessoryInline: Label(PortfolioReading.amount(reading.value) + " " + (reading.changePercent ?? ""), systemImage: arrow).privacySensitive()
+            case .accessoryInline: Label(PortfolioReading.amount(reading.value) + " " + (reading.changePercent.map(PortfolioReading.percent) ?? ""), systemImage: arrow).privacySensitive()
             case .accessoryCircular:
                 ZStack {
                     AccessoryWidgetBackground()
@@ -55,7 +55,7 @@ private struct WatchPortfolioWidgetView: View {
                     Text(PortfolioReading.amount(reading.value)).font(.title3.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                     HStack(spacing: 8) {
                         if let change = reading.change { WatchMove(entry: entry, value: PortfolioReading.amount(change), direction: reading.direction) }
-                        if let percent = reading.changePercent { Text(percent).foregroundStyle(tone).lineLimit(1).minimumScaleFactor(0.7) }
+                        if let percent = reading.changePercent { Text(PortfolioReading.percent(percent)).foregroundStyle(tone).lineLimit(1).minimumScaleFactor(0.7) }
                     }
                     .font(.caption.weight(.bold))
                 }
