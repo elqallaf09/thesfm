@@ -48,7 +48,7 @@ export function cashMoves(business: Business, today: string): { moves: CashMove[
     const start = (item.expense_date ?? item.created_at)?.slice(0, 10);
     if (!start || amountOf(item) <= 0) return;
     const days = item.recurring_monthly ? [0, 1, 2].map(offset => addMonths(`${today.slice(0, 7)}-01`, offset, Number(start.slice(8)))).filter(date => date >= start) : [start];
-    for (const date of days) if (date > today && date <= end) moves.push({ id: `out-${index}-${date}`, day: date, name: item.name ?? '—', amount: -amountOf(item) });
+    for (const date of days) if (date >= today && date <= end) moves.push({ id: `out-${index}-${date}`, day: date, name: item.name ?? '—', amount: -amountOf(item) });
   });
   return { moves, unsure, rows };
 }

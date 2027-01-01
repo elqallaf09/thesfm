@@ -602,7 +602,15 @@ describe('the nine tools of version four', () => {
     expect(lowest).toMatchObject({ balance: -50, move: { id: 'b' } });
     expect(steps.at(-1)!.balance).toBe(150);
   });
+  // A monthly cost is moved near today, so it falls in the window whatever day the test runs.
+  const costDue = (due: string) => { state.rows.business_operating_expenses = state.rows.business_operating_expenses.map(row => ({ ...row, recurring_monthly: true, expense_date: due })); };
+  it('counts a fixed cost that is due today', async () => {
+    costDue(kuwaitDay());
+    const { screen } = (await call('cash', { body: { action: 'balance', values: { amount: '500' } } })).json;
+    expect(block(screen, 'rows')[0].items[0].id).toBe(`out-0-${kuwaitDay()}`);
+  });
   it('saves the business balance and leaves invoices past their date out of it', async () => {
+    costDue(addDays(kuwaitDay(), 5));
     const { screen } = (await call('cash', { body: { action: 'balance', values: { amount: '٥٠٠' } } })).json;
     expect(writes()[0].values).toMatchObject({ dashboard_prefs: { theme: 'kept', business_cash: { amount: 500, day: kuwaitDay(), currency: 'KWD' } } });
     expect(block(screen, 'headline')[0].value).toBe('455.000 د.ك');
